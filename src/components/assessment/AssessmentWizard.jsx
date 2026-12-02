@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { rememberAssessmentReturn, getAssessmentReturn, readAssessmentSpecialization } from '../../utils/assessmentAuthReturn';
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import SkillAssessmentIntro from './SkillAssessmentIntro';
 import SkillAssessmentStarting from './SkillAssessmentStarting';
@@ -27,7 +26,6 @@ import {
   autosaveBaselineAssessment,
   submitBaselineAssessment,
   calculateIntelligence,
-  getCareerRoles,
   getSpecializations,
   getProfile,
   unwrapApiData,
@@ -66,34 +64,6 @@ const describeSubmitError = (error) => {
   return extra ? `${base} (${extra})` : base;
 };
 
-// Safety net: the backend is expected to filter by ?specialization_id= itself.
-// If it ever returns the full list instead, and the roles carry their linked
-// specialization ids, keep only the ones that match. Roles without any
-// specialization info are left alone (we trust the server in that case).
-function onlyRolesOfSpecialization(roles, specializationId) {
-  const wanted = String(specializationId);
-  const idsOf = (role) => {
-    const found = [];
-    const add = (v) => {
-      if (v == null || v === '') return;
-      if (typeof v === 'object') add(v.id ?? v.specialization_id);
-      else found.push(String(v));
-    };
-    add(role.specialization_id);
-    add(role.specialization);
-    [role.specialization_ids, role.specializations].forEach((list) => {
-      if (Array.isArray(list)) list.forEach(add);
-    });
-    return found;
-  };
-  const withInfo = roles.filter((role) => idsOf(role).length > 0);
-  if (withInfo.length === 0) return roles;
-  return roles.filter((role) => {
-    const ids = idsOf(role);
-    return ids.length === 0 || ids.includes(wanted);
-  });
-}
-
 function AssessmentWizard({ onFinish }) {
   const navigate = useNavigate();
 
@@ -106,16 +76,10 @@ function AssessmentWizard({ onFinish }) {
   // it did before this endpoint existed).
   const [assessmentId, setAssessmentId] = useState(loadAssessmentId);
   const [specializations, setSpecializations] = useState([]);
-  const [specializationId, setSpecializationId] = useState(() => readAssessmentSpecialization() || getAssessmentReturn()?.specializationId || '');
+  const [specializationId, setSpecializationId] = useState('');
   // false until GET /reference/specializations has answered (either way).
   const [specializationsLoaded, setSpecializationsLoaded] = useState(false);
-  // Why the specialization picker is missing (shown to the learner) - '' when fine.
-  const [specializationsProblem, setSpecializationsProblem] = useState('');
-  const [careerRoles, setCareerRoles] = useState([]);
-  const [rolesLoading, setRolesLoading] = useState(false);
-  const [rolesError, setRolesError] = useState('');
-  const [rolesUnauthorized, setRolesUnauthorized] = useState(false);
-  const [rolesRetry, setRolesRetry] = useState(0);
+  const [profileLoaded, setProfileLoaded] = useState(false);
   const [careerRoleId, setCareerRoleId] = useState('');
   const [startError, setStartError] = useState('');
   const [starting, setStarting] = useState(false);
@@ -135,7 +99,6 @@ function AssessmentWizard({ onFinish }) {
   useEffect(() => {
     let active = true;
     (async () => {
-      let problem = '';
       const rows = await getSpecializations()
         .then((res) => {
           const raw = toRows(res);
@@ -144,82 +107,35 @@ function AssessmentWizard({ onFinish }) {
               ? { id: row.id ?? row.specialization_id, name: row.name ?? row.title ?? row.specialization_name }
               : null))
             .filter((row) => row && row.id != null && row.name);
-          if (!usable.length) {
-            problem = raw.length
-              ? 'The specializations list came back without ids.'
-              : 'The specializations list is empty.';
-            console.warn('[assessment] specializations unusable:', raw);
-          }
           return usable;
         })
         .catch((error) => {
-          problem = 'Specializations could not be loaded.';
           console.warn('[assessment] GET /reference/specializations failed:', error);
           return [];
         });
       if (!active) return;
       setSpecializations(rows);
-      setSpecializationsProblem(problem);
       setSpecializationsLoaded(true);
-      if (!rows.length) return;
       try {
         const res = await getProfile();
         const profile = res?.data || res || {};
         const saved = String(profile.specialization ?? '').trim().toLowerCase();
         const match = rows.find((row) => String(row.id) === String(profile.specialization_id ?? '')) ||
           (saved && rows.find((row) => String(row.name ?? row.title).trim().toLowerCase() === saved));
-        if (active && match) setSpecializationId((current) => current || String(match.id));
+        if (active) {
+          if (match) setSpecializationId(String(match.id));
+          setCareerRoleId(profile.primary_career_role_id ? String(profile.primary_career_role_id) : '');
+        }
       } catch {
-        // No profile / unreachable - the learner just picks one.
+        // The learner can return to Profile Setup to choose a role.
+      } finally {
+        if (active) setProfileLoaded(true);
       }
     })();
     return () => { active = false; };
   }, []);
 
-  // Step 2: Select Career Role
-  //   GET /api/v1/career-roles?specialization_id={id}   (needs the token)
-  // If the specializations list could not be loaded at all we fall back to
-  // the unfiltered role list so the learner is never blocked.
-  const useSpecializationFlow = specializations.length > 0;
-  useEffect(() => {
-    if (!specializationsLoaded) return undefined;
-    if (useSpecializationFlow && !specializationId) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setCareerRoles([]);
-      return undefined;
-    }
-    let active = true;
-    setRolesLoading(true);
-    setRolesError('');
-    setRolesUnauthorized(false);
-    getCareerRoles({ page: 1, perPage: 100, specializationId: useSpecializationFlow ? Number(specializationId) : undefined })
-      .then((payload) => {
-        if (!active) return;
-        const rows = toRows(payload).filter((role) => role?.id != null && (!role.status || String(role.status).toLowerCase() === 'approved'));
-        setCareerRoles(useSpecializationFlow ? onlyRolesOfSpecialization(rows, specializationId) : rows);
-      })
-      .catch((error) => {
-        if (!active) return;
-        setCareerRoles([]);
-        const unauthorized = error?.status === 401;
-        setRolesUnauthorized(unauthorized);
-        setRolesError(unauthorized
-          ? 'Sign in to load career roles and start your assessment. Your session may have expired.'
-          : error?.status === 403
-            ? 'Your account does not have access to this assessment. Check your account permissions.'
-            : 'Career roles could not be loaded. Check your connection and try again.');
-      })
-      .finally(() => { if (active) setRolesLoading(false); });
-    return () => { active = false; };
-  }, [specializationsLoaded, useSpecializationFlow, specializationId, rolesRetry]);
-
-  const handleSpecializationChange = (value) => {
-    setSpecializationId(value);
-    // A different specialization means a different role list.
-    setCareerRoleId('');
-    setCareerRoles([]);
-    setStartError('');
-  };
+  const useSpecializationFlow = specializations.length > 0 && !!specializationId;
 
   const finish = () => {
     if (typeof onFinish === 'function') onFinish();
@@ -256,8 +172,7 @@ function AssessmentWizard({ onFinish }) {
   // sessionStorage as it always has, just without server-side autosave.
   const startAssessment = async () => {
     setStartError('');
-    if (useSpecializationFlow && !specializationId) { setStartError('Select your specialization before starting the assessment.'); return; }
-    if (!careerRoleId) { setStartError('Select a career role before starting the assessment.'); return; }
+    if (!careerRoleId) { setStartError('Choose a career role in your profile before starting the assessment.'); return; }
     if (starting) return;
     setStarting(true);
     try {
@@ -387,7 +302,7 @@ function AssessmentWizard({ onFinish }) {
               onStartOver={startOver}
             />
           ) : (
-            <SkillAssessmentIntro rolesError={rolesError} rolesUnauthorized={rolesUnauthorized} onRolesRetry={() => setRolesRetry((value) => value + 1)} onSignIn={() => { rememberAssessmentReturn(specializationId); navigate('/login'); }} onCreateAccount={() => { rememberAssessmentReturn(specializationId); navigate('/register/account'); }} onStart={startAssessment} specializationsProblem={specializationsProblem} specializations={specializations} specializationId={specializationId} onSpecializationChange={handleSpecializationChange} rolesLoading={rolesLoading} careerRoles={careerRoles} careerRoleId={careerRoleId} onCareerRoleChange={(v) => { setCareerRoleId(v); setStartError(''); }} startError={startError} starting={starting} />
+            <SkillAssessmentIntro onStart={startAssessment} onEditProfile={() => navigate('/register/profile')} profileLoading={!specializationsLoaded || !profileLoaded} profileReady={!!careerRoleId} startError={startError} starting={starting} />
           )
         }
       />

@@ -4,8 +4,11 @@ import SearchableSelect from '../common/SearchableSelect';
 import { ALL_COUNTRIES, mergeCountries } from '../common/countries';
 import {
   createProfile,
+  updateProfile,
   getProfile,
   getSpecializations,
+  getCareerRoles,
+  unwrapApiData,
   getCountries,
   getUniversitiesByCountry,
 } from '../../api';
@@ -127,6 +130,11 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
   const [studentId, setStudentId] = useState('');
   const [specialization, setSpecialization] = useState('');
   const [specializationOther, setSpecializationOther] = useState('');
+  const [careerRoleId, setCareerRoleId] = useState('');
+  const [careerRoles, setCareerRoles] = useState([]);
+  const [rolesLoading, setRolesLoading] = useState(false);
+  const [rolesError, setRolesError] = useState('');
+  const [specializationRows, setSpecializationRows] = useState([]);
   const [academicLevel, setAcademicLevel] = useState('');
   const [expectedGraduation, setExpectedGraduation] = useState('');
   const [bio, setBio] = useState('');
@@ -169,6 +177,8 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
         ]);
         if (cancelled) return;
         const specList = normalizeNameList(specRes);
+        const rawSpecs = Array.isArray(specRes?.data) ? specRes.data : Array.isArray(specRes) ? specRes : [];
+        setSpecializationRows(rawSpecs.filter((item) => item && typeof item === 'object' && item.id != null));
         const countryList = normalizeNameList(countryRes);
         if (specList.length) setSpecializations([...specList, 'Other']);
         if (countryList.length) setCountries(mergeCountries(countryList));
@@ -186,6 +196,30 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
       cancelled = true;
     };
   }, []);
+
+  const selectedSpecializationId = specializationRows.find((item) =>
+    String(item.name ?? item.title).trim().toLowerCase() === specialization.trim().toLowerCase())?.id;
+
+  useEffect(() => {
+    if (!specialization) return undefined;
+    let active = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setRolesLoading(true);
+    // Custom specializations have no reference id, so offer all approved roles.
+    getCareerRoles({ page: 1, perPage: 100, specializationId: selectedSpecializationId })
+      .then((res) => {
+        if (!active) return;
+        const data = unwrapApiData(res);
+        const rows = Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : [];
+        setCareerRoles(rows.filter((role) => role?.id != null && (!role.status || role.status === 'approved')));
+        setRolesError('');
+      })
+      .catch(() => {
+        if (active) { setCareerRoles([]); setRolesError('Could not load career roles. Please try again.'); }
+      })
+      .finally(() => { if (active) setRolesLoading(false); });
+    return () => { active = false; };
+  }, [specialization, selectedSpecializationId]);
 
   // Re-fetches the university list scoped to the chosen country and drops
   // whatever was previously selected if it doesn't exist in the new list
@@ -235,6 +269,7 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
         if (data.university_name) { setUniversity(data.university_name); setUniversities((prev) => (prev.length ? prev : [data.university_name, 'Other'])); }
         if (data.student_university_number) setStudentId(String(data.student_university_number));
         if (data.specialization) setSpecialization(data.specialization);
+        if (data.primary_career_role_id) setCareerRoleId(String(data.primary_career_role_id));
         if (data.academic_level) setAcademicLevel(data.academic_level);
         if (data.expected_graduation) setExpectedGraduation(String(data.expected_graduation));
         if (data.bio) setBio(data.bio);
@@ -297,6 +332,7 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
     setIsSubmitting(true);
     try {
       await createProfile(buildPayload());
+      await updateProfile({ primary_career_role_id: careerRoleId ? Number(careerRoleId) : null });
       if (typeof onComplete === 'function') onComplete();
     } catch (err) {
       setError(formatApiError(err));
@@ -311,6 +347,7 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
     if (hasAnyInput) {
       try {
         await createProfile(buildPayload());
+        await updateProfile({ primary_career_role_id: careerRoleId ? Number(careerRoleId) : null });
       } catch {
         // Best effort only - we never want an incomplete/invalid partial
         // save to trap someone on this screen when they've asked to leave.
@@ -435,32 +472,54 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
               />
             </div>
 
-            <div
-              className={`profile-setup-field ${touched && !resolvedSpecialization ? 'field-error' : ''}`}
-            >
-              <label>
-                Specialization<span className="required-star">*</span>
-              </label>
-              <SearchableSelect
-                options={specializations}
-                value={specialization}
-                onChange={(value) => {
-                  setSpecialization(value);
-                  markTouched();
-                }}
-                placeholder="Select your specialization"
-                searchPlaceholder="Search specializations…"
-                hasError={touched && !resolvedSpecialization}
-              />
-              {specialization === 'Other' && (
-                <input
-                  type="text"
-                  placeholder="Enter your specialization"
-                  value={specializationOther}
-                  onChange={(e) => setSpecializationOther(e.target.value)}
-                  style={{ marginTop: '10px' }}
+            <div className="profile-setup-row">
+              <div className={`profile-setup-field ${touched && !resolvedSpecialization ? 'field-error' : ''}`}>
+                <label>
+                  Specialization<span className="required-star">*</span>
+                </label>
+                <SearchableSelect
+                  options={specializations}
+                  value={specialization}
+                  onChange={(value) => {
+                    setSpecialization(value);
+                    setCareerRoleId('');
+                    setCareerRoles([]);
+                    markTouched();
+                  }}
+                  placeholder="Select your specialization"
+                  searchPlaceholder="Search specializations…"
+                  hasError={touched && !resolvedSpecialization}
                 />
-              )}
+                {specialization === 'Other' && (
+                  <input
+                    type="text"
+                    placeholder="Enter your specialization"
+                    value={specializationOther}
+                    onChange={(e) => setSpecializationOther(e.target.value)}
+                    style={{ marginTop: '10px' }}
+                  />
+                )}
+              </div>
+              <div className="profile-setup-field">
+                <label htmlFor="profile-career-role">Career Role</label>
+                <select
+                  id="profile-career-role"
+                  value={careerRoleId}
+                  disabled={!resolvedSpecialization || rolesLoading}
+                  onChange={(e) => setCareerRoleId(e.target.value)}
+                >
+                  <option value="">
+                    {!resolvedSpecialization ? 'Select a specialization first' : rolesLoading ? 'Loading career roles…' : 'Select your career role'}
+                  </option>
+                  {careerRoles.map((role) => (
+                    <option key={role.id} value={role.id}>{role.title ?? role.name ?? role.role_title}</option>
+                  ))}
+                </select>
+                {rolesError && <span role="alert" className="profile-setup-role-error">{rolesError}</span>}
+                {!rolesLoading && !rolesError && resolvedSpecialization && careerRoles.length === 0 && (
+                  <span className="profile-setup-role-error">No career roles are available for this specialization yet.</span>
+                )}
+              </div>
             </div>
 
             <div className="profile-setup-row">

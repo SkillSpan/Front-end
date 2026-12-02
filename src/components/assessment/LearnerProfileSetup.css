@@ -271,6 +271,13 @@
   gap: 20px;
 }
 
+.profile-setup-role-error {
+  display: block;
+  margin-top: 6px;
+  color: #b91c1c;
+  font-size: 0.78rem;
+}
+
 .profile-setup-field label {
   display: block;
   font-size: 0.9rem;

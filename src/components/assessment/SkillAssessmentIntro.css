@@ -615,6 +615,17 @@
   padding: 8px 10px;
 }
 
+.assessment-career-role-status button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #4338ca;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .assessment-career-role-error {
   margin: 8px 0 0;
   font-size: 0.85rem;

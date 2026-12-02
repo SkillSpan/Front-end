@@ -43,7 +43,7 @@ const ChevronRightIcon = () => (
 );
 
 const EXPECTATIONS = [
-  'Choose the career role you are aiming for',
+  'Answer questions tailored to the career role in your profile',
   'Answer questions on the skills that role requires',
   'See your readiness percentage based on how you answered',
   'Your results immediately initialize your Skill Matrix and unlock your roadmap',
@@ -58,26 +58,12 @@ const EXPECTATIONS = [
  */
 const SkillAssessmentIntro = ({
   onStart,
-  specializations = [],
-  specializationsProblem = '',
-  specializationId = '',
-  onSpecializationChange,
-  rolesLoading = false,
-  rolesError = '',
-  rolesUnauthorized = false,
-  onRolesRetry,
-  onSignIn,
-  onCreateAccount,
-  careerRoles = [],
-  careerRoleId = '',
-  onCareerRoleChange,
+  onEditProfile,
+  profileLoading = false,
+  profileReady = false,
   startError = '',
   starting = false,
 }) => {
-  // When the specializations list is unavailable the picker is hidden and
-  // the career role list is the unfiltered one (see AssessmentWizard.jsx).
-  const hasSpecializations = specializations.length > 0;
-  const needsSpecialization = hasSpecializations && !specializationId;
   return (
     <div className="assessment-intro-page">
       <header className="assessment-topbar">
@@ -163,98 +149,17 @@ const SkillAssessmentIntro = ({
             </ul>
           </div>
 
-          {!hasSpecializations && specializationsProblem && (
+          {!profileLoading && !profileReady && (
             <p role="status" className="assessment-career-role-status">
-              {specializationsProblem} Showing all career roles instead.
+              Choose a career role in your profile to begin. <button type="button" onClick={onEditProfile}>Complete your profile</button>
             </p>
           )}
-
-          {hasSpecializations && (
-            <div className="assessment-career-role-picker">
-              <label htmlFor="assessment-specialization" className="assessment-career-role-label">
-                Specialization <span className="assessment-career-role-required">*</span>
-              </label>
-              <div className="assessment-career-role-select-wrap">
-                <select
-                  id="assessment-specialization"
-                  className={`assessment-career-role-select ${specializationId ? 'has-value' : ''}`}
-                  value={specializationId}
-                  onChange={(event) => onSpecializationChange?.(event.target.value)}
-                >
-                  <option value="">Select your specialization</option>
-                  {specializations.map((spec) => (
-                    <option key={spec.id} value={spec.id}>
-                      {spec.name ?? spec.title ?? `Specialization ${spec.id}`}
-                    </option>
-                  ))}
-                </select>
-                <span className="assessment-career-role-chevron" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </span>
-              </div>
-            </div>
-          )}
-
-          <div className="assessment-career-role-picker">
-            <label htmlFor="assessment-career-role" className="assessment-career-role-label">
-              Career role <span className="assessment-career-role-required">*</span>
-            </label>
-            <div className="assessment-career-role-select-wrap">
-              <select
-                id="assessment-career-role"
-                className={`assessment-career-role-select ${careerRoleId ? 'has-value' : ''}`}
-                value={careerRoleId}
-                onChange={(event) => onCareerRoleChange?.(event.target.value)}
-                aria-invalid={!!startError}
-                disabled={needsSpecialization || rolesLoading}
-              >
-                <option value="">
-                  {needsSpecialization ? 'Select a specialization first' : rolesLoading ? 'Loading career roles…' : 'Select your career role'}
-                </option>
-                {careerRoles.map((role) => (
-                  <option key={role.id} value={role.id}>
-                    {role.title ?? role.name ?? role.role_title ?? `Role ${role.id}`}
-                  </option>
-                ))}
-              </select>
-              <span className="assessment-career-role-chevron" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </span>
-            </div>
-            <p className="assessment-career-role-hint">
-              Your questions are tailored to the role you choose.
-            </p>
-            {!needsSpecialization && !rolesLoading && !rolesError && careerRoles.length === 0 && (
-              <p role="status" className="assessment-career-role-status">
-                {hasSpecializations
-                  ? 'No career roles are available for this specialization yet.'
-                  : 'No career roles loaded. Check your login and API connection.'}
-              </p>
-            )}
-            {rolesError && !rolesLoading && (
-              <div role="alert" className="assessment-career-role-error">
-                <p>{rolesError}</p>
-                <div className="assessment-auth-actions">
-                <button className="assessment-auth-primary" type="button" onClick={rolesUnauthorized ? onSignIn : onRolesRetry}>
-                  {rolesUnauthorized ? 'Sign in' : 'Retry loading roles'}
-                </button>
-                {rolesUnauthorized && <button type="button" className="assessment-auth-secondary" onClick={onCreateAccount}>Create account</button>}
-                </div>
-              </div>
-            )}
-            {startError && (
-              <p role="alert" className="assessment-career-role-error">{startError}</p>
-            )}
-          </div>
+          {startError && <p role="alert" className="assessment-career-role-error">{startError}</p>}
           <button
             type="button"
             className="assessment-intro-start"
             onClick={onStart}
-            disabled={starting || rolesLoading || !!rolesError || needsSpecialization || !careerRoleId}
+            disabled={starting || profileLoading || !profileReady}
           >
             {starting ? 'Preparing your questions...' : 'Start Assessment'}
             {!starting && <ChevronRightIcon />}
