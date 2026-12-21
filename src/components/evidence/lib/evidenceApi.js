@@ -94,6 +94,7 @@ export function mapEvidenceRecord(raw) {
         reviewNote: nn(raw.reviewer_notes, raw.reviewNote),
         level: nn(raw.level, raw.skill_level, ''),
         confidence: Number(nn(raw.confidence_score, raw.confidence, 0)),
+        analysis: raw.ai_analysis && typeof raw.ai_analysis === 'object' ? raw.ai_analysis : null,
     };
 }
 

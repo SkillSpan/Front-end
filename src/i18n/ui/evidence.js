@@ -68,4 +68,9 @@ export default [
   ["Reviewed {date}", "رُوجع في {date}"],
   ["Reviewed {date} by {name}", "رُوجع في {date} بواسطة {name}"],
   ["Choose a skill and submit proof of it, a reviewer will verify and update your confidence score.", "اختر مهارة وقدّم دليلاً عليها، وسيتحقق منه مراجع ويحدّث درجة الثقة."],
+  ["AI project analysis", "تحليل المشروع بالذكاء الاصطناعي"],
+  ["Tech stack", "التقنيات المستخدمة"],
+  ["Strengths", "نقاط القوة"],
+  ["Concerns", "ملاحظات"],
+  ["Questions to ask about this project", "أسئلة يُسأل عنها عن هذا المشروع"],
 ];
