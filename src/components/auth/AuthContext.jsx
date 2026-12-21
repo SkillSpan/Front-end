@@ -1,5 +1,5 @@
-import { createContext, useContext, useState } from 'react';
-import { clearSession, getStoredUser, isAuthenticated } from '../../api';
+import { createContext, useContext, useEffect, useState } from 'react';
+import { clearSession, getStoredUser, isAuthenticated, onSessionExpired } from '../../api';
 
 const AuthContext = createContext(null);
 
@@ -11,26 +11,35 @@ export function AuthProvider({ children }) {
   const [authUser, setAuthUser] = useState(() =>
     isAuthenticated() ? getStoredUser() : null
   );
+  const [sessionExpired, setSessionExpired] = useState(false);
 
-  const login = (user) => setAuthUser(user);
+  useEffect(() => onSessionExpired(() => {
+    setAuthUser(null);
+    setSessionExpired(true);
+  }), []);
+
+  const login = (user) => {
+    setSessionExpired(false);
+    setAuthUser(user);
+  };
 
   const logout = () => {
     clearSession();
     setAuthUser(null);
+    setSessionExpired(false);
   };
 
+  const dismissSessionExpired = () => setSessionExpired(false);
+
   return (
-    <AuthContext.Provider value={{ authUser, login, logout }}>
+    <AuthContext.Provider value={{ authUser, login, logout, sessionExpired, dismissSessionExpired }}>
       {children}
     </AuthContext.Provider>
   );
 }
 
-// eslint-disable-next-line react-refresh/only-export-components -- this
-// hook is tightly coupled to AuthProvider/AuthContext above and is used
-// throughout the auth flows; splitting it into its own file would add
-// indirection for no real benefit here.
-export function useAuth() {
+// This hook is tightly coupled to AuthProvider and used throughout auth flows.
+export function useAuth() { // eslint-disable-line react-refresh/only-export-components
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be used within an AuthProvider');
   return ctx;

@@ -62,7 +62,10 @@ export function expireSession() {
 // ---------------------------------------------------------------------------
 
 export function saveSession({ token, user, organizations } = {}) {
+  // New API deployments authenticate with an HttpOnly cookie. Discard an old
+  // Bearer token on login so it cannot override the fresh server cookie.
   if (token) setCookie(TOKEN_COOKIE, token, SESSION_DAYS);
+  else removeCookie(TOKEN_COOKIE);
   if (user) {
     // A different user or organization → start from an empty cache.
     setCacheScope({ ...user, organizations: organizations || user.organizations || [] });
@@ -85,10 +88,10 @@ export function getStoredUser() {
 }
 
 // The cache belongs to whoever is signed in when the app loads.
-setCacheScope(getToken() ? getStoredUser() : null);
+setCacheScope(isAuthenticated() ? getStoredUser() : null);
 
 export function isAuthenticated() {
-  return !!getToken();
+  return !!(getToken() || getStoredUser());
 }
 
 // Pulled in from the skill-matrix/career-roles branch merge - the backend
@@ -168,6 +171,7 @@ async function rawRequest(
     throw { status: 0, configuration: true, message: 'VITE_API_BASE_URL is missing. Configure the SkillSpan API URL before building for production.', errors: {} };
   }
   const headers = { Accept: 'application/json' };
+  headers['X-Requested-With'] = 'XMLHttpRequest';
   if (!isFormData) headers['Content-Type'] = 'application/json';
   // Off by default (src/cache/cacheConfig.js). When on, cache keys carry the
   // language too, so EN/AR answers are never mixed up.
@@ -203,7 +207,7 @@ async function rawRequest(
     response = await fetch(`${API_BASE_URL}${path}`, {
       method,
       headers,
-      credentials: 'omit',
+      credentials: 'include',
       signal: controller.signal,
       body: isFormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
     });
@@ -244,7 +248,7 @@ async function rawRequest(
     // (AuthContext) so the user is bounced to login. We exclude the
     // unauthenticated auth endpoints themselves - a 401 from /login is a
     // real "wrong password" error, not a session-expired event.
-    if (response.status === 401 && withAuth && isAuthEndpointRequiringSession(path)) {
+    if (response.status === 401 && withAuth) {
       clearSession();
       notifySessionExpired();
     }
@@ -497,12 +501,12 @@ export const deleteProfileAvatar = () =>
 
 export const fetchProfileAvatarUrl = async () => {
   const token = getToken();
-  if (!API_BASE_URL || !token) return null;
+  if (!API_BASE_URL || !isAuthenticated()) return null;
   try {
     const response = await fetch(`${API_BASE_URL}/api/v1/profile/avatar`, {
       method: 'GET',
-      headers: { Authorization: `Bearer ${token}` },
-      credentials: 'omit',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      credentials: 'include',
     });
     if (!response.ok) return null;
     const blob = await response.blob();
@@ -860,7 +864,7 @@ export async function downloadCompanyDocument(url) {
   if (token) headers.Authorization = `Bearer ${token}`;
   let response;
   try {
-    response = await fetch(path, { method: 'GET', headers, credentials: 'omit' });
+    response = await fetch(path, { method: 'GET', headers, credentials: 'include' });
   } catch (cause) {
     throw { status: 0, message: 'Unable to reach the server. Check your internet connection and try again.', errors: {}, cause };
   }
@@ -891,7 +895,9 @@ export function uploadCompanyProfileDocument(formData, { onProgress, signal } = 
     }
     const xhr = new XMLHttpRequest();
     xhr.open('POST', `${API_BASE_URL}${path}`);
+    xhr.withCredentials = true;
     xhr.setRequestHeader('Accept', 'application/json');
+    xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
     if (SEND_ACCEPT_LANGUAGE) xhr.setRequestHeader('Accept-Language', currentLocale());
     const token = getToken();
     if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);

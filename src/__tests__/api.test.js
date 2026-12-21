@@ -39,6 +39,29 @@ describe('api.js', () => {
     expect(getStoredUser()).toBeNull();
   });
 
+  it('uses the server cookie when login returns no token', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ data: { user: { id: 1, name: 'Alex' }, auth_mode: 'http_only_cookie' } }) })
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ data: { id: 1 } }) });
+    vi.stubGlobal('fetch', fetchMock);
+    const { loginUser, saveSession, isAuthenticated, getProfile } = await import('../api');
+    const login = await loginUser('alex@example.com', 'password');
+    saveSession(login.data);
+    expect(isAuthenticated()).toBe(true);
+    await getProfile();
+    expect(fetchMock.mock.calls[0][1].credentials).toBe('include');
+    expect(fetchMock.mock.calls[1][1].credentials).toBe('include');
+    expect(fetchMock.mock.calls[1][1].headers.Authorization).toBeUndefined();
+    expect(fetchMock.mock.calls[1][1].headers['X-Requested-With']).toBe('XMLHttpRequest');
+  });
+
+  it('removes a stale Bearer token when switching to cookie auth', async () => {
+    const { saveSession, getToken } = await import('../api');
+    saveSession({ token: 'old-token', user: { id: 1 } });
+    saveSession({ user: { id: 1 } });
+    expect(getToken()).toBeNull();
+  });
+
   it('surfaces Laravel 422 validation errors (status, message, errors) on failed requests', async () => {
     vi.stubGlobal(
       'fetch',
