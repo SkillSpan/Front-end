@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import './Dashboard.css';
 import './learnerShell.css';
+import { NAV_ROUTES } from '../../navRoutes';
 import { safeRedirect } from '../../utils/safeRedirect';
 
 // A fresh `[]` default would give the prop a new identity on every render and
@@ -21,6 +23,7 @@ const Icon = {
   record: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 2h9l3 3v17H6z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>,
   journey: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 17c3-1 4-5 5-7s2-4 3-4"/></svg>,
   bolt: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m13 2-9 12h7l-1 8 9-12h-7z"/></svg>,
+  spark: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 3v4M12 17v4M4.9 6.5l2.8 2.8M16.3 14.7l2.8 2.8M3 12h4M17 12h4M4.9 17.5l2.8-2.8M16.3 9.3l2.8-2.8"/><circle cx="12" cy="12" r="3"/></svg>,
   mentor: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-5 6-5s6 1.7 6 5"/><path d="M16 5.5a3 3 0 0 1 0 5.8M18 15c1.8.7 3 2.1 3 5"/></svg>,
   talent: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 20v-1.5a4.5 4.5 0 0 0-9 0V20"/><circle cx="11.5" cy="8" r="3.5"/><path d="M17 7a3 3 0 0 1 0 6M19 20v-1.5a4.5 4.5 0 0 0-2.5-4"/></svg>,
   search: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>,
@@ -33,6 +36,7 @@ const Icon = {
 const NAV_ITEMS = [
   { key: 'dashboard', labelKey: 'nav.dashboard', icon: Icon.grid },
   { key: 'career-journey', labelKey: 'nav.careerJourney', icon: Icon.journey },
+  { key: 'recommendations', labelKey: 'nav.recommendations', icon: Icon.spark },
   { key: 'roles', labelKey: 'nav.roles', icon: Icon.briefcase },
   { key: 'skill-matrix', labelKey: 'nav.skillMatrix', icon: Icon.matrix },
   { key: 'evidence', labelKey: 'nav.evidence', icon: Icon.plus },
@@ -107,6 +111,7 @@ export default function AppLayout({
   onRefreshNotifications,
 }) {
   const { t } = useI18n();
+  const navigate = useNavigate();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [localNotifications, setLocalNotifications] = useState(notifications);
   const [unreadCount, setUnreadCount] = useState(notificationCount);
@@ -254,7 +259,11 @@ export default function AppLayout({
       const internalLink = safeRedirect(notif.link, null);
       if (internalLink) {
         const cleanKey = internalLink.replace(/^\//, '').split('?')[0];
-        go(cleanKey);
+        if (/^support\/requests\/\d+$/.test(cleanKey) || NAV_ROUTES[cleanKey]) {
+          go(cleanKey);
+        } else {
+          navigate(internalLink);
+        }
       } else {
         go('record');
       }

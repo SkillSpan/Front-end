@@ -70,15 +70,20 @@ export const CACHE_RULES = [
   { match: /^\/api\/v1\/talent\/lists(\/|$)/, tags: ['talent-lists'], staleTime: 15 * SECOND, maxAge: 2 * MINUTE },
   { match: /^\/api\/v1\/talent\/candidates\/[^/]+\/notes$/, tags: ['talent-notes'], staleTime: 15 * SECOND, maxAge: 2 * MINUTE },
   { match: /^\/api\/v1\/talent\/funnel$/, tags: ['talent-funnel', 'dashboard'], staleTime: 30 * SECOND, maxAge: 5 * MINUTE },
+  { match: /^\/api\/v1\/talent\/invitations\/me$/, tags: ['talent-invitations'], staleTime: 15 * SECOND, maxAge: 2 * MINUTE },
+  { match: /^\/api\/v1\/talent\/invitations\/[^/]+$/, tags: ['talent-invitations'], staleTime: 15 * SECOND, maxAge: 2 * MINUTE },
   { match: /^\/api\/v1\/talent$/, tags: ['talent'], staleTime: 20 * SECOND, maxAge: 2 * MINUTE },
   { match: /^\/api\/v1\/talent\/(?!filters$)[^/]+$/, tags: ['talent'], staleTime: 20 * SECOND, maxAge: 2 * MINUTE },
 
   // Learner workspace — lists that change only when the user acts.
+  { match: /^\/api\/v1\/profile\/me\/talent-visibility$/, tags: ['profile', 'talent-privacy'], staleTime: 15 * SECOND, maxAge: 2 * MINUTE },
+  { match: /^\/api\/v1\/profile\/me\/contact-preferences$/, tags: ['profile', 'talent-privacy'], staleTime: 15 * SECOND, maxAge: 2 * MINUTE },
   { match: /^\/api\/v1\/profile$/, tags: ['profile'], staleTime: 5 * MINUTE, maxAge: 10 * MINUTE, transport: true },
   { match: /^\/api\/v1\/projects$/, tags: ['projects'], staleTime: 5 * MINUTE, maxAge: 10 * MINUTE, transport: true },
   { match: /^\/api\/v1\/projects\/[^/]+$/, tags: ['projects'], staleTime: 30 * SECOND, maxAge: 5 * MINUTE, transport: true },
   { match: /^\/api\/v1\/applications$/, tags: ['applications'], staleTime: 30 * SECOND, maxAge: 5 * MINUTE, transport: true },
   { match: /^\/api\/v1\/recommendations$/, tags: ['recommendations'], staleTime: 60 * SECOND, maxAge: 10 * MINUTE, transport: true },
+  { match: /^\/api\/v1\/recommendations\/[^/]+\/explanation$/, tags: ['recommendations'], staleTime: 60 * SECOND, maxAge: 10 * MINUTE, transport: true },
   { match: /^\/api\/v1\/skills\/matrix$/, tags: ['skills'], staleTime: 60 * SECOND, maxAge: 5 * MINUTE, transport: true },
   { match: /^\/api\/v1\/evidence(\/[^/]+)?$/, tags: ['evidence'], staleTime: 60 * SECOND, maxAge: 5 * MINUTE, transport: true },
   { match: /^\/api\/v1\/saved-career-roles$/, tags: ['saved-roles'], staleTime: 60 * SECOND, maxAge: 5 * MINUTE, transport: true },
@@ -147,6 +152,9 @@ export const INVALIDATION_MAP = [
   { match: /^\/api\/v1\/talent\/lists/, invalidate: ['talent-lists', 'talent-funnel'] },
   { match: /^\/api\/v1\/talent\/candidates\/[^/]+\/notes$/, invalidate: ['talent-notes'] },
   { match: /^\/api\/v1\/talent\/candidates\/[^/]+\/contact$/, invalidate: ['talent-funnel'] },
+  { match: /^\/api\/v1\/profile\/me\/talent-visibility$/, invalidate: ['profile', 'talent-privacy', 'talent', 'talent-lists', 'talent-funnel'] },
+  { match: /^\/api\/v1\/profile\/me\/contact-preferences$/, invalidate: ['profile', 'talent-privacy'] },
+  { match: /^\/api\/v1\/talent\/invitations\/[^/]+\/response$/, invalidate: ['talent-invitations', 'notifications', 'talent-funnel'] },
 
   // Learner: applying / withdrawing / updating applications.
   { match: /^\/api\/v1\/projects\/[^/]+\/applications/, invalidate: ['applications', 'projects', 'recommendations', 'dashboard'] },

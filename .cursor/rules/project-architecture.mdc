@@ -1,0 +1,150 @@
+---
+description: SkillSpan frontend stack, folders, API/session/cache, routing, i18n/RTL, styling, tests, and Sprint 6 status
+alwaysApply: true
+---
+
+# SkillSpan frontend architecture
+
+Describe only what exists in this repo. Do not invent endpoints, libraries, folders, or UI. Unconfirmed API paths stay marked `TODO(api)` until the backend confirms them. If a fact is missing here, ask the user.
+
+## 1. Stack and libraries
+
+- Node `22.x`. Vite 8 + `@vitejs/plugin-react`. React 19 + JSX (`src/main.jsx`, `src/App.jsx`). No TypeScript app code.
+- Routing: `react-router-dom` 7 (`BrowserRouter` in `src/main.jsx`).
+- HTTP: native `fetch` in `src/api.js`. `axios` is listed in `package.json` and is unused in `src/`. Do not start using it.
+- Icons: `lucide-react`.
+- Styling: CSS files (plain + CSS modules on landing/register). Tailwind 3 + PostCSS/autoprefixer exist, scoped to evidence only (`tailwind.config.js`).
+- Lint: ESLint 10 flat config (`eslint.config.js`). Tests: Vitest 2 + jsdom + Testing Library (`@testing-library/react`, `@testing-library/jest-dom`).
+- Scripts: `npm run dev` (port 5173, `strictPort`), `build`, `preview`, `lint`, `test`, `test:watch`.
+- Env: `VITE_API_BASE_URL`, `VITE_GOOGLE_CLIENT_ID` (see `.env.example`). Dev falls back to `https://skillspan.alwaysdata.net` when `VITE_API_BASE_URL` is empty. Production builds require `VITE_API_BASE_URL`. React talks only to Laravel `/api/v1`, never to FastAPI directly.
+- **Do not add any npm package without the user's explicit permission.** Stay on the libraries already in `package.json`.
+
+## 2. Folder layout
+
+| Path | What belongs there |
+| --- | --- |
+| `src/main.jsx` | App bootstrap: `PreferencesProvider` → `BrowserRouter` → `App` |
+| `src/App.jsx` | Routes, `RequireAuth` / `RequireCompanyAuth`, lazy screens after login |
+| `src/navRoutes.js` | Learner nav keys → paths (`NAV_ROUTES`) |
+| `src/api.js` | Shared HTTP client, session cookies, named endpoint helpers, `companyRequest`, `unwrapApiData` |
+| `src/config.js` | Shared flags/enums (`GOOGLE_*`, org types, company doc limits, OTP fallbacks) |
+| `src/cache/` | `cacheConfig.js` (TTLs, tags, invalidation), `queryCache.js`, `useCachedQuery.js`, `index.js` |
+| `src/i18n/` | App translations (`messages.js`, `useI18n.js`, `useUiText.js`, `useProjectsText.js`, `currentLang.js`, `ui/*`, `projectsMessages.js`) |
+| `src/preferences/` | Browser prefs: theme, accent, lang (`en`/`ar`); `localStorage` key `skillspan.preferences.v1` |
+| `src/utils/` | Cookies, JWT decode (display only), safe URL/redirect, mapping helpers |
+| `src/landing/` | Marketing page at `/`: components, CSS modules, `content/en.js` + `ar.js`, own `lib/i18n.jsx` |
+| `src/components/auth/` | Student/org login, register, OTP, session-expired, `AuthContext` |
+| `src/components/assessment/` | Baseline skill assessment wizard |
+| `src/components/register/` | Role chooser after get-started |
+| `src/components/dashboard/` | Learner shell (`AppLayout`, `Dashboard`, `learnerShell.css`) |
+| `src/components/learner/` | Learner workspace views, profile/settings CSS (`ps-*`) |
+| `src/components/company/` | Company shell + talent/projects/settings/profile; feature `*Api.js` modules |
+| `src/components/evidence/` | Evidence/record screens + `lib/evidenceApi.js` (Tailwind scoped here) |
+| `src/components/skillmatrix/`, `careerroles/`, `common/` | Skill matrix, career roles page, shared widgets |
+| `src/test/setup.js` | Vitest setup |
+| Tests | Beside code in `__tests__/` (`*.test.js` / `*.test.jsx`) |
+| `docs/` | Sprint/story docs only |
+
+There is no `src/components/admin/` and no admin routes in `App.jsx`.
+
+## 3. API calls, session, cache
+
+**Calls**
+
+- All HTTP goes through `src/api.js` `fetch` with `credentials: 'include'`.
+- `request()` is private. Screens call exported helpers, or company feature modules call `companyRequest(path, { method, body, headers, cache })` (always `withAuth: true`).
+- Feature modules keep endpoint constants in one object so a path change is local: e.g. `src/components/company/talent/talentApi.js`, `src/components/company/projects/api/*`, `src/components/evidence/lib/evidenceApi.js`.
+- Unwrap Laravel payloads with `unwrapApiData` (`payload.data.data ?? payload.data ?? payload`).
+- Errors thrown by the client: `{ status, message, errors, code, details }`.
+- Sprint 4 mutations may send `Idempotency-Key` via `src/components/company/projects/api/shared.js`. Confirm the header with backend (`TODO(api)`).
+- Authenticated calls pass `withAuth: true`. If a client cookie `skillspan_token` exists, `Authorization: Bearer …` is added. Login may also rely on the server HttpOnly cookie (`auth_mode: 'http_only_cookie'`).
+
+**Session**
+
+- Cookies (`src/utils/cookies.js`): `skillspan_token` (optional), `skillspan_user` JSON, 7 days, `SameSite=Strict`, `Secure` on HTTPS.
+- `saveSession` / `clearSession` / `isAuthenticated` / `getStoredUser` live in `api.js`. `AuthContext` restores the user synchronously from the user cookie.
+- 401 on `withAuth` requests: `clearSession()` (also empties the query cache) and `onSessionExpired` → `SessionExpired` full-page takeover in `App.jsx`.
+- Learner 401 redirect → `/login`. Company → `/company/login`.
+- `RequireAuth`: no user → `/login` (or `/` after deliberate logout). `RequireCompanyAuth`: also requires `authUser.organizations.length > 0`, else `/dashboard`.
+
+**Cache** (`src/cache/`)
+
+- Memory store. `PERSIST_TO_SESSION_STORAGE` is `false`. `SEND_ACCEPT_LANGUAGE` is `false`.
+- Keys: `apiKey(path, params)` → `"GET /api/v1/…"`.
+- `CACHE_RULES`: first match wins; `staleTime`, `maxAge`, `tags`, optional `transport: true` (plain `api.js` GET reuse of a **fresh** answer).
+- Company screens typically use `useCachedQuery` (stale-while-revalidate). Learner screens often rely on `transport: true` plus `getQueryData` / `getEntry`.
+- Successful POST/PATCH/PUT/DELETE through `api.js` run `invalidateAfterMutation` using `INVALIDATION_MAP`.
+- `NEVER_CACHE`: `/api/v1/auth`, otp/password/token/verify/logout, assistant/conversations.
+- New GET endpoints that should be cached need a `CACHE_RULES` row. New mutations need `INVALIDATION_MAP` tags. Logout / 401 / user-or-org change → `clearQueryCache()`.
+
+## 4. Routing, i18n (en/ar), RTL
+
+**Routing**
+
+- Public: `/`, `/login`, `/get-started`, `/register/*`, `/forgot-password/*`, `/company/login|register|forgot-password|pending`.
+- Learner (`RequireAuth`): `/dashboard`, `/career-journey`, `/career-roles`, `/skill-matrix`, `/projects`, `/assistant`, `/messages`, `/support`, `/mentor`, `/talent`, `/talent-invitations`, `/talent-invitations/:id`, `/evidence`, `/evidence/add`, `/evidence/:id`, `/review`, `/record`, `/profile`, `/settings`.
+- Company (`RequireCompanyAuth`): `/company/dashboard|notifications|projects|applicants|talent|profile|settings` and nested ids.
+- Learner invitation already in app: `/team-invitations/:id` (`TeamInvitationPage`, project-team invites — not talent invites).
+- Signed-in `/` redirects to the role dashboard unless `?site=1` or logout state.
+- Learner sidebar keys live in `NAV_ROUTES`. `WorkspacePage` mounts `LearnerWorkspace` with a `view` key. Unknown paths → `/`.
+- Authenticated screens are `lazy()` + `Suspense`. Landing and `AuthProvider` stay eager.
+- Internal notification links: `safeRedirect` then `go(cleanKey)` in `AppLayout.handleNotificationClick` (keys, not nested paths).
+- Preview-only company routes exist when `VITE_COMPANY_PREVIEW=true`. Do not treat preview/mock data as production contracts.
+
+**i18n**
+
+- Languages: `en` and `ar` only (`preferences/constants.js`, `SUPPORTED_LANGUAGES`).
+- `PreferencesProvider` writes `<html lang>` and `<html dir>` (`ar` → `rtl`).
+- App keys: `useI18n().t("settings.title")` from `src/i18n/messages.js` (`en` + `ar` tables). Missing key → English, then the key.
+- Many learner screens also use `useUiText().L("English phrase")` / module-level `L()` (`src/i18n/ui/*`). Projects: `useProjectsText()`. Non-components must use `L()` from `currentLang.js`, not hooks.
+- Company: `useCompanyI18n()` reads `companyMessages.js` (includes `sprint4Messages.js`); settings strings merge from `settingsMessages.js`. Fallback is `useI18n`.
+- Landing: `src/landing/content/{en,ar}.js` + `landing/lib/i18n.jsx`, language still from `PreferencesProvider`.
+- Add every new user-facing string in **both** `en` and `ar`. Placeholders are `{name}`.
+
+**RTL**
+
+- Prefer logical CSS (`inline-start` / `inline-end`, as in `learnerShell.css`).
+- Existing overrides: `:root[dir="rtl"]` (profile/settings, sidebar), `[dir='rtl'] .cw` (company), `.landing-root[dir='rtl']`.
+- Mixed-direction content: `src/utils/textDirection.js`.
+- Learner Settings tests assert Arabic copy and `document.documentElement.dir === 'rtl'`.
+
+## 5. Styling and naming
+
+- Match the surface you are editing. Do not restyle Settings/Profile with Tailwind.
+- Learner profile/settings: `src/components/learner/profile-settings.css`, classes `ps-*`, states `is-active` / `is-on`. Tokens follow `html[data-theme][data-accent][dir]`.
+- Learner shell: `app-*` in `Dashboard.css`, learner frame `app-shell.ls` / `--ls-*` in `learnerShell.css`.
+- Company workspace: `cw-*` in `companyWorkspace.css`; talent `cw-tl-*`; projects `cw-pj-*`; settings/profile have their own CSS files.
+- Skill matrix: `sm-*`. Evidence: `.evidence-scope` + Tailwind utilities; `important: '.evidence-scope'`; `preflight: false`; Tailwind `content` is only `src/components/evidence/**`.
+- Landing/register: CSS modules (`*.module.css`) + landing tokens.
+- Auth pages: colocated `*.css` next to the screen; shared responsive overrides in `src/responsive.css`.
+- Global entry CSS from `main.jsx`: `index.css` (empty), `theme-accent.css`, `responsive.css`, `skillspan-animations.css`, `authPolish.css`. `App.jsx` imports `App.css`.
+- Components: `PascalCase.jsx`. API modules: `camelCase` + `Api.js`. CSS: kebab or feature name. Tests: `Name.test.jsx` in `__tests__`.
+- Some learner files still contain utility-like `className` strings (`flex`, `rounded-xl`, …). Tailwind does **not** scan those folders. Do not add more of those classes outside evidence; use the local CSS system of that surface.
+
+## 6. Tests
+
+- Vitest: `environment: 'jsdom'`, `globals: true`, setup `src/test/setup.js` (jest-dom, global `React`, `clearQueryCache` after each test, `asyncUtilTimeout: 3000`, matchMedia / scrollIntoView stubs).
+- Import `describe/it/expect/vi` from `vitest`. UI tests use Testing Library (`render`, `screen`, `fireEvent`/`waitFor`).
+- Mock `api.js` (or the feature `*Api.js`) with `vi.mock`. After mocks, import the module under test. API unit tests often `vi.resetModules()` + `vi.stubGlobal('fetch', …)` and restore cookies.
+- Prefer role/text queries. Cover loading, empty, error/retry, and the payload the UI sends.
+- Company tests clear the query cache in `beforeEach` where needed.
+- Colocate tests next to the feature (`src/components/learner/__tests__/`, `src/cache/__tests__/`, `src/utils/__tests__/`, `src/__tests__/` for app-level API/flow tests).
+- Run: `npm test`. Do not add a new test runner or assertion library.
+
+## 7. Sprint 6 — short status
+
+Sprint 6 is the last MVP sprint (`docs/sprint-6.md`): talent discovery, recommendations, admin operations, hardening/release. Institutions workflows are deferred.
+
+Backlog in the sprint doc is **Ready for Development** for US-COMP-08, US-REC-02/03/04/05, US-COMP-05/06/07, US-ADM-01/02, US-REL-01–06. Already-built items to verify: US-REC-01 assistant, US-MATCH-01/02, US-INT-01.
+
+**In the repo today (frontend facts, not a sprint sign-off):**
+
+- Company talent UI for US-COMP-05/06/07 already exists under `/company/talent*` (`TalentSearch`, `CandidateSummary`, `TalentCompare`, `TalentLists`, `talentApi.js`). Some of those routes are still `TODO(api)`.
+- Learner `/talent` is `TalentDiscoveryView` (company-style prototype). It is not the student privacy UI.
+- Student US-COMP-08 lives in learner Settings (`PrivacyVisibilitySection`, `ContactPreferencesSection`) plus `/talent-invitations` and `/talent-invitations/:id`, via `talentPrivacyApi.js`. Profile `visibility` (`public` | `organization_only` | `private`) is a different setting.
+- `MessagesView` is read-only by contract.
+- Recommendation GET/feedback helpers already exist in `api.js` and are used by dashboard / project details / workspace load. That is not the full US-REC-02/03 story.
+- No administrator workspace in this frontend.
+- Active story with a written FE plan: **US-COMP-08**. Plan constraints: no new libraries; Settings `ps-*`; `talentPrivacyApi.js`; EN/AR + RTL; Vitest. Confirmed paths: `/api/v1/profile/me/talent-visibility`, `/api/v1/profile/me/contact-preferences`, `/api/v1/talent/invitations/me`, `/api/v1/talent/invitations/{invitation}`, `/api/v1/talent/invitations/{invitation}/response`.
+
+When implementing Sprint 6 work, follow the story plan in `docs/` and this architecture. Do not start coding a story the user has not asked for.

@@ -274,6 +274,8 @@ export const PROJECTS_ROWS = [
   ["d_87ec23c5", "Recommended Projects", "مشاريع موصى بها"],
   ["d_e460f613", "Browse All", "تصفح الكل"],
   ["d_6c50fc00", "No project recommendations yet.", "لا توجد توصيات مشاريع بعد."],
+  ["viewRecommendations", "View recommendations", "عرض التوصيات"],
+  ["rankN", "Rank {rank}", "الترتيب {rank}"],
   ["d_3e50c7ab", "Browse Projects", "تصفح المشاريع"],
   ["d_19a2ae0d", "Complete Baseline Assessment", "أكمل التقييم الأساسي"],
   ["d_57cee4ce", "Take the assessment to evaluate your skills, generate your roadmap, and calculate readiness.", "قم بالتقييم لتقييم مهاراتك وإنشاء خارطة طريقك وحساب جاهزيتك."],
