@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 
 /*
  * The messages bell in the top bar.
@@ -45,9 +46,11 @@ const MESSAGES = [
 function mount({ active = 'dashboard', onNavigate = vi.fn(), user = { id: 68, name: 'asda' } } = {}) {
   render(
     <PreferencesProvider>
-      <AppLayout active={active} onNavigate={onNavigate} user={user}>
-        <div>page</div>
-      </AppLayout>
+      <MemoryRouter>
+        <AppLayout active={active} onNavigate={onNavigate} user={user}>
+          <div>page</div>
+        </AppLayout>
+      </MemoryRouter>
     </PreferencesProvider>,
   );
   return { onNavigate };

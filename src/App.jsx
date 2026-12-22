@@ -502,6 +502,8 @@ function AppRoutes() {
       <Route path="/career-roles" element={<RequireAuth><WorkspacePage key="career-roles" view="career-roles" /></RequireAuth>} />
       <Route path="/profile" element={<RequireAuth><WorkspacePage key="profile" view="profile" /></RequireAuth>} />
       <Route path="/settings" element={<RequireAuth><WorkspacePage key="settings" view="settings" /></RequireAuth>} />
+      <Route path="/talent-invitations" element={<RequireAuth><WorkspacePage key="talent-invitations" view="talent-invitations" /></RequireAuth>} />
+      <Route path="/talent-invitations/:id" element={<RequireAuth><WorkspacePage key="talent-invitation" view="talent-invitation" /></RequireAuth>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       </Suspense>

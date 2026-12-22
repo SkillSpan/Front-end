@@ -1,10 +1,13 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import { logoutAllDevices, logoutUser } from "../../api";
 import { ACCENT_SWATCHES, ACCENTS, THEMES } from "../../preferences/constants";
 import { usePreferences } from "../../preferences/PreferencesContext";
 import { SUPPORTED_LANGUAGES } from "../../i18n/messages";
 import { useI18n } from "../../i18n/useI18n";
+import ContactPreferencesSection from "./ContactPreferencesSection";
+import PrivacyVisibilitySection from "./PrivacyVisibilitySection";
 import "./profile-settings.css";
 import "./navy-theme.css";
 
@@ -36,6 +39,7 @@ function ThemeCard({ value, active, onSelect }) {
 
 export default function SettingsView({ onLogout }) {
   const { t, lang } = useI18n();
+  const navigate = useNavigate();
   const { theme, accent, setTheme, setAccent, setLang, reset, isRtl } = usePreferences();
   const [accountBusy, setAccountBusy] = useState("");
   const [accountError, setAccountError] = useState("");
@@ -64,14 +68,29 @@ export default function SettingsView({ onLogout }) {
           <h1 className="ps-title">{t("settings.title")}</h1>
           <p className="ps-subtitle">{t("settings.subtitle")}</p>
         </div>
-        <span className="ps-saved-badge">{t("settings.savedLocally")}</span>
       </header>
 
       <div className="ps-col ps-col--narrow">
+        <PrivacyVisibilitySection />
+        <ContactPreferencesSection />
+
         <section className="ps-card">
           <div className="ps-section-head">
-            <h3 className="ps-section-title">{t("settings.theme")}</h3>
-            <p className="ps-hint">{t("settings.themeHint")}</p>
+            <h3 className="ps-section-title">{t("talentInv.title")}</h3>
+            <p className="ps-hint">{t("talentInv.settingsHint")}</p>
+          </div>
+          <button type="button" className="ps-btn ps-btn--ghost" onClick={() => navigate("/talent-invitations")}>
+            {t("talentInv.open")}
+          </button>
+        </section>
+
+        <section className="ps-card">
+          <div className="ps-section-head ps-section-head--row">
+            <div>
+              <h3 className="ps-section-title">{t("settings.theme")}</h3>
+              <p className="ps-hint">{t("settings.themeHint")}</p>
+            </div>
+            <span className="ps-saved-badge">{t("settings.savedLocally")}</span>
           </div>
           <div className="ps-theme-grid">
             {THEMES.map((value) => (

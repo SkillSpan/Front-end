@@ -13,6 +13,8 @@ import SettingsView from './SettingsView';
 import SupportFab from './SupportFab';
 import SupportWaitingToast, { SUPPORT_CREATED_EVENT } from './SupportWaitingToast';
 import TalentDiscoveryView from './TalentDiscoveryView';
+import TalentInvitationsView from './TalentInvitationsView';
+import TalentInvitationPage from './TalentInvitationPage';
 import { getApplications, getCareerRoles, getLatestReadiness, getLatestIntelligence, getNotifications, getProfile, getProjects, getRecommendations, getUnreadNotificationCount, getCareerRoleById, fetchProfileAvatarUrl, unwrapApiData, updateProfile, calculateIntelligence } from '../../api';
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../../i18n/useI18n';
@@ -275,6 +277,8 @@ export default function LearnerWorkspace({ initialView='career-journey', onNavig
     if (view === 'support') return <SupportView />;
     if (view === 'profile') return <ProfileView readinessScore={readinessScore} roleLabel={roleLabel} />;
     if (view === 'settings') return <SettingsView onLogout={() => onLogout?.()} />;
+    if (view === 'talent-invitations') return <TalentInvitationsView />;
+    if (view === 'talent-invitation') return <TalentInvitationPage />;
     if (view === 'mentor') return <div role="alert" className="m-6 rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">Mentor access is restricted to authorized Mentor accounts. Your learner workspace cannot access the student list. Sign in with an authorized Mentor account.</div>;
     if (view === 'talent') return <TalentDiscoveryView />;
     return journey;
@@ -283,7 +287,7 @@ export default function LearnerWorkspace({ initialView='career-journey', onNavig
   return (
     <>
     <AppLayout
-      active={view === 'career-roles' ? 'roles' : view}
+      active={view === 'career-roles' ? 'roles' : view === 'talent-invitation' ? 'talent-invitations' : view}
       onNavigate={go}
       user={user}
       avatarUrl={avatarUrl}

@@ -16,4 +16,5 @@ export const NAV_ROUTES = {
   record: '/record',
   profile: '/profile',
   settings: '/settings',
+  'talent-invitations': '/talent-invitations',
 };

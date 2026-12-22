@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import './Dashboard.css';
 import './learnerShell.css';
+import { NAV_ROUTES } from '../../navRoutes';
 import { safeRedirect } from '../../utils/safeRedirect';
 
 // A fresh `[]` default would give the prop a new identity on every render and
@@ -107,6 +109,7 @@ export default function AppLayout({
   onRefreshNotifications,
 }) {
   const { t } = useI18n();
+  const navigate = useNavigate();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [localNotifications, setLocalNotifications] = useState(notifications);
   const [unreadCount, setUnreadCount] = useState(notificationCount);
@@ -254,7 +257,11 @@ export default function AppLayout({
       const internalLink = safeRedirect(notif.link, null);
       if (internalLink) {
         const cleanKey = internalLink.replace(/^\//, '').split('?')[0];
-        go(cleanKey);
+        if (/^support\/requests\/\d+$/.test(cleanKey) || NAV_ROUTES[cleanKey]) {
+          go(cleanKey);
+        } else {
+          navigate(internalLink);
+        }
       } else {
         go('record');
       }
