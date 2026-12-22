@@ -2201,7 +2201,7 @@ function HistoricalState({ readiness = null, onViewLatest }) {
   );
 }
 
-export default function CareerJourneyView({ readiness = null, intelligence = null, roleTitle = null }) {
+export default function CareerJourneyView({ readiness = null, intelligence = null, roleTitle = null, onOpenRecommendations = null }) {
   const { L } = useUiText();
   const roadmap = intelligence?.roadmap ?? intelligence?.data?.roadmap ?? null;
   const skillGaps = intelligence?.skill_gaps ?? intelligence?.skillGaps ?? intelligence?.data?.skill_gaps ?? null;
@@ -2265,6 +2265,15 @@ export default function CareerJourneyView({ readiness = null, intelligence = nul
               {roleVersion ? <span className="text-[#98a1ba]">v{roleVersion}</span> : null}
             </p>
           </div>
+          {onOpenRecommendations && (
+            <button
+              type="button"
+              onClick={onOpenRecommendations}
+              className="px-[12px] py-[7px] rounded-[10px] text-[12px] font-semibold text-[#1667e0] bg-[#e2eefc] border border-[#d0e3fa]"
+            >
+              {L("View recommendations")}
+            </button>
+          )}
           {demoState === "historical" && (
             <div className="flex items-center gap-[6px] bg-[rgba(100,116,139,0.08)] border border-[rgba(100,116,139,0.18)] px-[12px] py-[7px] rounded-[10px]">
               <svg width="12" height="12" viewBox="0 0 12 12" fill="none">

@@ -83,6 +83,7 @@ export const CACHE_RULES = [
   { match: /^\/api\/v1\/projects\/[^/]+$/, tags: ['projects'], staleTime: 30 * SECOND, maxAge: 5 * MINUTE, transport: true },
   { match: /^\/api\/v1\/applications$/, tags: ['applications'], staleTime: 30 * SECOND, maxAge: 5 * MINUTE, transport: true },
   { match: /^\/api\/v1\/recommendations$/, tags: ['recommendations'], staleTime: 60 * SECOND, maxAge: 10 * MINUTE, transport: true },
+  { match: /^\/api\/v1\/recommendations\/[^/]+\/explanation$/, tags: ['recommendations'], staleTime: 60 * SECOND, maxAge: 10 * MINUTE, transport: true },
   { match: /^\/api\/v1\/skills\/matrix$/, tags: ['skills'], staleTime: 60 * SECOND, maxAge: 5 * MINUTE, transport: true },
   { match: /^\/api\/v1\/evidence(\/[^/]+)?$/, tags: ['evidence'], staleTime: 60 * SECOND, maxAge: 5 * MINUTE, transport: true },
   { match: /^\/api\/v1\/saved-career-roles$/, tags: ['saved-roles'], staleTime: 60 * SECOND, maxAge: 5 * MINUTE, transport: true },

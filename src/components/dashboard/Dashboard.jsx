@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react';
 import AppLayout from './AppLayout';
 import { useI18n } from '../../i18n/useI18n';
-import { L, useProjectsText } from "../../i18n/useProjectsText";
+import { useProjectsText } from "../../i18n/useProjectsText";
 import { peekCached } from '../../cache';
 import {
   getLatestReadiness,
   getLatestIntelligence,
-  getRecommendations,
-  getProjects,
   getMyEvidence,
   getApplications,
   getSkillsMatrix,
@@ -17,6 +15,7 @@ import {
   unwrapApiData,
 } from '../../api';
 import { isLearnerEvidence } from '../evidence/lib/evidenceApi';
+import { getTypedRecommendations } from '../learner/recommendationsApi';
 import './Dashboard.css';
 
 // Roadmap actions carry the phase as a number or as the phase key the
@@ -153,8 +152,7 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
       const results = await Promise.allSettled([
         getLatestReadiness(),
         getLatestIntelligence(),
-        getRecommendations({ page: 1, perPage: 6 }),
-        getProjects(),
+        getTypedRecommendations({ type: 'project', page: 1, perPage: 6 }),
         getMyEvidence(),
         getApplications({ page: 1, perPage: 100 }),
         getSkillsMatrix(),
@@ -166,7 +164,6 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
         readinessRes,
         intelRes,
         recsRes,
-        projectsRes,
         evidenceRes,
         appsRes,
         skillsRes,
@@ -176,8 +173,7 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
 
       const readiness = readinessRes.status === 'fulfilled' ? unwrapApiData(readinessRes.value) : null;
       const intelligence = intelRes.status === 'fulfilled' ? unwrapApiData(intelRes.value) : null;
-      const recs = recsRes.status === 'fulfilled' ? extractList(recsRes.value) : [];
-      const projects = projectsRes.status === 'fulfilled' ? extractList(projectsRes.value) : [];
+      const recs = recsRes.status === 'fulfilled' ? (recsRes.value?.items || []) : [];
       // Assessment results come back from the evidence endpoint too; only what
       // the learner submitted counts as a record item.
       const evidence = evidenceRes.status === 'fulfilled' ? extractList(evidenceRes.value).filter(isLearnerEvidence) : [];
@@ -314,50 +310,31 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
         });
       }
 
-      // 7. Recommended Projects (prefer stored recommendations, fallback to catalog)
+      // 7. Recommended Projects — typed project recommendations only. An empty
+      // list stays empty; catalog projects are not shown as recommendations.
       let mappedProjects = [];
       if (recs.length > 0) {
         mappedProjects = recs
-          .filter((r) => r.project && !r.access_revoked)
+          .filter((r) => !r.accessRevoked && (r.title || r.projectId))
           .slice(0, 3)
           .map((r, i) => {
-            const p = r.project;
-            const code = (p.title || 'PR').replace(/[^a-zA-Z]/g, '').slice(0, 2).toUpperCase() || 'PR';
+            const title = r.title || L("Project");
+            const code = title.replace(/[^a-zA-Z]/g, '').slice(0, 2).toUpperCase() || 'PR';
             const colors = [
               'linear-gradient(135deg, rgb(59, 139, 255) 0%, rgb(124, 58, 237) 100%)',
               'linear-gradient(135deg, rgb(5, 150, 105) 0%, rgb(16, 185, 129) 100%)',
               'linear-gradient(135deg, rgb(245, 158, 11) 0%, rgb(234, 88, 12) 100%)',
             ];
             return {
-              id: p.id,
+              id: r.projectId ?? r.id,
               code,
-              title: p.title || L("Project"),
-              company: p.organization?.title || p.organization?.name || 'SkillSpan Partner',
-              duration: p.duration_days ? `${Math.round(p.duration_days / 7)} weeks` : (p.schedule || ''),
-              match: r.score != null ? Math.round(Number(r.score)) : null,
+              title,
+              company: r.reason || '',
+              duration: r.rank != null ? L("Rank {rank}", { rank: r.rank }) : '',
+              match: r.score != null ? Math.round(Number(r.score) <= 1 ? Number(r.score) * 100 : Number(r.score)) : null,
               color: colors[i % colors.length],
             };
           });
-      }
-
-      if (mappedProjects.length === 0 && projects.length > 0) {
-        mappedProjects = projects.slice(0, 3).map((p, i) => {
-          const code = (p.title || 'PR').replace(/[^a-zA-Z]/g, '').slice(0, 2).toUpperCase() || 'PR';
-          const colors = [
-            'linear-gradient(135deg, rgb(59, 139, 255) 0%, rgb(124, 58, 237) 100%)',
-            'linear-gradient(135deg, rgb(5, 150, 105) 0%, rgb(16, 185, 129) 100%)',
-            'linear-gradient(135deg, rgb(245, 158, 11) 0%, rgb(234, 88, 12) 100%)',
-          ];
-          return {
-            id: p.id,
-            code,
-            title: p.title || L("Project"),
-            company: p.organization?.title || p.organization?.name || (p.type === 'simulation' ? 'SkillSpan Simulation' : 'Partner Project'),
-            duration: p.duration_days ? `${Math.round(p.duration_days / 7)} weeks` : (p.schedule || ''),
-            match: p.match_score != null ? Math.round(Number(p.match_score)) : null,
-            color: colors[i % colors.length],
-          };
-        });
       }
 
       // 8. Notifications
@@ -609,8 +586,8 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
         <div className="dash-panel">
           <div className="dash-panel-head">
             <h3>{L("Recommended Projects")}</h3>
-            <a role="button" tabIndex={0} onClick={() => handleNavigate('projects')}>
-              Browse All →
+            <a role="button" tabIndex={0} onClick={() => handleNavigate('recommendations')}>
+              {L("Browse All")} →
             </a>
           </div>
 
@@ -619,7 +596,7 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
               <div
                 className="proj-row"
                 key={`${p.title}-${p.id}`}
-                onClick={() => handleNavigate('projects')}
+                onClick={() => handleNavigate('recommendations')}
                 title={`Explore project: ${p.title}`}
               >
                 <span className="proj-avatar" style={{ background: p.color }}>
@@ -638,9 +615,9 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
               <button
                 type="button"
                 className="dash-empty-btn"
-                onClick={() => handleNavigate('projects')}
+                onClick={() => handleNavigate('recommendations')}
               >
-                Browse Projects →
+                {L("View recommendations")}
               </button>
             </div>
           )}

@@ -1,6 +1,7 @@
 // Arabic for the careerJourney screen UI strings: [English as written in the code, Arabic].
 // API content (titles, skill names, descriptions) is shown as sent and is not listed here.
 export default [
+  ["View recommendations", "عرض التوصيات"],
   ["Next Best Action", "الخطوة التالية الأفضل"],
   ["Phase {n}", "المرحلة {n}"],
   ["Critical Skill", "مهارة حرجة"],
