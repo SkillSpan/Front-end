@@ -88,6 +88,9 @@ describe('compareCandidates — live response shape', () => {
     // A skill the student does not have must NOT appear as a zero.
     expect(newUser.skills.map((s) => s.name)).toEqual(['JavaScript']);
     expect(newUser.skills[0].level).toBe(5);
+    expect(r.candidates[0].projects).toBeNull();
+    expect(r.candidates[0].evaluations).toBeNull();
+    expect(r.candidates[0].limitations).toBeNull();
   });
 
   it('keeps readiness, including a candidate with no snapshot', async () => {
@@ -147,6 +150,18 @@ describe('TalentCompare page — live payload', () => {
     await screen.findByText('asda');
     expect(screen.getAllByText('Cloud Computing Fundamentals').length).toBeGreaterThan(0);
     expect(screen.getAllByText('JavaScript').length).toBeGreaterThan(0);
+    expect(screen.getByText('3.5/5')).toBeInTheDocument();
+  });
+
+  it('does not claim missing project or evaluation rows are empty', async () => {
+    api.companyRequest.mockResolvedValue(LIVE);
+
+    mount();
+
+    await screen.findByText('asda');
+    expect(screen.getAllByText('Not available').length).toBeGreaterThan(0);
+    expect(screen.queryByText('No completed projects')).not.toBeInTheDocument();
+    expect(screen.queryByText('No evaluations yet')).not.toBeInTheDocument();
   });
 });
 

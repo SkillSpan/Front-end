@@ -1,5 +1,5 @@
 // US-COMP-05 — Consent-Aware Talent Search & Ranking (COMP-01/02, BR-02/05/12, ADL-17, AC-02/07/12).
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
@@ -56,6 +56,14 @@ describe('Guide routes (COMPANY_FRONTEND_A_TO_Z §7)', () => {
     api.companyRequest.mockResolvedValue({ success: true, data: { id: 31, name: 'Lina H.', top_skills: [] } });
     await getCandidate(31);
     expect(api.companyRequest.mock.calls[2][0]).toBe('/api/v1/talent/31');
+
+    api.companyRequest.mockResolvedValue({ success: true, data: [], meta: { current_page: 1, last_page: 1, per_page: 8, total: 0 } });
+    await searchTalent({ extra: { skills: '101', locations: 'Gaza' }, projectId: '' });
+    expect(api.companyRequest.mock.calls[3][0]).toBe('/api/v1/talent?sort=readiness&page=1&per_page=8');
+    expect(api.companyRequest.mock.calls[3][0]).not.toMatch(/skills|location|language|availability|\/talent\/search/);
+
+    await searchTalent({ projectId: '12', sort: 'recent' });
+    expect(api.companyRequest.mock.calls[4][0]).toBe('/api/v1/talent?project_id=12&page=1&per_page=8');
   });
   it('an unsupported sort is a 422, never silently ignored', async () => {
     const { searchTalent } = await import('../talent/talentApi');
@@ -136,9 +144,109 @@ describe('Talent search screen', () => {
     mount('/company/talent', { previewState: 'error' });
     expect(await screen.findByRole('button', { name: /Retry|Try again/i })).toBeInTheDocument();
   });
+  it('maps an OpenAPI list row without inventing missing evidence fields', async () => {
+    const { normalizeCandidateRow } = await import('../talent/talentApi');
+    const row = normalizeCandidateRow({
+      id: 42,
+      name: 'Lena Kim',
+      career_role: { id: 1, slug: 'backend-engineer', title: 'Backend Engineer' },
+      availability: 'full_time',
+      rank: 2,
+      match_score: 81.5,
+      readiness: { score: 78.5, band: 'near_ready' },
+      top_skills: [{ name: 'Laravel', level: 3.5, max_level: 5, verified: true }],
+      rationale: { factors: [{ key: 'verified_skills', weight: 0.4, contribution: 20, evidence: 'Laravel' }], limitations: ['no_projects'], version: 'rank-v1' },
+    });
+    expect(row.careerRole).toBe('Backend Engineer');
+    expect(row.topSkills[0]).toMatchObject({ name: 'Laravel', level: 3.5, maxLevel: 5, verified: true });
+    expect(row.rank).toBe(2);
+    expect(row.matchScore).toBe(81.5);
+    expect(row.projectsCount).toBeNull();
+    expect(row.evaluationsCount).toBeNull();
+    expect(row.updatedAt).toBeNull();
+    expect(row.rationale.factors[0].key).toBe('verified_skills');
+    expect(normalizeCandidateRow({ id: 1, career_role: 'Backend Developer' }).careerRole).toBe('Backend Developer');
+    expect(normalizeCandidateRow({ id: 1, rationale: { score: 10 } }).rationale).toBeNull();
+  });
+
   it('Arabic strings', async () => {
     mount('/company/talent', { lang: 'ar' });
     expect(await screen.findByRole('heading', { name: 'عدد المرشحين: 12' })).toBeInTheDocument();
     expect(screen.getAllByText('جاهز بدرجة عالية').length).toBeGreaterThan(0);
+  });
+});
+
+const OPENAPI_ROW = {
+  id: 42,
+  name: 'Lena Kim',
+  career_role: { id: 1, slug: 'backend-engineer', title: 'Backend Engineer' },
+  availability: 'full_time',
+  rank: 2,
+  match_score: 81.5,
+  readiness: { score: 78.5, band: 'near_ready' },
+  top_skills: [{ name: 'Laravel', level: 3.5, max_level: 5, verified: true }],
+  rationale: { factors: [{ key: 'verified_skills', weight: 0.4, contribution: 20, evidence: 'Laravel' }], limitations: ['no_projects'], version: 'rank-v1' },
+};
+
+function liveTalentRequest(path) {
+  const p = String(path);
+  if (p.startsWith('/api/v1/talent/filters')) {
+    return Promise.resolve({ success: true, data: { career_roles: [{ id: 1, slug: 'backend-engineer', title: 'Backend Engineer' }], readiness_bands: ['near_ready'] } });
+  }
+  if (p.startsWith('/api/v1/talent?') || p === '/api/v1/talent') {
+    return Promise.resolve({ success: true, data: [OPENAPI_ROW], meta: { current_page: 1, last_page: 1, per_page: 8, total: 1, ranking_version: null } });
+  }
+  if (p.startsWith('/api/v1/company/projects')) {
+    return Promise.resolve({ success: true, data: [{ id: 12, title: 'Inventory API', status: 'open' }], meta: { current_page: 1, last_page: 1, per_page: 50, total: 1 } });
+  }
+  if (p.startsWith('/api/v1/talent/lists')) return Promise.resolve({ data: [] });
+  return Promise.resolve({ data: [] });
+}
+
+describe('Talent search — OpenAPI list payload', () => {
+  function mountLive(path) {
+    return render(
+      <PreferencesProvider>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route path="/company/talent" element={<TalentSearch />} />
+          </Routes>
+        </MemoryRouter>
+      </PreferencesProvider>,
+    );
+  }
+
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('dashboard fetch unused'))));
+    api.companyRequest.mockImplementation(liveTalentRequest);
+  });
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('renders published card fields and not-available missing evidence', async () => {
+    mountLive('/company/talent');
+    expect(await screen.findByText('Lena Kim')).toBeInTheDocument();
+    const card = screen.getByText('Lena Kim').closest('li');
+    expect(within(card).getByText('#2')).toBeInTheDocument();
+    expect(within(card).getByText(/Backend Engineer/)).toBeInTheDocument();
+    expect(within(card).getByText('3.5/5')).toBeInTheDocument();
+    expect(within(card).getByText('Projects: not available')).toBeInTheDocument();
+    expect(within(card).getByText('Evaluations: not available')).toBeInTheDocument();
+    expect(within(card).getByText('Updated: not available')).toBeInTheDocument();
+    expect(within(card).getByText('Match score: 81.5')).toBeInTheDocument();
+    expect(screen.queryByText('Verified skill')).not.toBeInTheDocument();
+    expect(await screen.findByLabelText('Rank for project')).toBeInTheDocument();
+    const talentCalls = api.companyRequest.mock.calls.map((c) => c[0]).filter((p) => String(p).startsWith('/api/v1/talent'));
+    expect(talentCalls.some((p) => String(p).includes('/talent/search'))).toBe(false);
+    expect(talentCalls.some((p) => /[?&](skills|location|language|availability)=/.test(String(p)))).toBe(false);
+  });
+
+  it('sends project_id and ignores sort while a project is selected', async () => {
+    mountLive('/company/talent?project=12&sort=recent');
+    expect(await screen.findByText('Lena Kim')).toBeInTheDocument();
+    expect(screen.getByText('Sort is ignored while ranking for a project.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Sort')).toBeDisabled();
+    const listCalls = api.companyRequest.mock.calls.map((c) => String(c[0])).filter((p) => p.startsWith('/api/v1/talent?'));
+    expect(listCalls.some((p) => p.includes('project_id=12'))).toBe(true);
+    expect(listCalls.some((p) => p.includes('sort='))).toBe(false);
   });
 });

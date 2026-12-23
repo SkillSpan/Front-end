@@ -8,12 +8,21 @@ vi.mock('../recommendationsApi', async (importOriginal) => {
     ...actual,
     getTypedRecommendations: vi.fn(),
     getRecommendationExplanation: vi.fn(),
+    getSavedRecommendations: vi.fn(),
+    getHiddenRecommendations: vi.fn(),
+    submitRecommendationFeedback: vi.fn(),
   };
 });
 
 import { PreferencesProvider } from '../../../preferences/PreferencesContext';
 import RecommendationsView from '../RecommendationsView';
-import { getRecommendationExplanation, getTypedRecommendations } from '../recommendationsApi';
+import {
+  getHiddenRecommendations,
+  getRecommendationExplanation,
+  getSavedRecommendations,
+  getTypedRecommendations,
+  submitRecommendationFeedback,
+} from '../recommendationsApi';
 
 const ROLE = {
   id: 11,
@@ -55,6 +64,21 @@ beforeEach(() => {
       nextActions: ['Review your career roadmap and complete skill evidence.'],
     };
   });
+  getSavedRecommendations.mockResolvedValue({
+    items: [],
+    page: 1,
+    lastPage: 1,
+    limitingReasons: ['No eligible recommendations are available for this category.'],
+    nextActions: [],
+  });
+  getHiddenRecommendations.mockResolvedValue({
+    items: [],
+    page: 1,
+    lastPage: 1,
+    limitingReasons: ['No eligible recommendations are available for this category.'],
+    nextActions: [],
+  });
+  submitRecommendationFeedback.mockResolvedValue({ data: { id: 1, event_type: 'save' } });
   getRecommendationExplanation.mockResolvedValue({
     matchedSkills: [],
     gaps: [{ skill_name: 'JavaScript', learner_level: 0, required_level: 2.5 }],

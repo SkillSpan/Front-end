@@ -25,12 +25,13 @@ export function Readiness({ readiness, compact = false }) {
 export function SkillChip({ skill }) {
   const { t } = useCompanyI18n();
   const verified = skill.verified === true;
+  const selfDeclared = skill.verified === false;
   return (
-    <span className={`cw-tl-skill ${verified ? 'is-verified' : 'is-self'}`}>
-      {verified ? <BadgeCheck size={13} aria-hidden="true" /> : <CircleDashed size={13} aria-hidden="true" />}
+    <span className={`cw-tl-skill ${verified ? 'is-verified' : selfDeclared ? 'is-self' : 'is-plain'}`}>
+      {verified ? <BadgeCheck size={13} aria-hidden="true" /> : selfDeclared ? <CircleDashed size={13} aria-hidden="true" /> : null}
       <span>{skill.name}</span>
-      {skill.level != null && <b>{skill.level}/5</b>}
-      <span className="cw-vh">{verified ? t('tal.verified') : t('tal.selfDeclared')}</span>
+      {skill.level != null && <b>{skill.level}/{skill.maxLevel ?? 5}</b>}
+      {(verified || selfDeclared) && <span className="cw-vh">{verified ? t('tal.verified') : t('tal.selfDeclared')}</span>}
     </span>
   );
 }

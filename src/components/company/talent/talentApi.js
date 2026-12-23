@@ -4,15 +4,21 @@
  * Requirements: COMP-01..07, PROF-04, PORT-02/03/05, BR-PORT-06, ADL-08/16/17,
  * NFR-XFA-01/03, NFR-SEC-06/07, NFR-PERF-03, NOT-01, UC-12, TC-13, TC-24.
  *
- * REAL routes (COMPANY_FRONTEND_A_TO_Z.pdf §7, exact field names):
- *   GET /api/v1/talent            ?search&career_role(slug)&min_readiness(0–100)&sort(recent|readiness)&page&per_page(1–100)
- *                                 → data[]: { id, name, career_role, readiness { score, band }, top_skills[] } + meta
+ * REAL routes (OpenAPI, 22 Dec 2026):
+ *   GET /api/v1/talent            ?search&career_role(slug)&min_readiness(0–100)&sort(readiness|recent)&project_id&page&per_page(1–100)
+ *                                 → data[] with career_role { id, slug, title }, readiness { score, band },
+ *                                   top_skills[] TalentSkill { name, level, max_level, verified }, rank, rationale, availability
  *                                 an unsupported sort → 422 (never ignored silently)
+ *                                 with project_id, ranking is job-specific and sort is ignored
  *   GET /api/v1/talent/filters    → { career_roles[{ id, title, slug }], readiness_bands[] }
  *   GET /api/v1/talent/{student}  → profile; a candidate you may not see → 404 (not 403)
+ *                                 skills[] TalentSkill, projects[] { title, role, state, sponsor_org, joined_at, left_at },
+ *                                 evaluation { authorized, evaluations_count, overall_rating, criteria_scores, reviewed_at }, contactable
+ *   POST /api/v1/talent/compare   → { student_ids }; live data used `students`, `skills` matrix, `unavailable`
+ *   GET /api/v1/talent/search     → not published; live 404. Do not call.
+ *   GET /api/v1/talent/candidates/{id}/summary → sprint draft name. Not in OpenAPI. Do not call.
  *
  * Sprint-document routes (TODO(api): not in the guide yet — names as proposed):
- *   POST /api/v1/talent/compare                     (US-COMP-06)
  *   POST /api/v1/talent/lists                       (US-COMP-07)
  *   POST /api/v1/talent/lists/{id}/candidates       (US-COMP-07)
  *   POST /api/v1/talent/candidates/{id}/notes       (US-COMP-07)
@@ -31,8 +37,8 @@ export const TALENT_ENDPOINTS = {
   list: (params) => `/api/v1/talent${toQuery(params)}`,
   filters: () => '/api/v1/talent/filters',
   candidate: (id) => `/api/v1/talent/${encodeURIComponent(id)}`,
-  // Sprint document (US-COMP-06/07) — TODO(api): confirm.
-  compare: () => '/api/v1/talent/compare', // POST { candidate_ids: [] }
+  compare: () => '/api/v1/talent/compare', // POST { student_ids: [] }
+  // Sprint document (US-COMP-07) — TODO(api): confirm.
   createList: () => '/api/v1/talent/lists', // POST { name, candidate_ids? }
   addToList: (listId) => `/api/v1/talent/lists/${encodeURIComponent(listId)}/candidates`, // POST { candidate_ids: [] }
   addNote: (id) => `/api/v1/talent/candidates/${encodeURIComponent(id)}/notes`, // POST { body }
@@ -55,15 +61,30 @@ export const COMPARE_MAX = 4;
 export const EXTRA_FILTERS = ['skills', 'locations', 'languages', 'availability'];
 const EXTRA_PARAM = { skills: 'skills', locations: 'location', languages: 'language', availability: 'availability' };
 
-export function talentParams({ search = '', role = '', minReadiness = '', sort = 'recent', page = 1, perPage = TALENT_PAGE_SIZE, extra = {} } = {}) {
-  const params = { search: search || undefined, career_role: role || undefined, min_readiness: minReadiness === '' || minReadiness == null ? undefined : Number(minReadiness), sort, page, per_page: perPage };
-  Object.entries(extra || {}).forEach(([k, val]) => { if (val !== '' && val != null && EXTRA_PARAM[k]) params[EXTRA_PARAM[k]] = val; });
+export const TALENT_RANK_PROJECT_STATES = ['approved', 'open', 'selection', 'active'];
+
+export function talentParams({ search = '', role = '', minReadiness = '', sort = 'readiness', page = 1, perPage = TALENT_PAGE_SIZE, extra = {}, projectId = '', allowExtra = false } = {}) {
+  const project = Number(projectId);
+  const hasProject = Number.isFinite(project) && project >= 1;
+  const params = {
+    search: search || undefined,
+    career_role: role || undefined,
+    min_readiness: minReadiness === '' || minReadiness == null ? undefined : Number(minReadiness),
+    sort: hasProject ? undefined : sort,
+    project_id: hasProject ? project : undefined,
+    page,
+    per_page: perPage,
+  };
+  // Unpublished COMP-01 query keys stay off live calls. Preview may still send them.
+  if (allowExtra) {
+    Object.entries(extra || {}).forEach(([k, val]) => { if (val !== '' && val != null && EXTRA_PARAM[k]) params[EXTRA_PARAM[k]] = val; });
+  }
   return params;
 }
 
 const v = (preview) => (preview ? { variant: 'preview' } : undefined);
 export const talentKeys = {
-  list: (q, preview) => apiKey('/api/v1/talent', talentParams(q), v(preview)),
+  list: (q, preview) => apiKey('/api/v1/talent', talentParams({ ...q, allowExtra: Boolean(preview) }), v(preview)),
   filters: (preview) => apiKey('/api/v1/talent/filters', null, v(preview)),
   candidate: (id, preview) => apiKey(`/api/v1/talent/${id}`, null, v(preview)),
   notes: (id, preview) => apiKey(`/api/v1/talent/candidates/${id}/notes`, null, v(preview)),
@@ -77,10 +98,31 @@ export const talentKeys = {
 /* ------------------------------------------------------------------ */
 
 const skillOf = (s) => (typeof s === 'string'
-  ? { id: s, name: s, level: null, verified: null }
-  : { id: s.skill_id ?? s.id ?? s.name, name: s.name ?? s.skill_name ?? '', level: s.level ?? null, verified: s.verification_state ? s.verification_state === 'verified' : (s.verified ?? null) });
+  ? { id: s, name: s, level: null, maxLevel: null, verified: null }
+  : {
+    id: s.skill_id ?? s.id ?? s.name,
+    name: s.name ?? s.skill_name ?? '',
+    level: s.level ?? null,
+    maxLevel: s.max_level ?? null,
+    verified: s.verified === true ? true : s.verified === false ? false : (s.verification_state ? s.verification_state === 'verified' : null),
+  });
 
-/** A search row: guide fields first; the rest are ASSUMED and simply absent until sent. */
+export function careerRoleTitle(role) {
+  if (typeof role === 'string' && role.trim()) return role.trim();
+  if (role && typeof role === 'object') {
+    const title = role.title ?? role.name ?? '';
+    return typeof title === 'string' ? title.trim() : '';
+  }
+  return '';
+}
+
+function finiteOrNull(value) {
+  if (value == null || value === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** A search row: OpenAPI list keys first. Unpublished keys stay null unless the payload includes them. */
 export function normalizeCandidateRow(c = {}) {
   return {
     // `student_id` wins when present: a row inside a shortlist carries BOTH the
@@ -89,35 +131,104 @@ export function normalizeCandidateRow(c = {}) {
     // student, so "view" on a saved candidate answered 404.
     id: c.student_id ?? c.id,
     name: c.name || '',
-    careerRole: c.career_role || '',
+    careerRole: careerRoleTitle(c.career_role),
     readiness: c.readiness ? { score: c.readiness.score ?? null, band: c.readiness.band ?? null } : null,
     topSkills: (c.top_skills || []).map(skillOf),
     location: c.location || null,
     languages: c.languages || [],
     availability: c.availability || null,
+    rank: finiteOrNull(c.rank),
+    matchScore: finiteOrNull(c.match_score),
     projectsCount: c.projects_count ?? (Array.isArray(c.projects) ? c.projects.length : null),
-    evaluationsCount: c.evaluations_count ?? (Array.isArray(c.evaluations) ? c.evaluations.length : null),
+    evaluationsCount: c.evaluations_count ?? (Array.isArray(c.evaluations) ? c.evaluations.length : (c.evaluation && typeof c.evaluation === 'object' ? finiteOrNull(c.evaluation.evaluations_count) : null)),
     updatedAt: c.data_freshness ?? c.updated_at ?? null,
-    rationale: c.rationale ? normalizeRationale(c.rationale) : null,
+    rationale: normalizeRationale(c.rationale),
   };
 }
 
-export function normalizeRationale(r = {}) {
+export function normalizeRationale(r) {
+  if (!r || typeof r !== 'object' || Array.isArray(r)) return null;
+  const factors = Array.isArray(r.factors)
+    ? r.factors.map((f) => ({ key: f?.key, weight: f?.weight ?? null, contribution: f?.contribution ?? null, evidence: f?.evidence || '' })).filter((f) => f.key)
+    : [];
+  const limitations = Array.isArray(r.limitations) ? r.limitations.filter(Boolean) : [];
+  const version = r.config_version ?? r.version ?? null;
+  if (!factors.length && !limitations.length && !version) return null;
+  return { version, factors, limitations };
+}
+
+function verificationOf(item = {}) {
+  if (item.verified === true) return true;
+  if (item.verified === false) return false;
+  if (item.verification_state) return item.verification_state === 'verified';
+  return null;
+}
+
+function projectOf(p = {}) {
   return {
-    version: r.config_version ?? r.version ?? null,
-    factors: (r.factors || []).map((f) => ({ key: f.key, weight: f.weight ?? null, contribution: f.contribution ?? null, evidence: f.evidence || '' })),
-    limitations: r.limitations || [],
+    id: p.id ?? null,
+    title: p.title || '',
+    type: p.type ?? p.project_type ?? null,
+    teamRole: p.team_role ?? p.role ?? null,
+    sponsorOrg: p.sponsor_org ?? null,
+    state: p.state ?? p.status ?? null,
+    joinedAt: p.joined_at ?? null,
+    leftAt: p.left_at ?? null,
+    contribution: p.contribution ?? null,
+    verified: verificationOf(p),
+    completedAt: p.completed_at ?? null,
   };
+}
+
+function evaluationRowOf(e = {}) {
+  return { project: e.project ?? null, summary: e.summary ?? null, band: e.score_band ?? null };
+}
+
+export function normalizeEvaluation(ev) {
+  if (!ev || typeof ev !== 'object' || Array.isArray(ev)) return null;
+  return {
+    authorized: ev.authorized === true,
+    count: finiteOrNull(ev.evaluations_count),
+    overallRating: finiteOrNull(ev.overall_rating),
+    reviewedAt: ev.reviewed_at ?? null,
+    criteria: Array.isArray(ev.criteria_scores)
+      ? ev.criteria_scores.filter((row) => row && row.key).map((row) => ({ key: row.key, score: finiteOrNull(row.score) }))
+      : [],
+  };
+}
+
+function contactAllowedOf(c = {}) {
+  if (typeof c.contactable === 'boolean') return c.contactable;
+  return c.contact_allowed !== false;
+}
+
+function limitationsOf(c = {}) {
+  if (Array.isArray(c.limitations)) return c.limitations.filter(Boolean);
+  if (Array.isArray(c.rationale?.limitations)) return c.rationale.limitations.filter(Boolean);
+  return null;
 }
 
 export function normalizeCandidate(c = {}) {
   return {
     ...normalizeCandidateRow(c),
+    bio: c.bio || null,
+    specialization: c.specialization || null,
+    universityName: c.university_name || null,
+    academicLevel: c.academic_level || null,
+    careerStatus: c.career_status || null,
+    enrollmentStatus: c.enrollment_status || null,
+    graduationStatus: typeof c.graduation_status === 'boolean' ? c.graduation_status : null,
+    expectedGraduation: c.expected_graduation || null,
+    preferredWorkType: c.preferred_work_type || null,
+    interests: Array.isArray(c.interests) ? c.interests.filter(Boolean) : [],
+    completenessPercent: finiteOrNull(c.completeness_percent),
+    visibility: c.visibility || null,
     skills: (c.skills || c.verified_skills || c.top_skills || []).map(skillOf),
-    projects: (c.projects || []).map((p) => ({ title: p.title, teamRole: p.team_role ?? p.role ?? null, contribution: p.contribution ?? null, verified: p.verification_state ? p.verification_state === 'verified' : null, completedAt: p.completed_at ?? null })),
-    evaluations: (c.evaluations || []).map((e) => ({ project: e.project, summary: e.summary, band: e.score_band ?? null })),
-    limitations: c.limitations || c.rationale?.limitations || [],
-    contactAllowed: c.contact_allowed !== false,
+    projects: Array.isArray(c.projects) ? c.projects.map(projectOf) : null,
+    evaluations: Array.isArray(c.evaluations) ? c.evaluations.map(evaluationRowOf) : null,
+    evaluation: normalizeEvaluation(c.evaluation),
+    limitations: limitationsOf(c) || [],
+    contactAllowed: contactAllowedOf(c),
   };
 }
 
@@ -233,7 +344,7 @@ function mockContact(id, body) {
 /* ------------------------------------------------------------------ */
 
 export async function searchTalent(query = {}, { preview } = {}) {
-  const params = talentParams(query);
+  const params = talentParams({ ...query, allowExtra: Boolean(preview) });
   const res = preview ? await previewCall(() => mockSearch(params)) : await liveCall(TALENT_ENDPOINTS.list(params));
   const page = normalizePage(res, normalizeCandidateRow, { page: query.page, perPage: query.perPage || TALENT_PAGE_SIZE });
   // TODO(api, ASSUMED): meta.suggestions (permitted filter adjustments, BR-12) and meta.ranking_version.
@@ -268,40 +379,46 @@ export async function getCandidate(id, { preview } = {}) {
  * per-skill list when it is present.
  */
 export function normalizeComparedStudent(s = {}, matrix = null) {
+  const ownSkills = (s.skills || []).map(skillOf);
   const fromMatrix = Array.isArray(matrix)
     ? matrix
         .filter((row) => row && row.levels && row.levels[s.id] != null)
-        .map((row) => ({
-          id: row.name,
-          name: row.name,
-          level: row.levels[s.id],
-          verified: row.verified ? Boolean(row.verified[s.id]) : null,
-        }))
+        .map((row) => {
+          const match = ownSkills.find((sk) => sk.name === row.name);
+          return {
+            id: row.name,
+            name: row.name,
+            level: row.levels[s.id],
+            maxLevel: match?.maxLevel ?? null,
+            verified: row.verified ? Boolean(row.verified[s.id]) : (match ? match.verified : null),
+          };
+        })
     : null;
 
-  const skills = fromMatrix && fromMatrix.length
-    ? fromMatrix
-    : (s.skills || []).map(skillOf);
+  const skills = fromMatrix && fromMatrix.length ? fromMatrix : ownSkills;
 
   return {
     ...normalizeCandidateRow(s),
+    specialization: s.specialization || null,
+    universityName: s.university_name || null,
+    completenessPercent: finiteOrNull(s.completeness_percent),
     skills,
-    projects: [],
-    evaluations: [],
-    // The endpoint sends no evidence rows, so these are honest absences rather
-    // than claims that the candidate has none.
-    limitations: [
-      'no_projects',
-      'no_evaluations',
-      ...(skills.some((sk) => sk.verified === false) ? ['self_declared_skills'] : []),
-    ],
-    contactAllowed: s.contactable !== false,
+    // null = the compare payload omitted the key. Do not treat that as "none".
+    projects: Array.isArray(s.projects) ? s.projects.map(projectOf) : null,
+    evaluations: Array.isArray(s.evaluations) ? s.evaluations.map(evaluationRowOf) : null,
+    evaluation: normalizeEvaluation(s.evaluation),
+    limitations: limitationsOf(s),
+    contactAllowed: contactAllowedOf(s),
   };
 }
 
 export async function compareCandidates(ids, { preview } = {}) {
   // `student_ids`: the API names the people after the resource it stores.
-  const body = { student_ids: ids };
+  const studentIds = ids.map((id) => {
+    const n = Number(id);
+    return Number.isInteger(n) ? n : id;
+  });
+  const body = { student_ids: studentIds };
   const res = preview ? await previewCall(() => mockCompare(ids)) : await liveCall(TALENT_ENDPOINTS.compare(), { method: 'POST', body });
   const d = unwrapApiData(res) || {};
 
@@ -313,7 +430,14 @@ export async function compareCandidates(ids, { preview } = {}) {
     };
   }
 
-  return { period: d.evidence_period || null, candidates: (d.candidates || []).map(normalizeCandidate), removedCount: Number(d.removed_count || 0) };
+  return {
+    period: d.evidence_period || null,
+    candidates: (d.candidates || []).map((c) => {
+      const row = normalizeCandidate(c);
+      return { ...row, limitations: limitationsOf(c) };
+    }),
+    removedCount: Number(d.removed_count || 0),
+  };
 }
 
 const normList = (l = {}) => ({ id: l.id, name: l.name, createdBy: l.created_by?.name || null, createdAt: l.created_at, updatedAt: l.updated_at, count: l.candidates_count ?? (l.candidates || []).length, hiddenCount: l.hidden_count || 0, candidates: (l.candidates || []).map(normalizeCandidateRow) });

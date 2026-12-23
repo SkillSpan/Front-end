@@ -36,7 +36,7 @@ function mount(path, { lang, previewState } = {}) {
 
 beforeEach(() => { resetTalentMock(); resetMockBackend(); clearQueryCache(); compareSelection.clear(); window.localStorage.clear(); window.sessionStorage.clear(); api.companyRequest.mockReset(); });
 
-describe('Compare route (sprint-document name, TODO until the guide lists it)', () => {
+describe('Compare route (OpenAPI POST /talent/compare)', () => {
   it('POST /api/v1/talent/compare with student_ids; hidden candidates only counted', async () => {
     const { compareCandidates } = await import('../talent/talentApi');
     api.companyRequest.mockResolvedValue({ data: { evidence_period: { from: '2025-11-04', to: '2026-11-04' }, candidates: [{ id: 1, name: 'A' }, { id: 2, name: 'B' }], removed_count: 1 } });
@@ -45,6 +45,13 @@ describe('Compare route (sprint-document name, TODO until the guide lists it)', 
     expect(api.companyRequest.mock.calls[0][1]).toMatchObject({ method: 'POST', body: { student_ids: [1, 2, 3] } });
     expect(r.removedCount).toBe(1);
     expect(r.candidates.map((c) => c.name)).toEqual(['A', 'B']);
+  });
+
+  it('posts integer student_ids even when the route ids are strings', async () => {
+    const { compareCandidates } = await import('../talent/talentApi');
+    api.companyRequest.mockResolvedValue({ data: { students: [{ id: 31, name: 'A' }, { id: 32, name: 'B' }], skills: [], unavailable: [] } });
+    await compareCandidates(['31', '32']);
+    expect(api.companyRequest.mock.calls[0][1].body).toEqual({ student_ids: [31, 32] });
   });
 });
 
@@ -111,5 +118,93 @@ describe('Comparison', () => {
   it('error state', async () => {
     mount('/company/talent/compare?ids=31,32', { previewState: 'error' });
     expect(await screen.findByRole('button', { name: /Retry|Try again/i })).toBeInTheDocument();
+  });
+});
+
+const OPENAPI_PROFILE = {
+  id: 42,
+  name: 'Lena Kim',
+  career_role: { id: 1, slug: 'backend-engineer', title: 'Backend Engineer' },
+  specialization: 'Computer Science',
+  university_name: 'Cairo University',
+  bio: 'Final-year CS student focused on backend APIs.',
+  availability: 'full_time',
+  contactable: false,
+  skills: [{ name: 'Laravel', level: 3.5, max_level: 5, verified: true }],
+  projects: [{ id: 55, title: 'E-Commerce Platform Rebuild', type: 'simulation', role: 'Frontend Lead', sponsor_org: 'Acme Software', state: 'completed', joined_at: '2026-01-15', left_at: '2026-05-20' }],
+  evaluation: { authorized: true, evaluations_count: 3, overall_rating: 4.5, reviewed_at: '2026-06-01', criteria_scores: [{ key: 'quality', score: 4.6 }] },
+};
+
+function mockLiveCompany(path) {
+  if (path === '/api/v1/talent/42') return { data: OPENAPI_PROFILE };
+  if (String(path).includes('/notes')) return { data: [] };
+  if (path === '/api/v1/talent/lists') return { data: [] };
+  if (String(path).startsWith('/api/v1/company/projects')) return { data: [] };
+  return { data: [] };
+}
+
+function mountLive(path, { lang } = {}) {
+  if (lang) window.localStorage.setItem(STORE_KEY, JSON.stringify({ lang }));
+  return render(
+    <PreferencesProvider>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/company/talent/compare" element={<TalentCompare />} />
+          <Route path="/company/talent/:id" element={<CandidateSummary />} />
+        </Routes>
+      </MemoryRouter>
+    </PreferencesProvider>,
+  );
+}
+
+describe('OpenAPI profile shape', () => {
+  it('maps published profile keys without inventing verification or evaluation rows', async () => {
+    const { normalizeCandidate } = await import('../talent/talentApi');
+    const row = normalizeCandidate(OPENAPI_PROFILE);
+    expect(row.careerRole).toBe('Backend Engineer');
+    expect(row.contactAllowed).toBe(false);
+    expect(row.projects[0]).toMatchObject({ title: 'E-Commerce Platform Rebuild', teamRole: 'Frontend Lead', verified: null, contribution: null });
+    expect(row.evaluations).toBeNull();
+    expect(row.evaluation).toMatchObject({ authorized: true, count: 3, overallRating: 4.5 });
+    expect(row.evaluation.criteria[0]).toEqual({ key: 'quality', score: 4.6 });
+  });
+
+  it('calls GET /api/v1/talent/{student}, never the unpublished summary path', async () => {
+    const { getCandidate } = await import('../talent/talentApi');
+    api.companyRequest.mockResolvedValue({ data: OPENAPI_PROFILE });
+    await getCandidate(42);
+    expect(api.companyRequest.mock.calls[0][0]).toBe('/api/v1/talent/42');
+    expect(api.companyRequest.mock.calls.some((call) => String(call[0]).includes('/candidates/'))).toBe(false);
+  });
+
+  it('renders the published profile on the live summary screen', async () => {
+    api.companyRequest.mockImplementation(async (path) => mockLiveCompany(path));
+    mountLive('/company/talent/42');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Lena Kim' })).toBeInTheDocument();
+    expect(screen.getByText('Final-year CS student focused on backend APIs.')).toBeInTheDocument();
+    expect(screen.getByText('Team role: Frontend Lead')).toBeInTheDocument();
+    expect(screen.getByText('Sponsor: Acme Software')).toBeInTheDocument();
+    const projects = screen.getByRole('heading', { name: 'Project evidence' }).closest('section');
+    expect(within(projects).queryByText('Self-declared')).not.toBeInTheDocument();
+    expect(within(projects).queryByText('Verified')).not.toBeInTheDocument();
+    expect(within(projects).queryByText(/Contribution:/)).not.toBeInTheDocument();
+    expect(screen.getByText('Finalized evaluations')).toBeInTheDocument();
+    expect(screen.getByText('Quality')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Invite or message' })).toBeDisabled();
+  });
+
+  it('a live 404 stays the not-available card and does not disclose the student', async () => {
+    api.companyRequest.mockRejectedValue({ status: 404, message: 'No discoverable student with that id.' });
+    mountLive('/company/talent/99');
+    expect(await screen.findByText('Candidate not available')).toBeInTheDocument();
+    expect(screen.queryByText(/No discoverable student/)).not.toBeInTheDocument();
+  });
+});
+
+describe('Arabic summary', () => {
+  it('renders Arabic labels and sets RTL', async () => {
+    mount('/company/talent/32', { lang: 'ar' });
+    expect(await screen.findByRole('heading', { name: 'المهارات' })).toBeInTheDocument();
+    expect(document.documentElement.dir).toBe('rtl');
   });
 });

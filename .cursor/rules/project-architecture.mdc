@@ -121,6 +121,20 @@ There is no `src/components/admin/` and no admin routes in `App.jsx`.
 - Components: `PascalCase.jsx`. API modules: `camelCase` + `Api.js`. CSS: kebab or feature name. Tests: `Name.test.jsx` in `__tests__`.
 - Some learner files still contain utility-like `className` strings (`flex`, `rounded-xl`, …). Tailwind does **not** scan those folders. Do not add more of those classes outside evidence; use the local CSS system of that surface.
 
+## 5b. UI quality (applies to every screen)
+
+API correctness and the published contract come first. A screen is not done if it works but looks rough, cramped, or inconsistent. Keep caring about the interface the user actually sees: spacing, alignment, hierarchy, and a calm, polished look that matches this product.
+
+- Match the surface you are editing. Reuse its cards, radius, shadows, type scale, and colors. Use that surface’s existing tokens (`--ps-*`, `--ls-*`, `--cw-*`, landing tokens, or evidence Tailwind inside `.evidence-scope`). Do not invent a new look or hard-code one-off colors on new work.
+- Keep spacing even: padding, gaps, and margins follow nearby screens. Title, subtitle, content, and actions stay visually distinct. Avoid cramped blocks and stretched empty layouts.
+- Design every state: loading, empty, error, disabled, and success need a clear message, proper spacing, and a retry or next action.
+- Keep hover, focus, and active states visible. Primary / secondary / danger buttons stay consistent. Click targets stay comfortable.
+- Check desktop, tablet, and mobile. No horizontal overflow and no broken wrapping.
+- Use logical CSS. Verify Arabic/RTL. Verify `data-theme` and `data-accent` only on surfaces that already support them; do not invent a company dark theme.
+- Keep contrast readable, label scores and colors with text, give icons text alternatives, and keep controls keyboard-reachable.
+- Do not add a new styling system or UI library.
+- Before finishing, re-read the JSX and CSS and fix spacing, alignment, and awkward states. If a preview or screenshot is possible, check the screen the way a user would see it.
+
 ## 6. Tests
 
 - Vitest: `environment: 'jsdom'`, `globals: true`, setup `src/test/setup.js` (jest-dom, global `React`, `clearQueryCache` after each test, `asyncUtilTimeout: 3000`, matchMedia / scrollIntoView stubs).

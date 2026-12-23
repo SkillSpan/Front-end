@@ -5,10 +5,13 @@ import { getTextDirection, getTextLanguage } from "../../utils/textDirection";
 import { safeExternalUrl } from "../../utils/safeUrl";
 import ProjectDetailsView from "./ProjectDetailsView";
 import {
+  getHiddenRecommendations,
   getRecommendationExplanation,
+  getSavedRecommendations,
   getTypedRecommendations,
   isActionable,
-  RECOMMENDATION_TYPES,
+  RECOMMENDATION_LISTS,
+  submitRecommendationFeedback,
 } from "./recommendationsApi";
 import "./recommendations.css";
 
@@ -99,6 +102,10 @@ export default function RecommendationsView({ onNavigate }) {
   const [openWhy, setOpenWhy] = useState(null);
   const [why, setWhy] = useState({ status: "idle", data: null, error: "" });
   const [projectId, setProjectId] = useState(null);
+  const [busyId, setBusyId] = useState(null);
+  const [feedbackError, setFeedbackError] = useState("");
+  const [pending, setPending] = useState(null);
+  const [reason, setReason] = useState("");
   const requestKey = `${type}:${page}:${reload}`;
   const status = settled.key === requestKey ? settled.status : "loading";
   const error = settled.key === requestKey ? settled.error : "";
@@ -107,7 +114,12 @@ export default function RecommendationsView({ onNavigate }) {
   useEffect(() => {
     let alive = true;
     const key = `${type}:${page}:${reload}`;
-    getTypedRecommendations({ type, page, perPage: 15 })
+    const request = type === "saved"
+      ? getSavedRecommendations({ page, perPage: 15 })
+      : type === "hidden"
+        ? getHiddenRecommendations({ page, perPage: 15 })
+        : getTypedRecommendations({ type, page, perPage: 15 });
+    request
       .then((next) => {
         if (!alive) return;
         setSettled({
@@ -143,16 +155,17 @@ export default function RecommendationsView({ onNavigate }) {
 
   const openItem = (item) => {
     if (!isActionable(item)) return;
-    if (item.type === "project" || type === "project") {
+    const itemType = item.type || (type === "saved" || type === "hidden" ? "" : type);
+    if (itemType === "project") {
       if (item.projectId != null) setProjectId(item.projectId);
       return;
     }
-    if (item.type === "role" || type === "role") {
+    if (itemType === "role") {
       if (onNavigate) onNavigate("roles");
       else navigate("/career-roles");
       return;
     }
-    if (item.type === "assessment" || type === "assessment") {
+    if (itemType === "assessment") {
       if (onNavigate) onNavigate("skill-assessment");
       else navigate("/skill-matrix?tab=assessment");
       return;
@@ -163,9 +176,26 @@ export default function RecommendationsView({ onNavigate }) {
 
   const canOpen = (item) => {
     if (!isActionable(item)) return false;
-    if ((item.type || type) === "project") return item.projectId != null;
-    if ((item.type || type) === "role" || (item.type || type) === "assessment") return true;
+    const itemType = item.type || (type === "saved" || type === "hidden" ? "" : type);
+    if (itemType === "project") return item.projectId != null;
+    if (itemType === "role" || itemType === "assessment") return true;
     return Boolean(safeExternalUrl(item.actionUrl));
+  };
+
+  const sendFeedback = async (item, eventType, nextReason = "") => {
+    if (!item?.id || busyId) return;
+    setBusyId(item.id);
+    setFeedbackError("");
+    try {
+      await submitRecommendationFeedback(item.id, { eventType, reason: nextReason });
+      setPending(null);
+      setReason("");
+      setReload((n) => n + 1);
+    } catch (err) {
+      setFeedbackError(err?.message || t("rec.feedbackError"));
+    } finally {
+      setBusyId(null);
+    }
   };
 
   const items = useMemo(() => {
@@ -189,19 +219,22 @@ export default function RecommendationsView({ onNavigate }) {
       </header>
 
       <div className="rec-tabs" role="tablist" aria-label={t("rec.title")}>
-        {RECOMMENDATION_TYPES.map((key) => (
+        {RECOMMENDATION_LISTS.map((key) => (
           <button
             key={key}
             type="button"
             role="tab"
             aria-selected={type === key}
             className={`rec-tab${type === key ? " is-active" : ""}`}
-            onClick={() => { setType(key); setPage(1); setOpenWhy(null); }}
+            onClick={() => { setType(key); setPage(1); setOpenWhy(null); setFeedbackError(""); setPending(null); }}
           >
             {t(`rec.tab.${key}`)}
           </button>
         ))}
       </div>
+
+      {feedbackError && <div className="rec-banner rec-banner--err" role="alert">{feedbackError}</div>}
+      {type === "hidden" && <p className="rec-banner rec-banner--info">{t("rec.restoreUnavailable")}</p>}
 
       {status === "loading" && <p className="rec-banner rec-banner--info" role="status">{t("rec.loading")}</p>}
 
@@ -216,7 +249,9 @@ export default function RecommendationsView({ onNavigate }) {
 
       {status === "empty" && (
         <div className="rec-empty">
-          <div className="rec-banner rec-banner--info" role="status">{t("rec.empty")}</div>
+          <div className="rec-banner rec-banner--info" role="status">
+            {type === "saved" ? t("rec.emptySaved") : type === "hidden" ? t("rec.emptyHidden") : t("rec.empty")}
+          </div>
           {result.limitingReasons.length > 0 && (
             <div>
               <h2 className="rec-title" style={{ fontSize: 16 }}>{t("rec.limitingReasons")}</h2>
@@ -268,14 +303,54 @@ export default function RecommendationsView({ onNavigate }) {
                     {item.estimatedEffort && <span>{t("rec.effort", { value: item.estimatedEffort })}</span>}
                     {item.targetSkill && <span>{t("rec.targetSkill", { value: item.targetSkill })}</span>}
                     {item.assessmentType && <span>{t("rec.assessmentType", { value: item.assessmentType })}</span>}
+                    {item.status && <span>{t("rec.status", { value: item.status })}</span>}
+                    {item.saved === true && <span>{t("rec.saved")}</span>}
                     {item.algorithmVersion && <span>{t("rec.version", { value: item.algorithmVersion })}</span>}
                     {item.generatedAt && <span>{t("rec.generatedAt", { value: formatWhen(item.generatedAt, lang) })}</span>}
                   </div>
                   <ScoreList components={item.scoreComponents} t={t} />
+                  {item.ratingOptions?.length > 0 && (
+                    <div className="rec-rate">
+                      <span>{t("rec.rate")}</span>
+                      {item.ratingOptions.map((value) => (
+                        <button key={value} type="button" className="rec-btn" disabled title={t("rec.rateUnavailable")}>
+                          {t("rec.rateValue", { value })}
+                        </button>
+                      ))}
+                      <span className="rec-note">{t("rec.rateUnavailable")}</span>
+                    </div>
+                  )}
                   <div className="rec-actions">
                     <button type="button" className="rec-btn" onClick={() => openExplanation(item)}>{t("rec.why")}</button>
                     <button type="button" className="rec-btn rec-btn--primary" disabled={!actionable} onClick={() => openItem(item)}>
                       {t("rec.open")}
+                    </button>
+                    <button
+                      type="button"
+                      className="rec-btn"
+                      disabled={!item.id || item.saved === true || busyId === item.id}
+                      onClick={() => sendFeedback(item, "save")}
+                    >
+                      {item.saved === true ? t("rec.saved") : t("rec.save")}
+                    </button>
+                    <button
+                      type="button"
+                      className="rec-btn"
+                      disabled={!item.id || busyId === item.id}
+                      onClick={() => { setPending({ item, eventType: "hide" }); setReason(""); }}
+                    >
+                      {t("rec.hide")}
+                    </button>
+                    <button
+                      type="button"
+                      className="rec-btn"
+                      disabled={!item.id || busyId === item.id}
+                      onClick={() => { setPending({ item, eventType: "decline" }); setReason(""); }}
+                    >
+                      {t("rec.decline")}
+                    </button>
+                    <button type="button" className="rec-btn" disabled title={t("rec.reportUnavailable")}>
+                      {t("rec.report")}
                     </button>
                   </div>
                   {openWhy === item.id && (
@@ -348,6 +423,34 @@ export default function RecommendationsView({ onNavigate }) {
             </div>
           )}
         </>
+      )}
+
+      {pending && (
+        <div className="rec-dialog" role="dialog" aria-modal="true" aria-labelledby="rec-reason-title">
+          <div className="rec-dialog-card">
+            <h2 id="rec-reason-title">{pending.eventType === "hide" ? t("rec.reasonTitleHide") : t("rec.reasonTitleDecline")}</h2>
+            <p>{t("rec.reasonHint")}</p>
+            <label className="rec-reason-label">
+              {t("rec.reasonLabel")}
+              <textarea
+                maxLength={2000}
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+              />
+            </label>
+            <div className="rec-actions">
+              <button type="button" className="rec-btn" onClick={() => { setPending(null); setReason(""); }}>{t("rec.cancel")}</button>
+              <button
+                type="button"
+                className="rec-btn rec-btn--primary"
+                disabled={busyId === pending.item.id}
+                onClick={() => sendFeedback(pending.item, pending.eventType, reason)}
+              >
+                {busyId === pending.item.id ? t("rec.saving") : t("rec.confirm")}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -1,22 +1,32 @@
 /*
- * US-REC-02 — typed learner recommendations and explanations.
+ * US-REC-02 / US-REC-03 — typed learner recommendations, explanations, and feedback.
  * OpenAPI: GET /api/v1/recommendations?type=project|resource|assessment|role
  *          GET /api/v1/recommendations/{recommendation}/explanation
+ *          GET /api/v1/recommendations/saved
+ *          GET /api/v1/recommendations/hidden
+ *          POST /api/v1/recommendations/{recommendation}/feedback  event_type save|hide|decline
  *
  * Typed list empty-state keys (`limiting_reasons`, `next_actions`) and the
  * live card / explanation shapes were observed on the staging API. The
  * OpenAPI 200 schema still describes the legacy project list. Map only keys
  * that are present. Do not POST /events until `event_type` is confirmed.
  * TODO(api): recommendation view/open event_type enum and version field.
+ * TODO(api): report category enum, report/event version source, restore path,
+ * and the rating write path.
  */
 import { companyRequest } from '../../api';
 import { toQuery } from '../company/projects/api/shared';
 
 export const RECOMMENDATION_TYPES = ['project', 'resource', 'assessment', 'role'];
+export const RECOMMENDATION_LISTS = [...RECOMMENDATION_TYPES, 'saved', 'hidden'];
+export const FEEDBACK_EVENT_TYPES = ['save', 'hide', 'decline'];
 
 export const RECOMMENDATION_ENDPOINTS = {
   list: (params) => `/api/v1/recommendations${toQuery(params)}`,
   explanation: (id) => `/api/v1/recommendations/${encodeURIComponent(id)}/explanation`,
+  saved: (params) => `/api/v1/recommendations/saved${toQuery(params)}`,
+  hidden: (params) => `/api/v1/recommendations/hidden${toQuery(params)}`,
+  feedback: (id) => `/api/v1/recommendations/${encodeURIComponent(id)}/feedback`,
 };
 
 const asObject = (value) => (value && typeof value === 'object' && !Array.isArray(value) ? value : {});
@@ -97,6 +107,10 @@ export function normalizeRecommendation(row) {
     targetSkill: firstText(data.target_skill) || null,
     score: finiteNumber(data.score),
     accessRevoked: data.access_revoked === true,
+    saved: data.saved === true ? true : data.saved === false ? false : null,
+    ratingOptions: Array.isArray(data.rating_options)
+      ? data.rating_options.map((value) => finiteNumber(value)).filter((value) => value != null)
+      : [],
     raw: data,
   };
 }
@@ -146,6 +160,38 @@ export async function getTypedRecommendations({ type, page, perPage } = {}) {
 
 export async function getRecommendationExplanation(id) {
   return normalizeExplanation(await companyRequest(RECOMMENDATION_ENDPOINTS.explanation(id)));
+}
+
+export async function getSavedRecommendations({ page, perPage } = {}) {
+  const payload = await companyRequest(RECOMMENDATION_ENDPOINTS.saved({
+    page,
+    per_page: perPage,
+  }));
+  return normalizeRecommendationPage(payload, { page, perPage });
+}
+
+export async function getHiddenRecommendations({ page, perPage } = {}) {
+  const payload = await companyRequest(RECOMMENDATION_ENDPOINTS.hidden({
+    page,
+    per_page: perPage,
+  }));
+  return normalizeRecommendationPage(payload, { page, perPage });
+}
+
+export async function submitRecommendationFeedback(id, { eventType, reason } = {}) {
+  if (!FEEDBACK_EVENT_TYPES.includes(eventType)) {
+    throw { status: 422, message: 'Unsupported recommendation feedback event.', errors: { event_type: ['Unsupported recommendation feedback event.'] } };
+  }
+  const body = { event_type: eventType };
+  const text = typeof reason === 'string' ? reason.trim() : '';
+  if (text) body.reason = text.slice(0, 2000);
+  return companyRequest(RECOMMENDATION_ENDPOINTS.feedback(id), { method: 'POST', body });
+}
+
+export async function getRecommendationList({ type, page, perPage } = {}) {
+  if (type === 'saved') return getSavedRecommendations({ page, perPage });
+  if (type === 'hidden') return getHiddenRecommendations({ page, perPage });
+  return getTypedRecommendations({ type, page, perPage });
 }
 
 export function isExpired(iso, now = Date.now()) {
