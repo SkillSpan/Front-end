@@ -54,7 +54,7 @@ export default function CandidateSummary({ user, onNavigate, demo, previewState 
 
   const c = page.data;
   const header = (
-    <PageHeader back={{ label: t('tal.title'), onClick: () => go('/company/talent') }} title={c?.name || t('tal.summary')} sub={c ? [c.careerRole, c.location].filter(Boolean).join(' · ') : null}>
+    <PageHeader back={{ label: t('tal.title'), onClick: () => go('/company/talent') }} title={c?.name || t('tal.summary')} sub={c ? [c.careerRole, c.specialization, c.universityName, c.location].filter(Boolean).join(' · ') : null}>
       {c && <div className="cw-pj-ph-meta"><Readiness readiness={c.readiness} />{c.updatedAt && <span>{t('tal.updated', { date: fmt(c.updatedAt) })}</span>}</div>}
     </PageHeader>
   );
@@ -67,9 +67,30 @@ export default function CandidateSummary({ user, onNavigate, demo, previewState 
     );
   }
 
-  const verified = c.skills.filter((s) => s.verified === true);
-  const selfDeclared = c.skills.filter((s) => s.verified !== true);
+  const skills = Array.isArray(c.skills) ? c.skills : [];
+  const verified = skills.filter((s) => s.verified === true);
+  const selfDeclared = skills.filter((s) => s.verified === false);
+  const unlabeled = skills.filter((s) => s.verified !== true && s.verified !== false);
   const picked = selected.includes(String(c.id));
+  const availability = c.availability
+    ? (['full_time', 'part_time', 'project_based'].includes(c.availability) ? t(`tal.avail.${c.availability}`) : c.availability)
+    : null;
+  const aboutRows = [
+    c.academicLevel && { key: 'academic', label: t('tal.sum.academicLevel'), value: c.academicLevel },
+    availability && { key: 'avail', label: t('tal.sum.availability'), value: availability },
+    c.preferredWorkType && { key: 'work', label: t('tal.sum.workType'), value: c.preferredWorkType },
+    c.careerStatus && { key: 'career', label: t('tal.sum.careerStatus'), value: c.careerStatus },
+    c.enrollmentStatus && { key: 'enroll', label: t('tal.sum.enrollment'), value: c.enrollmentStatus },
+    c.graduationStatus != null && { key: 'grad', label: t('tal.sum.graduationStatus'), value: c.graduationStatus ? t('tal.sum.graduated') : t('tal.sum.notGraduated') },
+    c.expectedGraduation && { key: 'exp', label: t('tal.sum.graduation'), value: fmt(c.expectedGraduation) },
+    c.completenessPercent != null && { key: 'comp', label: t('tal.sum.completeness'), value: `${c.completenessPercent}%` },
+    Array.isArray(c.interests) && c.interests.length > 0 && { key: 'int', label: t('tal.sum.interests'), value: c.interests.join(' · ') },
+  ].filter(Boolean);
+  const evaluationsProvided = Array.isArray(c.evaluations);
+  const evaluationRows = evaluationsProvided ? c.evaluations : [];
+  const projectsProvided = Array.isArray(c.projects);
+  const projects = projectsProvided ? c.projects : [];
+  const labeledSkills = verified.length > 0 || selfDeclared.length > 0;
 
   async function save(listId) {
     setBusy(true); setDlgError(null);
@@ -108,43 +129,80 @@ export default function CandidateSummary({ user, onNavigate, demo, previewState 
 
       <div className="cw-pj-grid">
         <div className="cw-pj-col">
+          {(c.bio || aboutRows.length > 0) && (
+            <section className="cw-card cw-pj-sec" aria-labelledby="tl-about-h">
+              <div className="cw-pj-sec-h"><span className="cw-pf-sec-ic"><Info size={17} strokeWidth={1.9} aria-hidden="true" /></span><h2 id="tl-about-h">{t('tal.sum.about')}</h2></div>
+              {c.bio && <p className="cw-tl-bio">{c.bio}</p>}
+              {aboutRows.length > 0 && (
+                <dl className="cw-tl-meta">
+                  {aboutRows.map((row) => <div key={row.key}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}
+                </dl>
+              )}
+            </section>
+          )}
           <section className="cw-card cw-pj-sec" aria-labelledby="tl-sk-h">
             <div className="cw-pj-sec-h"><span className="cw-pf-sec-ic"><BadgeCheck size={17} strokeWidth={1.9} aria-hidden="true" /></span><h2 id="tl-sk-h">{t('tal.sum.skills')}</h2></div>
-            <div className="cw-tl-legend"><span className="cw-tl-skill is-verified"><BadgeCheck size={13} aria-hidden="true" />{t('tal.verified')}</span><span className="cw-tl-skill is-self"><CircleDashed size={13} aria-hidden="true" />{t('tal.selfDeclared')}</span></div>
+            {labeledSkills && <div className="cw-tl-legend"><span className="cw-tl-skill is-verified"><BadgeCheck size={13} aria-hidden="true" />{t('tal.verified')}</span><span className="cw-tl-skill is-self"><CircleDashed size={13} aria-hidden="true" />{t('tal.selfDeclared')}</span></div>}
             {verified.length > 0 && <><h3 className="cw-tl-h3">{t('tal.sum.verifiedSkills')}</h3><div className="cw-tl-skills">{verified.map((s) => <SkillChip key={s.id} skill={s} />)}</div></>}
             {selfDeclared.length > 0 && <><h3 className="cw-tl-h3">{t('tal.sum.selfSkills')}</h3><div className="cw-tl-skills">{selfDeclared.map((s) => <SkillChip key={s.id} skill={s} />)}</div></>}
-            {!c.skills.length && <p className="cw-tm-empty">{t('tal.sum.noSkills')}</p>}
+            {unlabeled.length > 0 && <div className="cw-tl-skills">{unlabeled.map((s) => <SkillChip key={s.id} skill={s} />)}</div>}
+            {!skills.length && <p className="cw-tm-empty">{t('tal.sum.noSkills')}</p>}
           </section>
 
           <section className="cw-card cw-pj-sec" aria-labelledby="tl-pj-h">
             <div className="cw-pj-sec-h"><span className="cw-pf-sec-ic"><FolderKanban size={17} strokeWidth={1.9} aria-hidden="true" /></span><h2 id="tl-pj-h">{t('tal.sum.projects')}</h2></div>
-            {c.projects.length ? (
+            {projects.length ? (
               <ul className="cw-tl-ev">
-                {c.projects.map((p, i) => (
-                  <li key={i} className={p.verified ? 'is-verified' : 'is-self'}>
+                {projects.map((p, i) => (
+                  <li key={p.id ?? i} className={p.verified === true ? 'is-verified' : p.verified === false ? 'is-self' : ''}>
                     <div className="cw-tl-ev-h">
                       <b>{p.title}</b>
-                      <TonePill tone={p.verified ? 'green' : 'gray'}>{p.verified ? t('tal.verified') : t('tal.selfDeclared')}</TonePill>
+                      {p.verified === true && <TonePill tone="green">{t('tal.verified')}</TonePill>}
+                      {p.verified === false && <TonePill tone="gray">{t('tal.selfDeclared')}</TonePill>}
                     </div>
                     {p.teamRole && <p className="cw-tl-ev-role">{t('tal.sum.role', { role: p.teamRole })}</p>}
                     {p.contribution && <p className="cw-tl-ev-c"><span>{t('tal.sum.contribution')}</span> {p.contribution}</p>}
-                    {p.completedAt && <small>{t('tal.sum.completed', { date: fmt(p.completedAt) })}</small>}
+                    <div className="cw-tl-facts">
+                      {p.type && <span>{t('tal.sum.type', { type: p.type })}</span>}
+                      {p.state && <span>{t('tal.sum.state', { state: p.state })}</span>}
+                      {p.sponsorOrg && <span>{t('tal.sum.sponsor', { name: p.sponsorOrg })}</span>}
+                      {p.joinedAt && <span>{t('tal.sum.joined', { date: fmt(p.joinedAt) })}</span>}
+                      {p.leftAt && <span>{t('tal.sum.left', { date: fmt(p.leftAt) })}</span>}
+                      {p.completedAt && <span>{t('tal.sum.completed', { date: fmt(p.completedAt) })}</span>}
+                    </div>
                   </li>
                 ))}
               </ul>
-            ) : <p className="cw-tm-empty">{t('tal.sum.noProjects')}</p>}
+            ) : <p className="cw-tm-empty">{projectsProvided ? t('tal.sum.noProjects') : t('tal.sum.projectsMissing')}</p>}
           </section>
 
           <section className="cw-card cw-pj-sec" aria-labelledby="tl-ev-h">
             <div className="cw-pj-sec-h"><span className="cw-pf-sec-ic"><ClipboardCheck size={17} strokeWidth={1.9} aria-hidden="true" /></span><h2 id="tl-ev-h">{t('tal.sum.evaluations')}</h2></div>
-            {c.evaluations.length ? (
+            {evaluationRows.length ? (
               <ul className="cw-tl-ev">
-                {c.evaluations.map((e, i) => <li key={i}><div className="cw-tl-ev-h"><b>{e.project}</b>{e.band && <TonePill tone={e.band === 'strong' ? 'green' : 'blue'}>{t(`tal.evalBand.${e.band}`)}</TonePill>}</div><p className="cw-tl-ev-c">{e.summary}</p></li>)}
+                {evaluationRows.map((e, i) => <li key={i}><div className="cw-tl-ev-h"><b>{e.project}</b>{e.band && <TonePill tone={e.band === 'strong' ? 'green' : 'blue'}>{t(`tal.evalBand.${e.band}`)}</TonePill>}</div>{e.summary && <p className="cw-tl-ev-c">{e.summary}</p>}</li>)}
               </ul>
-            ) : <p className="cw-tm-empty">{t('tal.sum.noEvaluations')}</p>}
+            ) : c.evaluation ? (
+              c.evaluation.authorized ? (
+                <>
+                  {(c.evaluation.count != null || c.evaluation.overallRating != null || c.evaluation.reviewedAt) && (
+                    <dl className="cw-tl-eval">
+                      {c.evaluation.count != null && <div><dt>{t('tal.sum.evalCount')}</dt><dd>{c.evaluation.count}</dd></div>}
+                      {c.evaluation.overallRating != null && <div><dt>{t('tal.sum.evalRating')}</dt><dd>{c.evaluation.overallRating}</dd></div>}
+                      {c.evaluation.reviewedAt && <div><dt>{t('tal.sum.evalReviewed')}</dt><dd>{fmt(c.evaluation.reviewedAt)}</dd></div>}
+                    </dl>
+                  )}
+                  {c.evaluation.criteria.length > 0 && (
+                    <ul className="cw-tl-criteria">
+                      {c.evaluation.criteria.map((row) => <li key={row.key}><span>{t(`tal.criterion.${row.key}`)}</span><b>{row.score ?? '—'}</b></li>)}
+                    </ul>
+                  )}
+                </>
+              ) : <p className="cw-tm-empty">{t('tal.sum.evalUnauthorized')}</p>
+            ) : <p className="cw-tm-empty">{evaluationsProvided ? t('tal.sum.noEvaluations') : t('tal.sum.evaluationsMissing')}</p>}
           </section>
 
-          {(c.rationale || c.limitations.length > 0) && (
+          {(c.rationale || (c.limitations && c.limitations.length > 0)) && (
             <section className="cw-card cw-pj-sec" aria-labelledby="tl-why-h">
               <div className="cw-pj-sec-h"><span className="cw-pf-sec-ic"><Info size={17} strokeWidth={1.9} aria-hidden="true" /></span><h2 id="tl-why-h">{t('tal.sum.why')}</h2></div>
               {c.rationale ? <Rationale rationale={c.rationale} t={t} /> : <p className="cw-tl-limits">{c.limitations.map((l) => t(`tal.limit.${l}`)).join(' · ')}</p>}

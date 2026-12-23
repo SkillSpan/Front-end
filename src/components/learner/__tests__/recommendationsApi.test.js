@@ -6,10 +6,14 @@ vi.mock('../../../api', () => ({
 
 import { companyRequest } from '../../../api';
 import {
+  getHiddenRecommendations,
   getRecommendationExplanation,
+  getSavedRecommendations,
   getTypedRecommendations,
+  normalizeRecommendation,
   normalizeRecommendationPage,
   RECOMMENDATION_ENDPOINTS,
+  submitRecommendationFeedback,
 } from '../recommendationsApi';
 
 beforeEach(() => {
@@ -49,6 +53,9 @@ describe('recommendationsApi', () => {
         actionable: true,
         algorithm_version: 'recommendation-engine-v1',
         generated_at: '2026-12-22T12:26:05+00:00',
+        saved: false,
+        rating_options: [1, 2, 3, 4, 5],
+        status: 'generated',
       }],
       meta: { current_page: 1, last_page: 1, total: 1, per_page: 15 },
     });
@@ -59,6 +66,9 @@ describe('recommendationsApi', () => {
     expect(result.items[0].score).toBeNull();
     expect(result.items[0].limitingFactors).toEqual(['Missing skill: JavaScript.']);
     expect(result.items[0].scoreComponents[0].key).toBe('skill_match');
+    expect(result.items[0].saved).toBe(false);
+    expect(result.items[0].ratingOptions).toEqual([1, 2, 3, 4, 5]);
+    expect(result.items[0].status).toBe('generated');
   });
 
   it('loads the explanation path', async () => {
@@ -87,5 +97,37 @@ describe('recommendationsApi', () => {
     });
     expect(page.limitingReasons).toEqual(['Closed']);
     expect(page.nextActions).toEqual(['Do the roadmap']);
+  });
+
+  it('loads saved and hidden lists without dropping empty-state fields', async () => {
+    companyRequest.mockResolvedValue({
+      data: [],
+      limiting_reasons: ['No eligible recommendations are available for this category.'],
+      next_actions: ['Review your career roadmap and complete skill evidence.'],
+      meta: { current_page: 1, last_page: 1, total: 0, per_page: 15 },
+    });
+
+    const saved = await getSavedRecommendations({ page: 1, perPage: 15 });
+    expect(companyRequest).toHaveBeenCalledWith('/api/v1/recommendations/saved?page=1&per_page=15');
+    expect(saved.limitingReasons[0]).toMatch(/No eligible recommendations/);
+
+    const hidden = await getHiddenRecommendations({ page: 1, perPage: 15 });
+    expect(companyRequest).toHaveBeenCalledWith('/api/v1/recommendations/hidden?page=1&per_page=15');
+    expect(hidden.items).toEqual([]);
+  });
+
+  it('posts only the published feedback event names', async () => {
+    companyRequest.mockResolvedValue({ data: { id: 9, event_type: 'hide' } });
+    await submitRecommendationFeedback(11, { eventType: 'hide', reason: '  later  ' });
+    expect(companyRequest).toHaveBeenCalledWith('/api/v1/recommendations/11/feedback', {
+      method: 'POST',
+      body: { event_type: 'hide', reason: 'later' },
+    });
+    await expect(submitRecommendationFeedback(11, { eventType: 'restore' })).rejects.toMatchObject({ status: 422 });
+  });
+
+  it('does not invent rating options when the key is missing', () => {
+    expect(normalizeRecommendation({ id: 1, title: 'Role' }).ratingOptions).toEqual([]);
+    expect(normalizeRecommendation({ id: 1, title: 'Role' }).saved).toBeNull();
   });
 });

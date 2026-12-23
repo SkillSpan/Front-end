@@ -15,20 +15,21 @@ import { useCachedQuery } from '../../../cache/useCachedQuery';
 import { newIdempotencyKey } from '../projects/api/shared';
 import { initials } from '../applications/people';
 import {
-  addToList, COMPARE_MAX, contactAllCandidates, createList, EXTRA_FILTERS, getLists, getTalentFilterOptions, searchTalent, talentKeys, TALENT_PAGE_SIZE, TALENT_SORTS,
+  addToList, COMPARE_MAX, contactAllCandidates, createList, EXTRA_FILTERS, getLists, getTalentFilterOptions, searchTalent, TALENT_RANK_PROJECT_STATES, talentKeys, TALENT_PAGE_SIZE, TALENT_SORTS,
 } from './talentApi';
+import { listCompanyProjects, projectKeys } from '../projects/api/projectLifecycleApi';
 import { compareSelection, useCompareSelection } from './selection';
 import { BroadcastDialog, Readiness, SaveToListDialog, SkillChip } from './talentUi';
 
 /**
  * Talent Search (US-COMP-05) — /company/talent
- *   ?search&role&min&sort&page (+ skills, location, language, availability when the backend offers them)
- * Filters (AC-02): role, readiness, sort and name come from the guide's
- * GET /talent + /talent/filters. The other COMP-01 filters appear only when
- * /talent/filters lists their values (ASSUMED keys, see talentApi.js), so a
- * filter is never shown that the backend would silently ignore.
- * Each card: readiness band, verified skills, project evidence, evaluation
- * count, data freshness, and "Why this rank" (COMP-02 rationale, AC-07).
+ *   ?search&role&min&sort&page&project (+ skills, location, language, availability only in preview)
+ * Filters (AC-02): role, readiness, sort, name, and optional project_id come from
+ * OpenAPI GET /talent + /talent/filters. Unpublished COMP-01 filters appear only
+ * in preview when the mock filter list includes them, and are never sent live.
+ * Each card: readiness band, verified skills, availability, and "Why this rank"
+ * when rationale is present. Project, evaluation, and freshness show not
+ * available when the list row does not include those keys (AC-13).
  * Pick up to 4 for Compare (US-COMP-06) or save them to a list (US-COMP-07).
  * Preview (?preview=…): loading | error | empty | denied | readonly.
  */
@@ -51,6 +52,7 @@ export default function TalentSearch({ user, onNavigate, demo, previewState }) {
     page: Math.max(1, Number(params.get('page')) || 1),
     perPage: TALENT_PAGE_SIZE,
     extra,
+    projectId: params.get('project') || '',
   };
   const setQuery = (patch) => {
     const next = new URLSearchParams(location.search);
@@ -75,9 +77,11 @@ export default function TalentSearch({ user, onNavigate, demo, previewState }) {
   const filters = useCachedQuery(talentKeys.filters(preview), () => getTalentFilterOptions({ preview }));
   const page = usePageData(emptyPreview ? null : talentKeys.list(query, preview), () => searchTalent(query, { preview }), { previewState, user });
   const lists = useCachedQuery(talentKeys.lists(preview), () => getLists({ preview }));
+  const projects = useCachedQuery(projectKeys.list({ perPage: 50 }, preview), () => listCompanyProjects({ perPage: 50 }, { preview }));
   const opts = filters.data || { careerRoles: [], readinessBands: [] };
+  const rankProjects = (projects.data?.items || []).filter((p) => Number(p.id) >= 1 && (!p.status || TALENT_RANK_PROJECT_STATES.includes(p.status)));
   const data = emptyPreview ? { items: [], total: 0, page: 1, lastPage: 1 } : page.data;
-  const activeCount = [query.search, query.role, query.minReadiness, ...Object.values(extra)].filter(Boolean).length;
+  const activeCount = [query.search, query.role, query.minReadiness, query.projectId, ...Object.values(extra)].filter(Boolean).length;
 
   const header = (
     <PageHeader
@@ -147,6 +151,7 @@ export default function TalentSearch({ user, onNavigate, demo, previewState }) {
     query.role && { key: 'role', label: t('tal.suggest.role'), patch: { role: '' } },
     query.minReadiness && { key: 'min', label: t('tal.suggest.min'), patch: { min: '' } },
     query.search && { key: 'search', label: t('tal.suggest.search'), patch: { search: '' } },
+    query.projectId && { key: 'project', label: t('tal.suggest.project'), patch: { project: '' } },
     ...EXTRA_FILTERS.filter((k) => extra[k]).map((k) => ({ key: k, label: t('tal.suggest.extra', { name: t(`tal.f.${k}`) }), patch: { [k]: '' } })),
   ].filter(Boolean);
 
@@ -176,6 +181,16 @@ export default function TalentSearch({ user, onNavigate, demo, previewState }) {
                 {opts.careerRoles.map((r) => <option key={r.slug} value={r.slug}>{r.title}</option>)}
               </select>
             </label>
+            {rankProjects.length > 0 && (
+              <label className="cw-tl-field">
+                <span>{t('tal.f.project')}</span>
+                <select value={query.projectId} aria-label={t('tal.f.project')} onChange={(e) => setQuery({ project: e.target.value })}>
+                  <option value="">{t('tal.f.anyProject')}</option>
+                  {rankProjects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
+                </select>
+                <small className="cw-tl-hint">{t('tal.f.projectHint')}</small>
+              </label>
+            )}
             <fieldset className="cw-tl-field">
               <legend>{t('tal.f.readiness')}</legend>
               <div className="cw-tl-steps" role="radiogroup" aria-label={t('tal.f.readiness')}>
@@ -202,7 +217,7 @@ export default function TalentSearch({ user, onNavigate, demo, previewState }) {
                 {k === 'skills' && <small className="cw-tl-hint">{t('tal.f.skillsHint')}</small>}
               </label>
             ))}
-            {activeCount > 0 && <button type="button" className="cw-link" onClick={() => { setSearchDraft(null); navigate({ pathname: location.pathname, search: query.sort !== 'readiness' ? `?sort=${query.sort}` : '' }, { replace: true }); }}>{t('tal.f.reset')}</button>}
+            {activeCount > 0 && <button type="button" className="cw-link" onClick={() => { setSearchDraft(null); navigate({ pathname: location.pathname, search: query.sort !== 'readiness' && !query.projectId ? `?sort=${query.sort}` : '' }, { replace: true }); }}>{t('tal.f.reset')}</button>}
             <p className="cw-tl-consent"><Info size={13} aria-hidden="true" /> {t('tal.consentNote')}</p>
           </div>
         </aside>
@@ -212,10 +227,11 @@ export default function TalentSearch({ user, onNavigate, demo, previewState }) {
             <h2 id="tl-res-h" className="cw-tl-count" aria-live="polite">{data ? t('tal.found', { n: data.total }) : t('tal.searching')}</h2>
             <label className="cw-pj-sort">
               <span>{t('prj.list.sort')}</span>
-              <select value={query.sort} onChange={(e) => setQuery({ sort: e.target.value })}>
+              <select value={query.sort} disabled={Boolean(query.projectId)} onChange={(e) => setQuery({ sort: e.target.value })}>
                 {TALENT_SORTS.map((s) => <option key={s} value={s}>{t(`tal.sort.${s}`)}</option>)}
               </select>
             </label>
+            {query.projectId && <p className="cw-pj-hint">{t('tal.sortIgnored')}</p>}
           </div>
 
           {page.status === 'loading' && !emptyPreview ? <ResultSkeleton /> : data.items.length === 0 ? (
@@ -233,8 +249,11 @@ export default function TalentSearch({ user, onNavigate, demo, previewState }) {
               <ol className="cw-tl-cards" start={(data.page - 1) * TALENT_PAGE_SIZE + 1}>
                 {data.items.map((c, i) => {
                   const picked = selected.includes(String(c.id));
-                  const rank = (data.page - 1) * TALENT_PAGE_SIZE + i + 1;
+                  const rank = c.rank != null ? c.rank : (data.page - 1) * TALENT_PAGE_SIZE + i + 1;
                   const open = openRationale === c.id;
+                  const availability = c.availability
+                    ? (['full_time', 'part_time', 'project_based'].includes(c.availability) ? t(`tal.avail.${c.availability}`) : c.availability)
+                    : '';
                   return (
                     <li key={c.id} className={`cw-card cw-tl-card${picked ? ' is-picked' : ''}`}>
                       <div className="cw-tl-card-top">
@@ -242,15 +261,16 @@ export default function TalentSearch({ user, onNavigate, demo, previewState }) {
                         <span className="cw-ap-av" aria-hidden="true">{initials(c.name)}</span>
                         <div className="cw-tl-who">
                           <button type="button" className="cw-tl-name" onClick={() => go(`/company/talent/${c.id}`)}>{c.name}</button>
-                          <span>{[c.careerRole, c.location].filter(Boolean).join(' · ')}</span>
+                          <span>{[c.careerRole, availability, c.location].filter(Boolean).join(' · ')}</span>
                         </div>
                         <Readiness readiness={c.readiness} />
                       </div>
                       {c.topSkills.length > 0 && <div className="cw-tl-skills">{c.topSkills.map((s) => <SkillChip key={s.id} skill={s} />)}</div>}
                       <div className="cw-tl-facts">
-                        {c.projectsCount != null && <span>{t('tal.projectsN', { n: c.projectsCount })}</span>}
-                        {c.evaluationsCount != null && <span>{t('tal.evaluationsN', { n: c.evaluationsCount })}</span>}
-                        {c.updatedAt && <span>{t('tal.updated', { date: formatDate(String(c.updatedAt).slice(0, 10), lang) })}</span>}
+                        <span>{c.projectsCount != null ? t('tal.projectsN', { n: c.projectsCount }) : t('tal.projectsMissing')}</span>
+                        <span>{c.evaluationsCount != null ? t('tal.evaluationsN', { n: c.evaluationsCount }) : t('tal.evaluationsMissing')}</span>
+                        <span>{c.updatedAt ? t('tal.updated', { date: formatDate(String(c.updatedAt).slice(0, 10), lang) }) : t('tal.freshnessMissing')}</span>
+                        {c.matchScore != null && <span>{t('tal.matchScore', { n: c.matchScore })}</span>}
                       </div>
                       {open && c.rationale && <Rationale rationale={c.rationale} t={t} />}
                       <div className="cw-tl-card-act">

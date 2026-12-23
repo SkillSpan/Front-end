@@ -18,7 +18,7 @@ import { Readiness } from './talentUi';
 /**
  * Side-by-side comparison (US-COMP-06 Scenario 2–3; AC-05..09) —
  * /company/talent/compare?ids=31,32
- * POST /api/v1/talent/compare (sprint name, TODO(api)). Same rows and the same
+ * POST /api/v1/talent/compare with student_ids. Same rows and the same
  * evidence period for everyone (BR-07); a cell without evidence says so
  * (AC-07); a candidate who became hidden is dropped and only counted (TC-24);
  * the human-review notice is always shown (BR-09).
@@ -93,21 +93,37 @@ export default function TalentCompare({ user, onNavigate, demo, previewState }) 
               <tbody>
                 <tr><th scope="row">{t('tal.cmp.readiness')}</th>{people.map((c) => <td key={c.id}><Readiness readiness={c.readiness} compact /></td>)}</tr>
                 <tr><th scope="row">{t('tal.f.role')}</th>{people.map((c) => <td key={c.id}>{c.careerRole || none}</td>)}</tr>
+                {people.some((c) => c.specialization) && <tr><th scope="row">{t('tal.cmp.specialization')}</th>{people.map((c) => <td key={c.id}>{c.specialization || none}</td>)}</tr>}
+                {people.some((c) => c.universityName) && <tr><th scope="row">{t('tal.cmp.university')}</th>{people.map((c) => <td key={c.id}>{c.universityName || none}</td>)}</tr>}
+                {people.some((c) => c.completenessPercent != null) && <tr><th scope="row">{t('tal.cmp.completeness')}</th>{people.map((c) => <td key={c.id}>{c.completenessPercent != null ? `${c.completenessPercent}%` : none}</td>)}</tr>}
                 <tr className="cw-tl-cmp-group"><th scope="rowgroup" colSpan={people.length + 1}>{t('tal.sum.skills')}</th></tr>
                 {skillNames.map((name) => (
                   <tr key={name}>
                     <th scope="row">{name}</th>
                     {people.map((c) => {
                       const s = c.skills.find((x) => x.name === name);
-                      return <td key={c.id}>{s ? <span className={`cw-tl-lv ${s.verified ? 'is-verified' : 'is-self'}`}><b>{s.level ?? '—'}/5</b> {s.verified ? t('tal.verified') : t('tal.selfDeclared')}</span> : none}</td>;
+                      if (!s) return <td key={c.id}>{none}</td>;
+                      const verified = s.verified === true;
+                      const selfDeclared = s.verified === false;
+                      return <td key={c.id}><span className={`cw-tl-lv ${verified ? 'is-verified' : selfDeclared ? 'is-self' : ''}`}><b>{s.level ?? '—'}/{s.maxLevel ?? 5}</b> {verified ? t('tal.verified') : selfDeclared ? t('tal.selfDeclared') : ''}</span></td>;
                     })}
                   </tr>
                 ))}
                 <tr className="cw-tl-cmp-group"><th scope="rowgroup" colSpan={people.length + 1}>{t('tal.cmp.evidence')}</th></tr>
-                <tr><th scope="row">{t('tal.sum.projects')}</th>{people.map((c) => <td key={c.id}>{c.projects.length ? <ul className="cw-tl-cmp-list">{c.projects.map((p, i) => <li key={i}><b>{p.title}</b>{p.teamRole && <span>{p.teamRole}</span>}{!p.verified && <em>{t('tal.selfDeclared')}</em>}</li>)}</ul> : none}</td>)}</tr>
-                <tr><th scope="row">{t('tal.sum.evaluations')}</th>{people.map((c) => <td key={c.id}>{c.evaluations.length ? <ul className="cw-tl-cmp-list">{c.evaluations.map((e, i) => <li key={i}><b>{e.project}</b><span>{e.summary}</span></li>)}</ul> : none}</td>)}</tr>
+                <tr><th scope="row">{t('tal.sum.projects')}</th>{people.map((c) => <td key={c.id}>{Array.isArray(c.projects) ? (c.projects.length ? <ul className="cw-tl-cmp-list">{c.projects.map((p, i) => <li key={p.id ?? i}><b>{p.title}</b>{p.teamRole && <span>{p.teamRole}</span>}{p.verified === false && <em>{t('tal.selfDeclared')}</em>}</li>)}</ul> : none) : <span className="cw-tl-none">{t('tal.cmp.notAvailable')}</span>}</td>)}</tr>
+                <tr><th scope="row">{t('tal.sum.evaluations')}</th>{people.map((c) => {
+                  if (Array.isArray(c.evaluations) && c.evaluations.length) {
+                    return <td key={c.id}><ul className="cw-tl-cmp-list">{c.evaluations.map((e, i) => <li key={i}><b>{e.project}</b><span>{e.summary}</span></li>)}</ul></td>;
+                  }
+                  if (c.evaluation?.authorized) {
+                    return <td key={c.id}><ul className="cw-tl-cmp-list"><li>{c.evaluation.count != null && <b>{t('tal.sum.evalCount')}: {c.evaluation.count}</b>}{c.evaluation.overallRating != null && <span>{t('tal.sum.evalRating')}: {c.evaluation.overallRating}</span>}</li></ul></td>;
+                  }
+                  if (c.evaluation && c.evaluation.authorized === false) return <td key={c.id}>{none}</td>;
+                  if (Array.isArray(c.evaluations)) return <td key={c.id}>{none}</td>;
+                  return <td key={c.id}><span className="cw-tl-none">{t('tal.cmp.notAvailable')}</span></td>;
+                })}</tr>
                 <tr><th scope="row">{t('tal.cmp.freshness')}</th>{people.map((c) => <td key={c.id}>{c.updatedAt ? fmt(c.updatedAt) : none}</td>)}</tr>
-                <tr><th scope="row">{t('tal.cmp.missing')}</th>{people.map((c) => <td key={c.id}>{c.limitations.length ? <ul className="cw-tl-cmp-miss">{c.limitations.map((l) => <li key={l}>{t(`tal.limit.${l}`)}</li>)}</ul> : <span className="cw-tm-ok">{t('tal.cmp.complete')}</span>}</td>)}</tr>
+                <tr><th scope="row">{t('tal.cmp.missing')}</th>{people.map((c) => <td key={c.id}>{Array.isArray(c.limitations) ? (c.limitations.length ? <ul className="cw-tl-cmp-miss">{c.limitations.map((l) => <li key={l}>{t(`tal.limit.${l}`)}</li>)}</ul> : <span className="cw-tm-ok">{t('tal.cmp.complete')}</span>) : <span className="cw-tl-none">{t('tal.cmp.notAvailable')}</span>}</td>)}</tr>
               </tbody>
             </table>
           </div>
