@@ -4,7 +4,8 @@
 **Source:** [docs/sprint-6.md](./sprint-6.md) §7  
 **Contract source:** SkillSpan OpenAPI at `https://skillspan.alwaysdata.net/api/documentation` (`/docs?api-docs.json`), read from the signed-in docs session on 22 Dec 2026.  
 **Scope:** Frontend only  
-**Status:** Implementation plan. No application code in this document.
+**Status:** Implementation plan. No application code in this document.  
+**Updated 26 Dec 2026:** Save, hide, and restore use `/events` on `/recommendations` and on project details, after a live check (§4.5). `/feedback` is no longer called. The "Not relevant" button is hidden on both pages until the API has an event for it. Report is built and was sent once from `/recommendations` (§4.4). Project details is covered by tests only: the test account has no project recommendation. Sections 2 and 12 mostly record the state on 22 Dec 2026.
 
 OpenAPI is the published contract. Where OpenAPI and the live payload disagree, this plan records both and the frontend must read the live payload. Do not invent field names, event enums, report categories, restore routes, or rating write paths that neither source confirms. Swagger **Example Value** entries are placeholders.
 
@@ -24,14 +25,14 @@ As a student, save, hide, rate, and report recommendations, so the platform know
 
 | ID | Criterion | Frontend responsibility |
 | --- | --- | --- |
-| AC-01 | Save, hide or decline, rate, and report | Card actions on `/recommendations`. Rate and report POST stay blocked until the write contract is confirmed (see §4). |
+| AC-01 | Save, hide or decline, rate, and report | Card actions on `/recommendations`. Report is built (§4.4). Rate is not built yet (§4.5). |
 | AC-02 | Hide and decline accept an optional reason | Dialog + optional `reason` on the confirmed feedback body. Max length 2000 from OpenAPI. |
 | AC-03 | Hidden items are suppressed for the configured period | Backend owns the window. FE lists hidden items and does not invent a period (OQ-48). |
-| AC-04 | Every action creates a timestamped event linked to the version | Confirmed write path today is `POST .../feedback`. `POST .../events` stays `TODO(api)` until `event_type` and `version` are published. |
-| AC-05 | Reports enter the review queue with version, reason, and audit metadata | Path exists. `category` enum and `version` source are unpublished. Do not POST until confirmed. |
+| AC-04 | Every action creates a timestamped event linked to the version | Save, hide, and restore use `POST .../events` with the card's `algorithm_version` (§4.5). |
+| AC-05 | Reports enter the review queue with version, reason, and audit metadata | The report dialog posts version, category, and optional comment (§4.4). The review queue itself is US-REC-05. |
 | AC-06 | Statuses use SRS Table 75 | Render `status` when the card includes it. Live role cards currently send `generated`. Do not invent other status strings. |
 | AC-07 | Feedback does not change ranking outside approved configuration | FE does not re-rank locally after save/hide. Reload the list from the server. |
-| AC-08 | View saved and hidden recommendations and restore a hidden item | `GET .../saved` and `GET .../hidden` are confirmed. Restore has **no** published path. |
+| AC-08 | View saved and hidden recommendations and restore a hidden item | `GET .../saved` and `GET .../hidden`. Restore is `event_type: restore` on `/events` (§4.5). |
 | AC-09 | Report outcomes are notified where appropriate | Reuse the existing notifications bell. Do not invent a report-outcome notification type. |
 
 ---
@@ -92,7 +93,7 @@ React talks only to Laravel `/api/v1`. Do not call FastAPI. Do not add npm packa
 
 ## 4. API contracts
 
-### 4.1 Feedback — confirmed, already used
+### 4.1 Feedback — records only, not used by the frontend
 
 ```
 POST /api/v1/recommendations/{recommendation}/feedback
@@ -119,7 +120,7 @@ OpenAPI 201 `data`: `id`, `recommendation_id`, `event_type`, `reason`, `occurred
 - After success, invalidate recommendations (already done by `api.js`) and refresh the visible list from GET.
 - 401 → existing session flow. 403/404/422 → server `message`. Do not mark the card saved/hidden unless the POST succeeded.
 
-This is the only confirmed write path for save / hide / decline.
+Do not use this path. Live check, 26 Dec 2026, recommendation 11: `save` here returned 201, but the card stayed `saved: false` / `generated` and `GET .../saved` stayed empty, including after a reload. Hide and decline were not tested on this path.
 
 ### 4.2 Saved list — confirmed path, item schema incomplete
 
@@ -154,7 +155,7 @@ Same OpenAPI shape and errors as saved. Live 200 for the current student was the
 
 No hidden item was returned. Do not assume hidden rows include `reason`, `suppressed_until`, or restore flags until a live row shows them.
 
-### 4.4 Reports — path confirmed, category enum and version source unpublished
+### 4.4 Reports — confirmed live, built
 
 ```
 POST /api/v1/recommendations/{recommendation}/reports
@@ -162,15 +163,18 @@ POST /api/v1/recommendations/{recommendation}/reports
 
 OpenAPI path param is a **string**. Required body: `version`, `category`, `idempotency_key`. Optional: `comment`. 201 `data`: `id` (integer), `status` (string). Errors: 401, 403, 404, 422.
 
-**Not published**
+Live check, 26 Dec 2026, recommendation 14, category `irrelevant`:
 
-- `category` enum. Story copy says unsafe / irrelevant / unfair. Those words are **not** an OpenAPI enum. Do not POST them until backend confirms the accepted values.
-- Which string to send as `version`. Live role cards have `algorithm_version` and `config_version`, not a field named `version`.
-- Whether `idempotency_key` is body-only (OpenAPI) or also the Sprint 4 `Idempotency-Key` header (`TODO(api)` in `shared.js`).
+| Request | Result |
+| --- | --- |
+| Documented body only | 422 `Idempotency key mismatch.` |
+| Same body plus an `Idempotency-Key` header equal to `idempotency_key` | Accepted, report `id` 1. |
 
-Until those three are confirmed, the UI may open a report dialog for layout only in a later phase, but the implementation must not POST. Mark `TODO(api)`.
+- The body follows OpenAPI: `version`, `category`, `idempotency_key`, optional `comment`. The header is required by the server but missing from OpenAPI.
+- `version`: the card's `algorithm_version` was accepted.
+- `category`: `unsafe`, `irrelevant`, and `unfair` pass validation. `incorrect` and `other` are rejected. OpenAPI lists no values.
 
-### 4.5 Events — path confirmed, enum not published
+### 4.5 Events — `save`, `hide`, `restore` confirmed live
 
 ```
 POST /api/v1/recommendations/{recommendation}/events
@@ -178,15 +182,39 @@ POST /api/v1/recommendations/{recommendation}/events
 
 Required body: `event_type`, `version`, `idempotency_key`, `timestamp`. Optional: `reason`, `rating` (integer). 201 `data` is an open object. Errors: 401, 403, 404, 422.
 
-`event_type` has **no enum**. Sprint text asks the frontend to “send feedback events through the events API”. The published, already-working save/hide/decline contract is `/feedback` (§4.1). Do not POST `/events` until backend confirms:
+`event_type` has **no enum** in OpenAPI. The sprint text asks the frontend to “send feedback events through the events API”.
 
-- allowed `event_type` values, including any rate / view / open / restore names
-- which version string to send
-- whether `rating` on this path is the rating write
+**Live check (26 Dec 2026, recommendation 11):**
+
+| Request | Result |
+| --- | --- |
+| `event_type: save`, key in the body only | 422 `Idempotency key mismatch.` |
+| Same request plus an `Idempotency-Key` header equal to `idempotency_key` | Accepted, `data: { id: 1, status: "saved" }`. The card became `saved: true` / `saved` and appeared in `GET .../saved`. |
+| `event_type: hide` with `reason` (recommendation 14) | Accepted, `status: "hidden"`. The card left `GET ?type=role` and appeared in `GET .../hidden` with the same keys as a typed card. |
+| `event_type: restore` (recommendation 14) | Accepted, `status: "generated"`. The card returned to `GET ?type=role` and left `GET .../hidden`. |
+
+Names checked without the header, so nothing was recorded:
+
+- Known to the server: `view`, `click`, `rating` (requires the `rating` field), `apply` (409 until the project application is submitted).
+- Rejected as invalid: `decline`, `reject`, `declined`, `rejected`, `not_relevant`, `irrelevant`, `dismiss`, `unhide`, `unsave`, `rate`, `open`, `accept`, `complete`.
+
+Confirmed contract:
+
+- Header `Idempotency-Key` equal to body `idempotency_key`. OpenAPI does not mention this header.
+- `version`: the card's `algorithm_version` was accepted. `config_version` was not tried.
+- `timestamp`: ISO 8601.
+- `reason` is optional on hide.
+- A retry of a failed event reuses the same key and timestamp.
+
+Still open:
+
+- An event for "Not relevant". `decline` is documented on `/feedback` only, which does not hide the card. The button stays hidden until `/events` supports it.
+- Unsave.
+- `rating`, `view`, and `click` are known names but have not been sent successfully yet.
 
 Live typed cards currently include `rating_options: [1, 2, 3, 4, 5]`. That confirms a display scale for this environment. It does **not** confirm the write path. OQ-45 remains open in the sprint doc; the live card is newer evidence for display only.
 
-### 4.6 Restore / unsave — not in OpenAPI
+### 4.6 Restore / unsave — restore is an event, no unsave found
 
 Story AC-08: restore a hidden item. OpenAPI recommendation paths are only:
 
@@ -207,9 +235,9 @@ Live checks on 22 Dec 2026, student session:
 | `GET /api/v1/recommendations/saved/11` | 404 route not found |
 | `GET /api/v1/recommendations/11` | 404 route not found |
 
-Do not invent `POST .../restore`, `DELETE .../hidden`, or an `unsave` / `unhide` `event_type`. Hidden list can load. Restore stays `TODO(api)` and the button stays hidden or disabled with copy that restore is unavailable.
+Restore uses `/events` (§4.5). Do not invent `POST .../restore`, `DELETE .../hidden`, or an `unsave` / `unhide` `event_type`.
 
-Project-details Undo stays local until a confirmed reverse action exists.
+Project-details Undo sends `restore` after Hide. After Save it stays local, because no unsave event is known.
 
 ### 4.7 Related reads already confirmed
 
@@ -222,9 +250,9 @@ Project-details Undo stays local until a confirmed reverse action exists.
 ### 4.8 OpenAPI / live gaps (do not invent)
 
 - Saved/hidden **item** schema (lists were empty)
-- Restore / unsave / unhide path and body
-- `/events` `event_type` enum and `version` source
-- `/reports` `category` enum and `version` source
+- Unsave
+- An `/events` `event_type` for "Not relevant"
+- OpenAPI does not list the `/reports` categories or the `Idempotency-Key` header
 - Rating **write** path (`/feedback` has no `rating`; `/events.rating` is optional and unused until the enum is confirmed)
 - Suppression period and material-change rule (OQ-48)
 - Whether hide on `/feedback` actually removes the card from `GET ?type=` (OpenAPI says feedback records the event only)
@@ -250,9 +278,9 @@ Saved and Hidden load independently from the type tabs.
 | Feedback error | 403 / 404 / 422 / network | Keep previous card state. Show server message. |
 | Reason dialog | Hide or Decline | Optional reason, max 2000. Cancel sends nothing. |
 | Rate | Card has `rating_options` | Show those values as labeled choices. Do not POST until §4.5 is closed. |
-| Report | Student opens Report | Dialog can collect category/comment only after `category` enum is confirmed. Until then, no POST. |
-| Report received | Confirmed 201 | Show confirmation from response `id` / `status` when present. |
-| Restore | Hidden row | Control stays unavailable while §4.6 is open. |
+| Report | Student opens Report | Dialog collects one of the three categories (§4.4) and an optional comment. |
+| Report received | Confirmed 201 | Show that the report was received, with the response `id`. |
+| Restore | Hidden row | Restore button on each card in the Hidden tab. The list reloads after success. |
 | Not actionable | Same as US-REC-02 | Open stays disabled. Feedback may still be allowed if the id exists; do not invent a rule the API did not state. |
 
 RTL: `dir` from preferences; logical CSS; Arabic strings.
@@ -291,7 +319,7 @@ No new page file is required if Saved / Hidden are tabs on `RecommendationsView`
 | Assistant report (`PUT /assistant/interactions/{id}/report`) | Different story. |
 | Company talent shortlists | Different save model. |
 | US-REC-05 admin review | Out of this frontend. |
-| `POST /events` with guessed `event_type` | Forbidden until the enum is published. |
+| `POST /events` with a guessed `event_type` | Only the names in §4.5 are known. |
 
 No new sidebar item is required. Saved and Hidden live on `/recommendations`.
 
@@ -302,15 +330,15 @@ No new sidebar item is required. Saved and Hidden live on `/recommendations`.
 ### Phase A — API module and cache
 
 1. Add saved/hidden GET helpers that return the full envelope (`data`, `meta`, `limiting_reasons`, `next_actions`).
-2. Point recommendation-page save/hide/decline at the confirmed feedback path and enum `save` \| `hide` \| `decline`. Optional `reason`.
+2. Point save, hide, and restore at `/events` (§4.5). Optional `reason` on hide.
 3. Normalize `saved` and `rating_options` only when those keys are present.
 4. Cache saved/hidden GETs. Keep mutation invalidation on tag `recommendations`.
-5. Do not add restore, events, or reports POST helpers yet.
+5. Add `submitRecommendationReport` for `/reports` (§4.4).
 
 ### Phase B — Card actions on `/recommendations`
 
-6. On each typed card, add Save, Hide, and Not relevant.
-7. Hide and Not relevant open an optional-reason dialog (`maxLength` 2000).
+6. On each typed card, add Save and Hide. "Not relevant" waits for an API event (§4.5).
+7. Hide opens an optional-reason dialog (`maxLength` 2000).
 8. Success updates from the server list, not from a local rank change.
 9. Failure leaves the previous state and shows the server message.
 10. If the card already has `saved: true`, reflect that. Do not invent unsave.
@@ -320,26 +348,26 @@ No new sidebar item is required. Saved and Hidden live on `/recommendations`.
 11. Add Saved and Hidden tabs on `/recommendations`.
 12. Empty / loading / unavailable / error as §5.
 13. Opening a saved or hidden card uses the same US-REC-02 open rules when the needed ids/urls are present.
-14. Restore control stays off until a path is confirmed.
+14. Each hidden card has a Restore button (§4.5).
 
 ### Phase D — Keep project details intact
 
-15. Leave Save / Hide / Not relevant on project details.
+15. Leave Save / Hide on project details. They use the same `sendRecommendationEvent` helper as `/recommendations`.
 16. Optionally pass the same optional reason.
 17. Do not look up ids from invented fields. If the untyped list has no row, keep the existing “no recommendation record” error.
 
 ### Phase E — Rate and report, blocked on contract
 
 18. If `rating_options` is a non-empty array, show those labeled values. No POST.
-19. Report dialog and POST wait for confirmed `category` values and `version` source.
-20. `/events` stays unsent.
+19. Report opens a dialog and posts to `/reports` (§4.4).
+20. `/events` sends `save`, `hide`, and `restore` only.
 
 ### Phase F — Tests and live check
 
 21. API tests: feedback body uses only published `event_type` values; saved/hidden query paths; empty envelope kept.
-22. UI tests: save success, hide with reason, error keeps state, saved/hidden empty, restore not offered as a working action, EN labels.
+22. UI tests: save success, hide with reason, error keeps state, saved/hidden empty, restore from the Hidden tab, EN labels.
 23. Manual: role card save on staging; confirm `GET /saved`; Arabic RTL; project-details buttons still work when an untyped recommendation id exists.
-24. After backend confirms restore / rating write / report category+version, add those calls in a follow-up. Do not guess them in this story’s first implementation.
+24. Rating can be added with `event_type: rating` (§4.5).
 
 ---
 
@@ -349,23 +377,26 @@ No new sidebar item is required. Saved and Hidden live on `/recommendations`.
 flowchart LR
   page[RecommendationsView]
   apiMod[recommendationsApi]
-  feedback[POST_feedback]
+  events[POST_events_save_hide_restore]
+  reports[POST_reports]
   saved[GET_saved]
   hidden[GET_hidden]
   details[ProjectDetailsView]
   laravel[Laravel_api_v1]
 
   page --> apiMod
-  details --> feedback
-  apiMod --> feedback
+  details --> apiMod
+  apiMod --> events
   apiMod --> saved
   apiMod --> hidden
-  feedback --> laravel
+  events --> laravel
+  apiMod --> reports
+  reports --> laravel
   saved --> laravel
   hidden --> laravel
 ```
 
-Rate, report, events, and restore stay off this diagram until their contracts are confirmed.
+Rate stays off this diagram until it is built.
 
 ---
 
@@ -374,7 +405,7 @@ Rate, report, events, and restore stay off this diagram until their contracts ar
 | Path | Auth | View |
 | --- | --- | --- |
 | `/recommendations` | `RequireAuth` | Type tabs + Saved + Hidden on the existing page |
-| `/projects` | existing | Project details Save / Hide / Not relevant stay |
+| `/projects` | existing | Project details Save / Hide stay |
 | `/dashboard` | existing | Unchanged entry to Recommendations |
 | Notifications popover | existing | Show a report outcome only if the server sends a normal notification row |
 
@@ -387,7 +418,7 @@ No `/recommendations/saved` frontend route is required.
 ### Depends on
 
 - US-REC-02 page, typed list, and card ids.
-- Confirmed `POST .../feedback` and `GET .../saved` / `GET .../hidden`.
+- Confirmed `POST .../events` and `GET .../saved` / `GET .../hidden`.
 - Existing project-details feedback buttons.
 - Existing notifications list for AC-09.
 
@@ -395,7 +426,7 @@ No `/recommendations/saved` frontend route is required.
 
 - US-REC-04 ranking, diversity, suppression engine.
 - US-REC-05 admin report review.
-- Inventing restore, rating POST, report category values, or `/events` enums.
+- Inventing report categories or `/events` names outside §4.4 and §4.5.
 - Rebuilding Check match.
 - Company or admin workspaces.
 - New npm dependencies.
@@ -404,18 +435,18 @@ No `/recommendations/saved` frontend route is required.
 
 ## 11. Definition of done (frontend)
 
-- [ ] `/recommendations` cards can save, hide, and decline through `POST /api/v1/recommendations/{id}/feedback` with `event_type` `save` \| `hide` \| `decline`.
+- [ ] `/recommendations` cards save, hide, and restore through `POST /api/v1/recommendations/{id}/events`.
 - [ ] Hide and decline can send an optional `reason`.
 - [ ] Saved and Hidden lists call the confirmed GET paths and handle empty/loading/error.
 - [ ] Failed feedback does not pretend the action succeeded.
-- [ ] Project-details Save / Hide / Not relevant still work.
+- [ ] Project-details Save / Hide still work.
 - [ ] Rating values render from live `rating_options` when present, with no guessed POST.
-- [ ] Report POST, `/events` POST, and restore stay `TODO(api)` until category, version, event enum, and restore path are confirmed.
+- [ ] Report posts the documented body and shows that it was received.
 - [ ] EN/AR and RTL.
-- [ ] Vitest covers feedback body and saved/hidden empty states.
+- [ ] Vitest covers the save, hide, and restore events, and saved/hidden empty states.
 - [ ] No new npm dependencies.
 
-Starting implementation now is possible for **save / hide / decline / saved list / hidden list**. Rating write, report submit, events, and restore wait for backend confirmation.
+Save, hide, restore, report, and the saved and hidden lists are built. Rating is unblocked but not built.
 
 ---
 
@@ -426,9 +457,9 @@ Checked against the published SkillSpan OpenAPI and one live student session on 
 1. `POST /api/v1/recommendations/{recommendation}/feedback` — **confirmed**. `event_type` enum `save` \| `hide` \| `decline` **confirmed**. Optional `reason` **confirmed**.
 2. `GET /api/v1/recommendations/saved` — **confirmed**. Live empty envelope includes `limiting_reasons` and `next_actions`. Item schema **unseen**.
 3. `GET /api/v1/recommendations/hidden` — **confirmed**. Same empty live envelope. Item schema **unseen**.
-4. `POST /api/v1/recommendations/{recommendation}/reports` — **path confirmed**. `category` enum **not published**. `version` source **not published**.
-5. `POST /api/v1/recommendations/{recommendation}/events` — **path confirmed**. `event_type` enum **not published**. Optional `rating` integer **published**, write usage **unconfirmed**.
-6. Restore / unsave / unhide — **not in OpenAPI**. Guessed restore URLs returned **404**.
+4. `POST /api/v1/recommendations/{recommendation}/reports` — **confirmed live on 26 Dec 2026** (§4.4).
+5. `POST /api/v1/recommendations/{recommendation}/events` — **`save`, `hide`, and `restore` confirmed live on 26 Dec 2026** (§4.5).
+6. Restore — **works as an event on `/events`** (26 Dec 2026), not in OpenAPI. Guessed restore URLs returned **404**. No unsave found.
 7. Live typed role cards include `saved: false`, `status: "generated"`, `rating_options: [1,2,3,4,5]`.
 8. Current student saved and hidden lists are empty. Typed project list is empty. Typed role list still has 4 cards.
 9. Feedback OpenAPI text says no suppression window is applied. Story BR-03 still expects suppression. FE does not invent a suppress API.

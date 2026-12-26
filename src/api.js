@@ -826,8 +826,6 @@ export const getRecommendations = ({ page, perPage } = {}) => {
   const q = new URLSearchParams(); if (page) q.set('page', page); if (perPage) q.set('per_page', perPage);
   return request(`/api/v1/recommendations${q.toString() ? `?${q}` : ''}`, { withAuth: true });
 };
-export const submitRecommendationFeedback = (id, payload) =>
-  request(`/api/v1/recommendations/${id}/feedback`, { method: 'POST', body: payload, withAuth: true });
 // `options` carries a timeout for callers that block a progress screen on the
 // result (the assessment submit does); the Data Science round trip is the
 // slowest call in the product and must not hang a page forever.

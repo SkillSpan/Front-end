@@ -10,7 +10,7 @@ vi.mock('../../../api', () => ({
   getRecommendations: vi.fn(),
   applyToProject: vi.fn(),
   withdrawApplication: vi.fn(),
-  submitRecommendationFeedback: vi.fn(),
+  companyRequest: vi.fn(),
   unwrapApiData: (res) => res?.data?.data ?? res?.data ?? res,
 }));
 
@@ -67,6 +67,49 @@ describe('loading the project', () => {
     mount();
     expect(await screen.findByRole('alert')).toHaveTextContent('Project not found.');
     expect(screen.queryByRole('button', { name: /Apply to Project/ })).toBeNull();
+  });
+});
+
+describe('recommendation actions', () => {
+  const ROW = { id: 31, project_id: 12, algorithm_version: 'recommendation-engine-v1' };
+
+  it('saves through /events, and a retry is the same event', async () => {
+    api.getRecommendations.mockResolvedValue({ data: [ROW] });
+    api.companyRequest.mockRejectedValueOnce({ status: 0, message: 'Network error' }).mockResolvedValueOnce({ data: { id: 1, status: 'saved' } });
+    mount();
+    await screen.findByRole('button', { name: 'Save' });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Network error');
+    expect(screen.queryByText(/Saved ·/)).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText(/Saved ·/)).toBeInTheDocument();
+    const [first, second] = api.companyRequest.mock.calls;
+    expect(second).toEqual(first);
+    expect(first[0]).toBe('/api/v1/recommendations/31/events');
+    expect(first[1].body).toMatchObject({ event_type: 'save', version: 'recommendation-engine-v1' });
+    expect(first[1].headers['Idempotency-Key']).toBe(first[1].body.idempotency_key);
+  });
+
+  it('hides through /events and Undo restores', async () => {
+    api.getRecommendations.mockResolvedValue({ data: [ROW] });
+    api.companyRequest.mockResolvedValue({ data: { status: 'hidden' } });
+    mount();
+    fireEvent.click(await screen.findByRole('button', { name: 'Hide' }));
+    expect(screen.queryByRole('button', { name: 'Not relevant' })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    expect(await screen.findByRole('button', { name: 'Hide' })).toBeInTheDocument();
+    expect(api.companyRequest.mock.calls.map((call) => [call[0], call[1].body.event_type])).toEqual([
+      ['/api/v1/recommendations/31/events', 'hide'],
+      ['/api/v1/recommendations/31/events', 'restore'],
+    ]);
+  });
+
+  it('sends nothing when the project has no recommendation record', async () => {
+    mount();
+    fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('No recommendation record exists');
+    expect(api.companyRequest).not.toHaveBeenCalled();
   });
 });
 

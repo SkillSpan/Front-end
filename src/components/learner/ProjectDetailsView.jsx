@@ -1,7 +1,8 @@
-import { applyToProject, withdrawApplication, getProject, getRecommendations, submitRecommendationFeedback, unwrapApiData } from "../../api";
-import { useEffect, useMemo, useState } from "react";
+import { applyToProject, withdrawApplication, getProject, getRecommendations, unwrapApiData } from "../../api";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { applicationStatusLabel } from "../../utils/projectMapping";
 import { L, useProjectsText } from "../../i18n/useProjectsText";
+import { newEventAttempt, normalizeRecommendation, sendRecommendationEvent } from "./recommendationsApi";
 
 function normalizeProject(raw) {
   const p = unwrapApiData(raw) || raw || {};
@@ -177,15 +178,6 @@ function DetailsScreen({ project, onApply, onBack, recState, onRecAction }) {
                     </svg>
                     {L("Hide")}
                   </button>
-                  <button
-                    onClick={() => onRecAction("declined")}
-                    className="flex items-center gap-[5px] px-[10px] py-[6px] rounded-[8px] bg-[#f1f3fa] hover:bg-[rgba(239,68,68,0.06)] hover:text-[#ef4444] text-[#64748b] text-[11px] font-['Inter:Medium',sans-serif] font-medium transition-all"
-                  >
-                    <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12" fill="none">
-                      <path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-                    </svg>
-                    {L("Not relevant")}
-                  </button>
                 </div>
               )}
               {recState === "saved" && (
@@ -209,14 +201,6 @@ function DetailsScreen({ project, onApply, onBack, recState, onRecAction }) {
                 <div className="flex items-center gap-[6px] text-[11px] font-['Inter:Medium',sans-serif] font-medium text-[#94a3b8] bg-[#f1f3fa] border border-[#e8eaf0] px-[10px] py-[6px] rounded-[8px] shrink-0">
                   Hidden ·{" "}
                   <button onClick={() => onRecAction("default")} className="underline hover:text-[#64748b]">
-                    {L("Undo")}
-                  </button>
-                </div>
-              )}
-              {recState === "declined" && (
-                <div className="flex items-center gap-[6px] text-[11px] font-['Inter:Medium',sans-serif] font-medium text-[#ef4444] bg-[rgba(239,68,68,0.06)] border border-[rgba(239,68,68,0.15)] px-[10px] py-[6px] rounded-[8px] shrink-0">
-                  Not relevant ·{" "}
-                  <button onClick={() => onRecAction("default")} className="underline opacity-60 hover:opacity-100">
                     {L("Undo")}
                   </button>
                 </div>
@@ -1376,7 +1360,8 @@ export default function ProjectDetailsView({ projectId, onBack }) {
   const [applicationData, setApplicationData] = useState({});
   const [activeApplicationId, setActiveApplicationId] = useState(null);
   const [submittedApplication, setSubmittedApplication] = useState(null);
-  const [recommendationId, setRecommendationId] = useState(null);
+  const [recommendation, setRecommendation] = useState(null);
+  const attempts = useRef(new Map());
   const [recState, setRecState] = useState("default");
   const [feedbackError, setFeedbackError] = useState("");
   useEffect(() => {
@@ -1385,17 +1370,27 @@ export default function ProjectDetailsView({ projectId, onBack }) {
       const value = unwrapApiData(payload);
       const rows = Array.isArray(value) ? value : Array.isArray(value?.data) ? value.data : Array.isArray(value?.recommendations) ? value.recommendations : [];
       const match = rows.find((row) => String(row.project_id ?? row.project?.id ?? row.project?.project_id ?? "") === String(projectId));
-      if (active && match) setRecommendationId(match.id ?? match.recommendation_id ?? null);
-    }).catch(() => { if (active) setRecommendationId(null); });
+      if (!active || !match) return;
+      const next = normalizeRecommendation({ ...match, id: match.id ?? match.recommendation_id });
+      setRecommendation(next);
+      if (next.saved === true) setRecState("saved");
+    }).catch(() => { if (active) setRecommendation(null); });
     return () => { active = false; };
   }, [projectId]);
   const handleRecommendationAction = async (action) => {
-    if (action === "default") { setRecState("default"); return; }
-    if (!recommendationId) { setFeedbackError(L("No recommendation record exists for this project on the server. The change was not saved.")); return; }
-    const eventType = action === "saved" ? "save" : action === "hidden" ? "hide" : "decline";
+    // There is no unsave event, so Undo after Save only resets the buttons.
+    if (action === "default" && recState === "saved") { setRecState("default"); return; }
+    if (!recommendation?.id) { setFeedbackError(L("No recommendation record exists for this project on the server. The change was not saved.")); return; }
     setFeedbackError("");
     try {
-      await submitRecommendationFeedback(recommendationId, { event_type: eventType });
+      // "Not relevant" is left out until the API has an event for it (plan-US-REC-03 §4.5).
+      const eventType = action === "saved" ? "save" : action === "default" ? "restore" : "hide";
+      const attemptKey = `${recommendation.id}:${eventType}`;
+      const attempt = attempts.current.get(attemptKey) || newEventAttempt(eventType);
+      attempts.current.set(attemptKey, attempt);
+      await sendRecommendationEvent(recommendation, eventType, { attempt });
+      // Hide and restore can repeat; a second Save is still the same save.
+      if (eventType !== "save") attempts.current.delete(attemptKey);
       setRecState(action);
     } catch (error) { setFeedbackError(error?.message || L("Unable to save your recommendation feedback.")); }
   };

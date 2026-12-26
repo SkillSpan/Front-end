@@ -4,29 +4,33 @@
  *          GET /api/v1/recommendations/{recommendation}/explanation
  *          GET /api/v1/recommendations/saved
  *          GET /api/v1/recommendations/hidden
- *          POST /api/v1/recommendations/{recommendation}/feedback  event_type save|hide|decline
+ *          POST /api/v1/recommendations/{recommendation}/events    event_type save|hide|restore
+ *          POST /api/v1/recommendations/{recommendation}/reports   version, category, idempotency_key, comment?
+ *          (POST .../feedback only records the event; it changes no list, so it is not used)
  *
  * Typed list empty-state keys (`limiting_reasons`, `next_actions`) and the
  * live card / explanation shapes were observed on the staging API. The
  * OpenAPI 200 schema still describes the legacy project list. Map only keys
- * that are present. Do not POST /events until `event_type` is confirmed.
- * TODO(api): recommendation view/open event_type enum and version field.
- * TODO(api): report category enum, report/event version source, restore path,
- * and the rating write path.
+ * that are present. save, hide and restore on `/events` were confirmed live on
+ * 26 Dec 2026. The server has no decline/"not relevant" event_type.
+ * OpenAPI lists no report categories; these three passed live validation.
+ * TODO(api): view/click/rating events.
  */
 import { companyRequest } from '../../api';
-import { toQuery } from '../company/projects/api/shared';
+import { IDEMPOTENCY_HEADER, newIdempotencyKey, toQuery } from '../company/projects/api/shared';
 
 export const RECOMMENDATION_TYPES = ['project', 'resource', 'assessment', 'role'];
 export const RECOMMENDATION_LISTS = [...RECOMMENDATION_TYPES, 'saved', 'hidden'];
-export const FEEDBACK_EVENT_TYPES = ['save', 'hide', 'decline'];
+export const REPORT_CATEGORIES = ['unsafe', 'irrelevant', 'unfair'];
+export const EVENT_TYPES = ['save', 'hide', 'restore'];
 
 export const RECOMMENDATION_ENDPOINTS = {
   list: (params) => `/api/v1/recommendations${toQuery(params)}`,
   explanation: (id) => `/api/v1/recommendations/${encodeURIComponent(id)}/explanation`,
   saved: (params) => `/api/v1/recommendations/saved${toQuery(params)}`,
   hidden: (params) => `/api/v1/recommendations/hidden${toQuery(params)}`,
-  feedback: (id) => `/api/v1/recommendations/${encodeURIComponent(id)}/feedback`,
+  events: (id) => `/api/v1/recommendations/${encodeURIComponent(id)}/events`,
+  reports: (id) => `/api/v1/recommendations/${encodeURIComponent(id)}/reports`,
 };
 
 const asObject = (value) => (value && typeof value === 'object' && !Array.isArray(value) ? value : {});
@@ -178,14 +182,51 @@ export async function getHiddenRecommendations({ page, perPage } = {}) {
   return normalizeRecommendationPage(payload, { page, perPage });
 }
 
-export async function submitRecommendationFeedback(id, { eventType, reason } = {}) {
-  if (!FEEDBACK_EVENT_TYPES.includes(eventType)) {
-    throw { status: 422, message: 'Unsupported recommendation feedback event.', errors: { event_type: ['Unsupported recommendation feedback event.'] } };
+/** One attempt at an event. Reuse the same object on retry so the server sees one event. */
+export function newEventAttempt(eventType) {
+  return { key: newIdempotencyKey(eventType), timestamp: new Date().toISOString() };
+}
+
+/*
+ * The server answers 422 "Idempotency key mismatch." unless the header carries
+ * the same key as the body. `version` is the card's `algorithm_version`.
+ */
+export async function sendRecommendationEvent(item, eventType, { reason, attempt = newEventAttempt(eventType) } = {}) {
+  if (!EVENT_TYPES.includes(eventType)) {
+    throw { status: 422, message: 'Unsupported recommendation event.', errors: { event_type: ['Unsupported recommendation event.'] } };
   }
-  const body = { event_type: eventType };
+  const body = {
+    event_type: eventType,
+    version: item.algorithmVersion,
+    idempotency_key: attempt.key,
+    timestamp: attempt.timestamp,
+  };
   const text = typeof reason === 'string' ? reason.trim() : '';
   if (text) body.reason = text.slice(0, 2000);
-  return companyRequest(RECOMMENDATION_ENDPOINTS.feedback(id), { method: 'POST', body });
+  return companyRequest(RECOMMENDATION_ENDPOINTS.events(item.id), {
+    method: 'POST',
+    headers: { [IDEMPOTENCY_HEADER]: attempt.key },
+    body,
+  });
+}
+
+export const newReportKey = () => newIdempotencyKey('report');
+
+/*
+ * → { id, status } of the report the server created. The body follows OpenAPI.
+ * The header is not documented, but the server answers 422 without it.
+ */
+export async function submitRecommendationReport(item, { category, comment, key = newReportKey() } = {}) {
+  const body = { version: item.algorithmVersion, category, idempotency_key: key };
+  const text = typeof comment === 'string' ? comment.trim() : '';
+  if (text) body.comment = text;
+  const payload = await companyRequest(RECOMMENDATION_ENDPOINTS.reports(item.id), {
+    method: 'POST',
+    headers: { [IDEMPOTENCY_HEADER]: key },
+    body,
+  });
+  const data = asObject(payload?.data);
+  return { id: data.id ?? null, status: firstText(data.status) || null };
 }
 
 export async function getRecommendationList({ type, page, perPage } = {}) {

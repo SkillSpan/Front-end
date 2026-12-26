@@ -61,6 +61,7 @@
 }
 .rec-banner--err { background: #fdecec; color: #d13b3b; border: 1px solid #f1d3d3; }
 .rec-banner--info { background: #e2eefc; color: #0f52ba; border: 1px solid #d0e3fa; }
+.rec-sent { margin: 12px 0 0; }
 .rec-empty { display: flex; flex-direction: column; gap: 10px; }
 .rec-panel {
   margin-top: 12px;
@@ -92,6 +93,9 @@
 }
 .rec-dialog-card h2 { margin: 0 0 8px; font-size: 18px; color: #05103d; }
 .rec-dialog-card p { margin: 0 0 12px; font-size: 13px; color: #6b7593; }
+.rec-report-options { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; padding: 0; border: 0; font-size: 13px; color: #3b4565; }
+.rec-report-options legend { margin-block-end: 8px; padding: 0; }
+.rec-report-options label { display: flex; align-items: center; gap: 8px; }
 .rec-reason-label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #3b4565; }
 .rec-reason-label textarea {
   min-height: 88px;

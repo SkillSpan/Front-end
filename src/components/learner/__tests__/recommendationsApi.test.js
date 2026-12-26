@@ -13,7 +13,6 @@ import {
   normalizeRecommendation,
   normalizeRecommendationPage,
   RECOMMENDATION_ENDPOINTS,
-  submitRecommendationFeedback,
 } from '../recommendationsApi';
 
 beforeEach(() => {
@@ -114,16 +113,6 @@ describe('recommendationsApi', () => {
     const hidden = await getHiddenRecommendations({ page: 1, perPage: 15 });
     expect(companyRequest).toHaveBeenCalledWith('/api/v1/recommendations/hidden?page=1&per_page=15');
     expect(hidden.items).toEqual([]);
-  });
-
-  it('posts only the published feedback event names', async () => {
-    companyRequest.mockResolvedValue({ data: { id: 9, event_type: 'hide' } });
-    await submitRecommendationFeedback(11, { eventType: 'hide', reason: '  later  ' });
-    expect(companyRequest).toHaveBeenCalledWith('/api/v1/recommendations/11/feedback', {
-      method: 'POST',
-      body: { event_type: 'hide', reason: 'later' },
-    });
-    await expect(submitRecommendationFeedback(11, { eventType: 'restore' })).rejects.toMatchObject({ status: 422 });
   });
 
   it('does not invent rating options when the key is missing', () => {
