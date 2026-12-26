@@ -213,7 +213,7 @@ function ProjectDetailPanel({ project, onClose, onStart }) {
           <button
             key={k}
             onClick={() => setActiveTab(k)}
-            className={`px-[12px] py-[8px] rounded-t-[8px] text-[13px] font-medium transition-all border-b-2 whitespace-nowrap shrink-0
+            className={`px-[12px] max-sm:px-[2px] max-sm:flex-auto max-sm:text-[12px] py-[8px] rounded-t-[8px] text-[13px] font-medium transition-all border-b-2 whitespace-nowrap shrink-0
               ${activeTab === k ? "text-[#1667e0] font-semibold border-[#1667e0]" : "text-[#6b7593] border-transparent hover:text-[#05103d]"}`}
           >
             {L(l)}
@@ -523,7 +523,7 @@ function ProjectCard({ project, isSelected, onClick }) {
                   {project.title}
                 </p>
               </div>
-              <MatchRing score={project.matchScore} size={44} evaluated={project.eligibility !== "Not evaluated"} />
+              <MatchRing score={project.matchScore} size={52} evaluated={project.eligibility !== "Not evaluated"} />
             </div>
             <div className="flex items-center gap-[6px] mt-[4px] flex-wrap">
               <span
@@ -815,7 +815,7 @@ export default function ProjectsView({ onOpenDetails, initialProjects = null, on
       {projectData.length === 0 && <div role="status" className="mx-[32px] max-sm:mx-[16px] mt-[20px] rounded-[12px] border border-[#d0e3fa] bg-[#e2eefc] px-[16px] py-[12px] text-[13px] leading-[1.5] text-[#0f52ba]">{L("No projects are currently available from the server. Projects will appear here when data becomes available.")}</div>}
       {actionError && <div role="alert" className="mx-[32px] max-sm:mx-[16px] mt-[12px] rounded-[12px] border border-[#f1d3d3] bg-[#fdecec] px-[16px] py-[12px] text-[13px] text-[#d13b3b]">{actionError}</div>}
       {/* Page header */}
-      <div className="bg-[#f0f6fc] px-[32px] max-sm:px-[16px] pt-[28px] max-sm:pt-[20px] pb-[18px] shrink-0 border-b border-[#e4ebf5]">
+      <div className={`bg-[#f0f6fc] px-[32px] max-sm:px-[16px] pt-[28px] max-sm:pt-[20px] pb-[18px] shrink-0 border-b border-[#e4ebf5] ${selectedProject && isLoaded ? "max-lg:hidden" : ""}`}>
         <div className="flex items-start justify-between">
           <div>
             <h1 className="font-semibold text-[26px] max-sm:text-[22px] tracking-[-0.02em] text-[#05103d] leading-tight">
@@ -1010,6 +1010,11 @@ export default function ProjectsView({ onOpenDetails, initialProjects = null, on
         {/* Right: detail panel */}
         {selectedProject && isLoaded && (
           <div className="w-[440px] max-lg:w-full shrink-0 border-l max-lg:border-l-0 border-[#e4ebf5] overflow-y-auto bg-[#f7fafe] p-[20px] max-sm:p-[14px] flex flex-col gap-[10px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {/* Below lg the panel replaces the list, so it needs its own way back. */}
+            <button type="button" onClick={() => setSelected(null)} className="lg:hidden self-start shrink-0 h-[36px] flex items-center gap-[6px] text-[13px] font-medium text-[#1667e0]">
+              <span aria-hidden="true" className="rtl:-scale-x-100">←</span>
+              {L("Back to Projects")}
+            </button>
             {onOpenDetails && (
               <button
                 onClick={() => onOpenDetails(selectedProject.id)}

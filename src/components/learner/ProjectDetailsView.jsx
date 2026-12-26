@@ -4,6 +4,17 @@ import { applicationStatusLabel } from "../../utils/projectMapping";
 import { L, useProjectsText } from "../../i18n/useProjectsText";
 import { newEventAttempt, normalizeRecommendation, sendRecommendationEvent } from "./recommendationsApi";
 
+const TYPE_LABELS = { company_sponsored: "Real Project", simulation: "Simulation Project" };
+const DIFFICULTY_LABELS = { 1: "Beginner", 2: "Intermediate", 3: "Intermediate", 4: "Advanced", 5: "Expert" };
+
+function hoursText(L, value) {
+  return /^\d+(\.\d+)?$/.test(String(value)) ? L("{n} h", { n: value }) : L(value);
+}
+
+function durationText(L, project) {
+  return project.durationWeeks ? L("{n} weeks", { n: project.durationWeeks }) : L(project.estimatedDuration);
+}
+
 function normalizeProject(raw) {
   const p = unwrapApiData(raw) || raw || {};
   const rawRequirements = p.required_skills ?? p.requiredSkills ?? p.requirements ?? [];
@@ -24,11 +35,12 @@ function normalizeProject(raw) {
     id: p.id ?? p.project_id ?? p.uuid ?? null,
     title: p.title ?? p.name ?? "Untitled project",
     description: p.description ?? "",
-    type: p.type ?? p.project_type ?? L("Real Project"),
-    difficulty: p.difficulty ?? "Not specified",
-    matchScore: Number(p.match_score ?? p.matchScore ?? 0),
+    type: TYPE_LABELS[p.type ?? p.project_type] ?? p.type ?? p.project_type ?? "Real Project",
+    difficulty: DIFFICULTY_LABELS[p.difficulty] ?? p.difficulty ?? "Not specified",
+    matchScore: (p.match_score ?? p.matchScore) == null ? null : Number(p.match_score ?? p.matchScore),
     estimatedHours: p.estimated_hours ?? p.estimatedHours ?? "Not specified",
     estimatedDuration: p.estimated_duration ?? p.duration ?? (p.duration_days ? `${p.duration_days} days` : "Not specified"),
+    durationWeeks: !p.estimated_duration && !p.duration && p.duration_days ? Math.max(1, Math.round(p.duration_days / 7)) : null,
     startDate, endDate,
     workMode: p.work_mode ?? p.workMode ?? "Not specified",
     sponsor: p.organization?.title ?? p.organization?.name ?? "Not specified",
@@ -81,6 +93,7 @@ function LevelDots({ current, required, max = 5 }) {
   );
 }
 function StatusPill({ status }) {
+  const { L } = useProjectsText();
   const cfg = {
     Submitted: { bg: "rgba(59,139,255,0.08)", border: "rgba(59,139,255,0.2)", dot: "#3b8bff", text: "#3b8bff" },
     "Under Review": { bg: "rgba(245,158,11,0.08)", border: "rgba(245,158,11,0.2)", dot: "#f59e0b", text: "#f59e0b" },
@@ -95,13 +108,13 @@ function StatusPill({ status }) {
       style={{ background: c.bg, borderColor: c.border, color: c.text }}
     >
       <span className="w-[6px] h-[6px] rounded-full" style={{ background: c.dot }} />
-      {status}
+      {L(status)}
     </span>
   );
 }
 function SectionLabel({ children }) {
   return (
-    <p className="text-[10px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-[#94a3b8] uppercase tracking-wide mb-[10px]">
+    <p className="text-[11px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-[#94a3b8] uppercase tracking-wide mb-[10px]">
       {children}
     </p>
   );
@@ -116,11 +129,11 @@ function DetailsScreen({ project, onApply, onBack, recState, onRecAction }) {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Header */}
-      <div className="bg-white border-b border-[#e8eaf0] px-[32px] py-[18px] shrink-0">
+      <div className="bg-white border-b border-[#e8eaf0] px-[32px] max-sm:px-[16px] py-[18px] shrink-0">
         <div className="flex items-center gap-[10px] mb-[14px]">
           <button
             onClick={onBack}
-            className="flex items-center gap-[5px] text-[12px] font-['Inter:Medium',sans-serif] font-medium text-[#94a3b8] hover:text-[#3b8bff] transition-colors"
+            className="shrink-0 whitespace-nowrap flex items-center gap-[5px] text-[12px] font-['Inter:Medium',sans-serif] font-medium text-[#94a3b8] hover:text-[#3b8bff] transition-colors"
           >
             <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12" fill="none">
               <path
@@ -131,10 +144,10 @@ function DetailsScreen({ project, onApply, onBack, recState, onRecAction }) {
                 strokeLinejoin="round"
               />
             </svg>
-            Projects
+            {L("Projects")}
           </button>
           <span className="text-[#e2e5ef]">/</span>
-          <span className="text-[12px] font-['Inter:Regular',sans-serif] text-[#64748b] line-clamp-1 max-w-[300px]">
+          <span className="text-[12px] font-['Inter:Regular',sans-serif] text-[#64748b] line-clamp-1 min-w-0 max-w-[300px]">
             {project.title}
           </span>
         </div>
@@ -143,14 +156,16 @@ function DetailsScreen({ project, onApply, onBack, recState, onRecAction }) {
           {/* Icon */}
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-start justify-between gap-[12px]">
-              <div>
-                <div className="flex items-center gap-[6px] mb-[4px]">
-                  <span className="text-[10px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-[#3b8bff] bg-[rgba(59,139,255,0.1)] px-[7px] py-[1px] rounded-full">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-[6px] mb-[4px]">
+                  <span className="text-[11px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-[#3b8bff] bg-[rgba(59,139,255,0.1)] px-[7px] py-[1px] rounded-full">
                     {L("Project details")}
                   </span>
-                  <span className="text-[10px] font-['Inter:Medium',sans-serif] font-medium text-[#7c3aed] bg-[rgba(124,58,237,0.08)] px-[7px] py-[1px] rounded-full">
-                    Phase {project.phase} · {project.phaseName}
-                  </span>
+                  {project.phase !== "—" && (
+                    <span className="text-[11px] font-['Inter:Medium',sans-serif] font-medium text-[#7c3aed] bg-[rgba(124,58,237,0.08)] px-[7px] py-[1px] rounded-full">
+                      {[L("Phase {n}", { n: project.phase }), project.phaseName].filter(Boolean).join(" · ")}
+                    </span>
+                  )}
                 </div>
                 <h1 className="font-['Inter:Bold',sans-serif] font-bold text-[20px] text-[#0a0b14] leading-tight">
                   {project.title}
@@ -166,7 +181,7 @@ function DetailsScreen({ project, onApply, onBack, recState, onRecAction }) {
                     <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12" fill="none">
                       <path d="M2 2h8v9L6 8.5 2 11V2z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
                     </svg>
-                    Save
+                    {L("Save")}
                   </button>
                   <button
                     onClick={() => onRecAction("hidden")}
@@ -191,7 +206,7 @@ function DetailsScreen({ project, onApply, onBack, recState, onRecAction }) {
                       strokeLinejoin="round"
                     />
                   </svg>
-                  Saved ·{" "}
+                  {L("Saved")} ·{" "}
                   <button onClick={() => onRecAction("default")} className="underline opacity-60 hover:opacity-100">
                     {L("Undo")}
                   </button>
@@ -199,7 +214,7 @@ function DetailsScreen({ project, onApply, onBack, recState, onRecAction }) {
               )}
               {recState === "hidden" && (
                 <div className="flex items-center gap-[6px] text-[11px] font-['Inter:Medium',sans-serif] font-medium text-[#94a3b8] bg-[#f1f3fa] border border-[#e8eaf0] px-[10px] py-[6px] rounded-[8px] shrink-0">
-                  Hidden ·{" "}
+                  {L("Hidden")} ·{" "}
                   <button onClick={() => onRecAction("default")} className="underline hover:text-[#64748b]">
                     {L("Undo")}
                   </button>
@@ -210,14 +225,14 @@ function DetailsScreen({ project, onApply, onBack, recState, onRecAction }) {
             {/* Meta chips */}
             <div className="flex items-center gap-[8px] mt-[8px] flex-wrap">
               {[
-                { l: project.type },
-                { l: project.difficulty },
-                { l: project.estimatedHours },
-                { l: project.estimatedDuration },
-                { l: project.workMode },
-                { l: project.openSpots != null ? `${project.openSpots} spots left` : null },
+                { l: L(project.type) },
+                { l: L(project.difficulty) },
+                { l: hoursText(L, project.estimatedHours) },
+                { l: durationText(L, project) },
+                { l: L(project.workMode) },
+                { l: project.openSpots != null ? L("{n} spots left", { n: project.openSpots }) : null },
               ]
-                .filter((m, i, all) => m.l && m.l !== "Not specified" && all.findIndex((x) => x.l === m.l) === i)
+                .filter((m, i, all) => m.l && m.l !== L("Not specified") && all.findIndex((x) => x.l === m.l) === i)
                 .map((m) => (
                 <span
                   key={m.l}
@@ -234,7 +249,7 @@ function DetailsScreen({ project, onApply, onBack, recState, onRecAction }) {
       {/* Body */}
       <div className="workspace-panes flex flex-1 overflow-hidden">
         {/* Left: main content */}
-        <div className="flex-1 overflow-y-auto px-[32px] py-[24px] flex flex-col gap-[24px]">
+        <div className="flex-1 overflow-y-auto px-[32px] max-sm:px-[16px] py-[24px] flex flex-col gap-[24px]">
           {/* Eligibility banner */}
           {project.isEligible === false ? (
             <div className="flex items-start gap-[10px] bg-[rgba(239,68,68,0.06)] border border-[rgba(239,68,68,0.18)] rounded-[12px] px-[16px] py-[12px]">
@@ -248,7 +263,7 @@ function DetailsScreen({ project, onApply, onBack, recState, onRecAction }) {
                 </p>
               </div>
             </div>
-          ) : (
+          ) : project.isEligible === true && (
             <div className="flex items-start gap-[10px] bg-[rgba(5,150,105,0.06)] border border-[rgba(5,150,105,0.18)] rounded-[12px] px-[16px] py-[12px]">
               <span className="text-[16px] mt-[1px]">✓</span>
               <div>
@@ -272,7 +287,7 @@ function DetailsScreen({ project, onApply, onBack, recState, onRecAction }) {
               {project.tags.map((t) => (
                 <span
                   key={t}
-                  className="text-[10px] font-['Inter:Medium',sans-serif] font-medium text-[#64748b] bg-[#f1f3fa] border border-[#e8eaf0] px-[8px] py-[2px] rounded-full"
+                  className="text-[11px] font-['Inter:Medium',sans-serif] font-medium text-[#64748b] bg-[#f1f3fa] border border-[#e8eaf0] px-[8px] py-[2px] rounded-full"
                 >
                   {t}
                 </span>
@@ -307,7 +322,7 @@ function DetailsScreen({ project, onApply, onBack, recState, onRecAction }) {
               <ul className="flex flex-col gap-[8px]">
                 {project.objectives.map((o, i) => (
                   <li key={i} className="flex items-start gap-[10px]">
-                    <span className="w-[18px] h-[18px] rounded-full flex items-center justify-center text-[10px] font-['Inter:Bold',sans-serif] font-bold text-[#3b8bff] bg-[rgba(59,139,255,0.1)] shrink-0 mt-[1px]">
+                    <span className="w-[18px] h-[18px] rounded-full flex items-center justify-center text-[11px] font-['Inter:Bold',sans-serif] font-bold text-[#3b8bff] bg-[rgba(59,139,255,0.1)] shrink-0 mt-[1px]">
                       {i + 1}
                     </span>
                     <span className="text-[13px] font-['Inter:Regular',sans-serif] text-[#64748b] leading-[1.6]">
@@ -322,7 +337,7 @@ function DetailsScreen({ project, onApply, onBack, recState, onRecAction }) {
           {/* Requirements */}
           <div>
             <SectionLabel>
-              Skill requirements ({metFull}/{project.requirements.length} met)
+              {L("Skill requirements ({a}/{b} met)", { a: metFull, b: project.requirements.length })}
             </SectionLabel>
             <div className="flex flex-col gap-[8px]">
               {project.requirements.map((r) => {
@@ -341,7 +356,7 @@ function DetailsScreen({ project, onApply, onBack, recState, onRecAction }) {
                           {r.skillName}
                         </span>
                         {r.isCritical && (
-                          <span className="text-[9px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-[#f59e0b] bg-[rgba(245,158,11,0.1)] border border-[rgba(245,158,11,0.2)] px-[5px] py-[1px] rounded-full">
+                          <span className="text-[11px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-[#f59e0b] bg-[rgba(245,158,11,0.1)] border border-[rgba(245,158,11,0.2)] px-[5px] py-[1px] rounded-full">
                             {L("Critical")}
                           </span>
                         )}
@@ -349,13 +364,13 @@ function DetailsScreen({ project, onApply, onBack, recState, onRecAction }) {
                       <LevelDots current={r.yourLevel} required={r.minLevel} max={r.maxLevel} />
                     </div>
                     <div className="text-right shrink-0">
-                      <p className="text-[10px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">{L("Your level")}</p>
+                      <p className="text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">{L("Your level")}</p>
                       <p
                         className={`text-[15px] font-['Inter:Bold',sans-serif] font-bold leading-tight ${met ? "text-[#059669]" : "text-[#ef4444]"}`}
                       >
                         L{r.yourLevel}
                       </p>
-                      <p className="text-[10px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">Min: L{r.minLevel}</p>
+                      <p className="text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">{L("Min: L{n}", { n: r.minLevel })}</p>
                     </div>
                   </div>
                 );
@@ -366,7 +381,7 @@ function DetailsScreen({ project, onApply, onBack, recState, onRecAction }) {
           {/* Learning outcomes */}
           <div>
             <SectionLabel>{L("Learning outcomes")}</SectionLabel>
-            <div className="grid grid-cols-2 gap-[8px]">
+            <div className="grid grid-cols-2 max-sm:grid-cols-1 gap-[8px]">
               {project.learningOutcomes.map((lo) => {
                 const col = lo.impact === "High" ? "#059669" : lo.impact === "Medium" ? "#f59e0b" : "#94a3b8";
                 return (
@@ -375,7 +390,7 @@ function DetailsScreen({ project, onApply, onBack, recState, onRecAction }) {
                       <span className="font-['Inter:Semi_Bold',sans-serif] font-semibold text-[12px] text-[#0a0b14]">
                         {lo.skill}
                       </span>
-                      <span className="text-[9px] font-['Inter:Medium',sans-serif] font-medium" style={{ color: col }}>
+                      <span className="text-[11px] font-['Inter:Medium',sans-serif] font-medium" style={{ color: col }}>
                         {lo.impact}
                       </span>
                     </div>
@@ -391,17 +406,17 @@ function DetailsScreen({ project, onApply, onBack, recState, onRecAction }) {
           {/* Schedule */}
           <div>
             <SectionLabel>{L("Schedule & logistics")}</SectionLabel>
-            <div className="grid grid-cols-3 gap-[8px]">
+            <div className="grid grid-cols-3 max-sm:grid-cols-2 gap-[8px]">
               {[
-                { l: L("Start"), v: project.startDate },
-                { l: L("End"), v: project.endDate },
-                { l: L("Application deadline"), v: project.deadline },
-                { l: L("Work mode"), v: project.workMode },
-                { l: L("Capacity"), v: project.openSpots != null && project.totalSpots != null ? `${project.openSpots} of ${project.totalSpots} spots open` : "Not specified" },
-                { l: L("Sponsor"), v: project.sponsor },
+                { l: L("Start"), v: L(project.startDate) },
+                { l: L("End"), v: L(project.endDate) },
+                { l: L("Application deadline"), v: L(project.deadline) },
+                { l: L("Work mode"), v: L(project.workMode) },
+                { l: L("Capacity"), v: project.openSpots != null && project.totalSpots != null ? L("{n} of {m} spots open", { n: project.openSpots, m: project.totalSpots }) : L("Not specified") },
+                { l: L("Sponsor"), v: L(project.sponsor) },
               ].map((s) => (
                 <div key={s.l} className="bg-[#f8f9fd] border border-[#eef0f8] rounded-[10px] p-[10px]">
-                  <p className="text-[10px] font-['Inter:Regular',sans-serif] text-[#94a3b8] mb-[2px]">{s.l}</p>
+                  <p className="text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8] mb-[2px]">{s.l}</p>
                   <p className="text-[12px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-[#0a0b14]">{s.v}</p>
                 </div>
               ))}
@@ -415,7 +430,7 @@ function DetailsScreen({ project, onApply, onBack, recState, onRecAction }) {
                 {project.sponsor}
               </p>
               <p className="text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">
-                Mentored by a {project.sponsorRole}
+                {L("Mentored by a {role}", { role: L(project.sponsorRole) })}
               </p>
             </div>
           </div>
@@ -424,8 +439,8 @@ function DetailsScreen({ project, onApply, onBack, recState, onRecAction }) {
         {/* Right sidebar: apply CTA */}
         <div className="w-[280px] shrink-0 border-l border-[#e8eaf0] bg-[#fafbff] px-[20px] py-[24px] flex flex-col gap-[16px] overflow-y-auto">
           {/* Match */}
-          <div className="bg-white border border-[#e8eaf0] rounded-[14px] p-[16px] text-center">
-            <div className="relative w-[80px] h-[80px] mx-auto mb-[10px]">
+          {project.matchScore != null && <div className="bg-white border border-[#e8eaf0] rounded-[14px] p-[16px] text-center">
+            <div className="relative w-[80px] h-[80px] mx-auto ">
               <svg aria-hidden="true" focusable="false" width="80" height="80" viewBox="0 0 80 80">
                 <circle cx="40" cy="40" r="34" fill="none" stroke="#f1f3fa" strokeWidth="6" />
                 <circle
@@ -450,23 +465,20 @@ function DetailsScreen({ project, onApply, onBack, recState, onRecAction }) {
                 <span className="font-['Inter:Bold',sans-serif] font-bold text-[22px] text-[#059669] leading-none">
                   {project.matchScore}
                 </span>
-                <span className="text-[9px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">{L("% match")}</span>
+                <span className="text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">{L("% match")}</span>
               </div>
             </div>
-            <p className="text-[12px] font-['Inter:Regular',sans-serif] text-[#64748b] leading-[1.5]">
-              {L("Your skills align strongly with this project's requirements")}
-            </p>
-          </div>
+          </div>}
 
           {/* Deadline urgency */}
           <div className="flex items-center gap-[8px] bg-[rgba(245,158,11,0.07)] border border-[rgba(245,158,11,0.2)] rounded-[10px] px-[12px] py-[10px]">
             <div>
               <p className="text-[11px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-[#f59e0b]">
-                Deadline: {project.deadline}
+                {L("Deadline: {d}", { d: L(project.deadline) })}
               </p>
               {project.openSpots != null && (
-                <p className="text-[10px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">
-                  {project.openSpots} spots remaining
+                <p className="text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">
+                  {L("{n} spots remaining", { n: project.openSpots })}
                 </p>
               )}
             </div>
@@ -478,36 +490,17 @@ function DetailsScreen({ project, onApply, onBack, recState, onRecAction }) {
             className="w-full py-[12px] rounded-[12px] text-[14px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-white shadow-[0_4px_16px_rgba(59,139,255,0.3)] hover:shadow-[0_6px_20px_rgba(59,139,255,0.4)] transition-all"
             style={{ background: "linear-gradient(135deg,#3b8bff,#7c3aed)" }}
           >
-            Apply to Project →
+            {L("Apply to Project")} <span aria-hidden="true" className="inline-block rtl:-scale-x-100">→</span>
           </button>
-          <button className="w-full py-[10px] rounded-[12px] text-[13px] font-['Inter:Medium',sans-serif] font-medium text-[#64748b] bg-white border border-[#e8eaf0] hover:bg-[#f8f9fd] transition-all">
-            {L("Save for Later")}
-          </button>
-
-          {/* Readiness impact */}
-          <div className="bg-white border border-[#e8eaf0] rounded-[12px] p-[14px]">
-            <p className="text-[10px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-[#94a3b8] uppercase tracking-wide mb-[8px]">
-              {L("Readiness impact")}
-            </p>
-            {[
-              { l: L("Practical Experience"), gain: "+4 pts", col: "#7c3aed" },
-              { l: L("Assessment Reliability"), gain: "+2 pts", col: "#f59e0b" },
-            ].map((ri) => (
-              <div
-                key={ri.l}
-                className="flex items-center justify-between py-[5px] border-b border-[#f1f3fa] last:border-0"
-              >
-                <div className="flex items-center gap-[5px]">
-                  <span className="w-[5px] h-[5px] rounded-full shrink-0" style={{ background: ri.col }} />
-                  <span className="text-[11px] font-['Inter:Regular',sans-serif] text-[#64748b]">{ri.l}</span>
-                </div>
-                <span className="text-[11px] font-['Inter:Bold',sans-serif] font-bold" style={{ color: ri.col }}>
-                  {ri.gain}
-                </span>
-              </div>
-            ))}
-          </div>
         </div>
+      </div>
+      {/* Fixed because the page itself scrolls on phones and tablets; the spacer keeps the end reachable
+          and pe leaves room for the floating support button. */}
+      <div aria-hidden="true" className="lg:hidden h-[63px] shrink-0" />
+      <div className="lg:hidden fixed bottom-0 inset-x-0 sm:start-[var(--ls-rail,0px)] z-30 border-t border-[#e8eaf0] bg-white py-[10px] ps-[16px] pe-[88px]">
+        <button type="button" onClick={onApply} className="w-full h-[42px] rounded-[10px] text-[14px] font-semibold text-white" style={{ background: "linear-gradient(135deg,#3b8bff,#7c3aed)" }}>
+          {L("Apply")}
+        </button>
       </div>
     </div>
   );
@@ -515,15 +508,16 @@ function DetailsScreen({ project, onApply, onBack, recState, onRecAction }) {
 // ═══════════════════════════════════════════════════════════════════════════════
 // APPLY FORM
 // ═══════════════════════════════════════════════════════════════════════════════
-function ApplyFormScreen({ project, onSubmit, onBack }) {
+function ApplyFormScreen({ project, initial = {}, onSubmit, onBack }) {
   const { L } = useProjectsText();
-  const [motivation, setMotivation] = useState("");
-  const [hours, setHours] = useState("");
-  const [agree, setAgree] = useState(false);
+  const [motivation, setMotivation] = useState(initial.motivation ?? "");
+  const [experience, setExperience] = useState(initial.experience ?? "");
+  const [hours, setHours] = useState(initial.availability ?? "");
+  const [agree, setAgree] = useState(Boolean(initial.motivation));
   const valid = motivation.length >= 50 && hours !== "" && agree;
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <div className="bg-white border-b border-[#e8eaf0] px-[32px] py-[16px] shrink-0">
+      <div className="bg-white border-b border-[#e8eaf0] px-[32px] max-sm:px-[16px] py-[16px] shrink-0">
         <div className="flex items-center gap-[10px] mb-[12px]">
           <button
             onClick={onBack}
@@ -554,13 +548,13 @@ function ApplyFormScreen({ project, onSubmit, onBack }) {
           {[L("Review details"), L("Application form"), L("Confirm & submit")].map((s, i) => (
             <div key={s} className="flex items-center gap-[6px] flex-1">
               <div
-                className={`w-[18px] h-[18px] rounded-full flex items-center justify-center text-[10px] font-['Inter:Bold',sans-serif] font-bold shrink-0 ${i === 1 ? "text-white" : i < 1 ? "bg-[#059669] text-white" : "bg-[#f1f3fa] text-[#94a3b8]"}`}
+                className={`w-[18px] h-[18px] rounded-full flex items-center justify-center text-[11px] font-['Inter:Bold',sans-serif] font-bold shrink-0 ${i === 1 ? "text-white" : i < 1 ? "bg-[#059669] text-white" : "bg-[#f1f3fa] text-[#94a3b8]"}`}
                 style={i === 1 ? { background: "linear-gradient(135deg,#3b8bff,#7c3aed)" } : i < 1 ? {} : {}}
               >
                 {i < 1 ? "✓" : i + 1}
               </div>
               <span
-                className={`text-[11px] font-['Inter:Medium',sans-serif] font-medium ${i === 1 ? "text-[#0a0b14]" : "text-[#94a3b8]"}`}
+                className={`${i === 1 ? "" : "max-sm:hidden"} text-[11px] font-['Inter:Medium',sans-serif] font-medium ${i === 1 ? "text-[#0a0b14]" : "text-[#94a3b8]"}`}
               >
                 {s}
               </span>
@@ -570,7 +564,7 @@ function ApplyFormScreen({ project, onSubmit, onBack }) {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-[32px] py-[24px]">
+      <div className="flex-1 overflow-y-auto px-[32px] max-sm:px-[16px] py-[24px]">
         <div className="max-w-[640px] flex flex-col gap-[20px]">
           <div>
             <label className="block text-[12px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-[#0a0b14] mb-[6px]">
@@ -580,15 +574,15 @@ function ApplyFormScreen({ project, onSubmit, onBack }) {
               value={motivation}
               onChange={(e) => setMotivation(e.target.value)}
               rows={5}
-              placeholder="Describe what attracts you to this project, how it aligns with your learning goals, and what you hope to achieve… (min. 50 characters)"
-              className="w-full px-[14px] py-[12px] bg-white border border-[#e8eaf0] rounded-[10px] text-[13px] font-['Inter:Regular',sans-serif] text-[#0a0b14] placeholder:text-[#94a3b8] focus:outline-none focus:border-[#3b8bff] transition-colors resize-none leading-[1.6]"
+              placeholder={L("Describe what attracts you to this project, how it aligns with your learning goals, and what you hope to achieve… (min. 50 characters)")}
+              className="w-full px-[14px] py-[12px] bg-white border border-[#e8eaf0] rounded-[10px] text-[13px] max-sm:text-[16px] font-['Inter:Regular',sans-serif] text-[#0a0b14] placeholder:text-[#94a3b8] focus:outline-none focus:border-[#3b8bff] transition-colors resize-none leading-[1.6]"
             />
             <div className="flex justify-between mt-[4px]">
-              <p className="text-[10px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">{L("Minimum 50 characters")}</p>
+              <p className="text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">{L("Minimum 50 characters")}</p>
               <p
-                className={`text-[10px] font-['Inter:Regular',sans-serif] ${motivation.length >= 50 ? "text-[#059669]" : "text-[#94a3b8]"}`}
+                className={`text-[11px] font-['Inter:Regular',sans-serif] ${motivation.length >= 50 ? "text-[#059669]" : "text-[#94a3b8]"}`}
               >
-                {motivation.length} chars
+                {L("{n} chars", { n: motivation.length })}
               </p>
             </div>
           </div>
@@ -600,27 +594,29 @@ function ApplyFormScreen({ project, onSubmit, onBack }) {
             <select
               value={hours}
               onChange={(e) => setHours(e.target.value)}
-              className="w-full h-[42px] px-[14px] bg-white border border-[#e8eaf0] rounded-[10px] text-[13px] font-['Inter:Regular',sans-serif] text-[#0a0b14] focus:outline-none focus:border-[#3b8bff] transition-colors cursor-pointer"
+              className="w-full h-[42px] px-[14px] bg-white border border-[#e8eaf0] rounded-[10px] text-[13px] max-sm:text-[16px] font-['Inter:Regular',sans-serif] text-[#0a0b14] focus:outline-none focus:border-[#3b8bff] transition-colors cursor-pointer"
             >
               <option value="">{L("Select available hours…")}</option>
-              <option value="4">4 h / week</option>
-              <option value="8">8 h / week</option>
-              <option value="12">12 h / week</option>
-              <option value="16">16+ h / week</option>
+              <option value="4">{L("{n} h / week", { n: 4 })}</option>
+              <option value="8">{L("{n} h / week", { n: 8 })}</option>
+              <option value="12">{L("{n} h / week", { n: 12 })}</option>
+              <option value="16">{L("{n} h / week", { n: "16+" })}</option>
             </select>
-            <p className="text-[10px] font-['Inter:Regular',sans-serif] text-[#94a3b8] mt-[4px]">
-              This project is estimated at {project.estimatedHours} total over {project.estimatedDuration}
+            <p className="text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8] mt-[4px]">
+              {L("This project is estimated at {hours} total over {duration}", { hours: hoursText(L, project.estimatedHours), duration: durationText(L, project) })}
             </p>
           </div>
 
           <div>
             <label className="block text-[12px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-[#0a0b14] mb-[6px]">
-              {L("Relevant experience or prior work")} <span className="text-[#94a3b8] font-normal">(optional)</span>
+              {L("Relevant experience or prior work")} <span className="text-[#94a3b8] font-normal">{L("(optional)")}</span>
             </label>
             <textarea
+              value={experience}
+              onChange={(e) => setExperience(e.target.value)}
               rows={3}
               placeholder={L("Link to GitHub, portfolio, or briefly describe relevant experience…")}
-              className="w-full px-[14px] py-[12px] bg-white border border-[#e8eaf0] rounded-[10px] text-[13px] font-['Inter:Regular',sans-serif] text-[#0a0b14] placeholder:text-[#94a3b8] focus:outline-none focus:border-[#3b8bff] transition-colors resize-none"
+              className="w-full px-[14px] py-[12px] bg-white border border-[#e8eaf0] rounded-[10px] text-[13px] max-sm:text-[16px] font-['Inter:Regular',sans-serif] text-[#0a0b14] placeholder:text-[#94a3b8] focus:outline-none focus:border-[#3b8bff] transition-colors resize-none"
             />
           </div>
 
@@ -636,8 +632,7 @@ function ApplyFormScreen({ project, onSubmit, onBack }) {
               htmlFor="agree"
               className="text-[12px] font-['Inter:Regular',sans-serif] text-[#64748b] leading-[1.55] cursor-pointer"
             >
-              I confirm that I meet the skill requirements listed for this project and that the information I am
-              providing is accurate. I understand that misrepresentation may result in application rejection.
+              {L("I confirm that I meet the skill requirements listed for this project and that the information I am providing is accurate. I understand that misrepresentation may result in application rejection.")}
             </label>
           </div>
 
@@ -649,11 +644,11 @@ function ApplyFormScreen({ project, onSubmit, onBack }) {
               {L("Back")}
             </button>
             <button
-              onClick={valid ? () => onSubmit({ motivation, availability: hours }) : undefined}
+              onClick={valid ? () => onSubmit({ motivation, availability: hours, ...(experience.trim() && { experience: experience.trim() }) }) : undefined}
               className={`flex-1 py-[11px] rounded-[11px] text-[14px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-white transition-all ${valid ? "shadow-[0_4px_16px_rgba(59,139,255,0.3)] hover:shadow-[0_6px_20px_rgba(59,139,255,0.4)]" : "opacity-40 cursor-not-allowed"}`}
               style={{ background: "linear-gradient(135deg,#3b8bff,#7c3aed)" }}
             >
-              Review Application →
+              {L("Review Application")} <span aria-hidden="true" className="inline-block rtl:-scale-x-100">→</span>
             </button>
           </div>
         </div>
@@ -684,7 +679,7 @@ function ApplyConfirmScreen({ project, applicationData, onConfirm, onBack }) {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {submitError && <div role="alert" className="mx-8 mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{submitError}</div>}
-      <div className="bg-white border-b border-[#e8eaf0] px-[32px] py-[16px] shrink-0">
+      <div className="bg-white border-b border-[#e8eaf0] px-[32px] max-sm:px-[16px] py-[16px] shrink-0">
         <button
           onClick={onBack}
           className="flex items-center gap-[5px] text-[12px] font-['Inter:Medium',sans-serif] font-medium text-[#94a3b8] hover:text-[#3b8bff] transition-colors mb-[12px]"
@@ -705,12 +700,12 @@ function ApplyConfirmScreen({ project, applicationData, onConfirm, onBack }) {
           {[L("Review details"), L("Application form"), L("Confirm & submit")].map((s, i) => (
             <div key={s} className="flex items-center gap-[6px] flex-1">
               <div
-                className={`w-[18px] h-[18px] rounded-full flex items-center justify-center text-[10px] font-['Inter:Bold',sans-serif] font-bold shrink-0 bg-[#059669] text-white`}
+                className={`w-[18px] h-[18px] rounded-full flex items-center justify-center text-[11px] font-['Inter:Bold',sans-serif] font-bold shrink-0 bg-[#059669] text-white`}
               >
                 {i < 2 ? "✓" : "3"}
               </div>
               <span
-                className={`text-[11px] font-['Inter:Medium',sans-serif] font-medium ${i === 2 ? "text-[#0a0b14]" : "text-[#94a3b8]"}`}
+                className={`${i === 2 ? "" : "max-sm:hidden"} text-[11px] font-['Inter:Medium',sans-serif] font-medium ${i === 2 ? "text-[#0a0b14]" : "text-[#94a3b8]"}`}
               >
                 {s}
               </span>
@@ -720,15 +715,14 @@ function ApplyConfirmScreen({ project, applicationData, onConfirm, onBack }) {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-[32px] py-[32px]">
+      <div className="flex-1 overflow-y-auto px-[32px] max-sm:px-[16px] py-[32px]">
         <div className="max-w-[600px] flex flex-col gap-[20px]">
           <div>
             <h2 className="font-['Inter:Bold',sans-serif] font-bold text-[20px] text-[#0a0b14] mb-[4px]">
               {L("Review your application")}
             </h2>
             <p className="text-[13px] font-['Inter:Regular',sans-serif] text-[#64748b]">
-              Check the details below before submitting. Once submitted, you will receive a confirmation and the project
-              owner will be notified.
+              {L("Check the details below before submitting. Once submitted, you will receive a confirmation and the project owner will be notified.")}
             </p>
           </div>
 
@@ -738,62 +732,44 @@ function ApplyConfirmScreen({ project, applicationData, onConfirm, onBack }) {
               <p className="font-['Inter:Semi_Bold',sans-serif] font-semibold text-[14px] text-[#0a0b14]">
                 {project.title}
               </p>
-              <div className="flex items-center gap-[8px] mt-[4px] text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">
-                <span>{project.type}</span>
+              <div className="flex flex-wrap items-center gap-[8px] mt-[4px] text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">
+                <span>{L(project.type)}</span>
                 <span>·</span>
-                <span>{project.estimatedDuration}</span>
+                <span>{durationText(L, project)}</span>
                 <span>·</span>
                 <span>{project.sponsor}</span>
               </div>
             </div>
-            <span className="text-[12px] font-['Inter:Bold',sans-serif] font-bold text-[#059669] bg-[rgba(5,150,105,0.08)] px-[8px] py-[3px] rounded-full">
-              Eligible ✓
-            </span>
+            {project.isEligible === true && (
+              <span className="text-[12px] font-['Inter:Bold',sans-serif] font-bold text-[#059669] bg-[rgba(5,150,105,0.08)] px-[8px] py-[3px] rounded-full">
+                {L("Eligible")} ✓
+              </span>
+            )}
           </div>
 
           {/* Application summary */}
           <div className="bg-white border border-[#e8eaf0] rounded-[14px] p-[18px] flex flex-col gap-[12px]">
             <SectionLabel>{L("Your answers")}</SectionLabel>
             <div>
-              <p className="text-[10px] font-['Inter:Regular',sans-serif] text-[#94a3b8] mb-[3px]">{L("Motivation")}</p>
-              <p className="text-[13px] font-['Inter:Regular',sans-serif] text-[#64748b] italic leading-[1.6]">
-                "This project directly addresses my Python and REST API skill gaps. I've been working through API design
-                theory and want to apply it in a real codebase with proper auth and pagination…"
+              <p className="text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8] mb-[3px]">{L("Motivation")}</p>
+              <p className="text-[13px] font-['Inter:Regular',sans-serif] text-[#64748b] italic leading-[1.6] break-words whitespace-pre-wrap">
+                {applicationData.motivation}
               </p>
             </div>
             <div className="h-px bg-[#f1f3fa]" />
             <div>
-              <p className="text-[10px] font-['Inter:Regular',sans-serif] text-[#94a3b8] mb-[3px]">{L("Availability")}</p>
-              <p className="text-[13px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-[#0a0b14]">8 h / week</p>
+              <p className="text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8] mb-[3px]">{L("Availability")}</p>
+              <p className="text-[13px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-[#0a0b14]">{L("{n} h / week", { n: applicationData.availability === "16" ? "16+" : applicationData.availability })}</p>
             </div>
-          </div>
-
-          {/* Validation summary */}
-          <div className="bg-[rgba(5,150,105,0.04)] border border-[rgba(5,150,105,0.15)] rounded-[12px] p-[14px]">
-            <p className="text-[11px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-[#059669] mb-[8px]">
-              {L("Pre-submission checks passed")}
-            </p>
-            {[
-              L("Eligible for this project"),
-              L("Project is currently open"),
-              L("No duplicate active application"),
-              "Capacity available (4 of 6 spots open)",
-              L("Application deadline not reached"),
-            ].map((c) => (
-              <div key={c} className="flex items-center gap-[7px] py-[3px]">
-                <svg aria-hidden="true" focusable="false" width="11" height="11" viewBox="0 0 11 11" fill="none">
-                  <circle cx="5.5" cy="5.5" r="5" fill="#059669" />
-                  <path
-                    d="M3 5.5l2 2 3-3"
-                    stroke="white"
-                    strokeWidth="1.1"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                <span className="text-[12px] font-['Inter:Regular',sans-serif] text-[#64748b]">{c}</span>
-              </div>
-            ))}
+            {applicationData.experience && (
+              <>
+                <div className="h-px bg-[#f1f3fa]" />
+                <div>
+                  <p className="text-[11px] text-[#94a3b8] mb-[3px]">{L("Relevant experience or prior work")}</p>
+                  <p className="text-[13px] text-[#0a0b14] break-words whitespace-pre-wrap">{applicationData.experience}</p>
+                </div>
+              </>
+            )}
           </div>
 
           <div className="flex items-center gap-[10px]">
@@ -848,15 +824,15 @@ function AppStatusScreen({ project, status, application = null, onWithdraw, onBa
     },
     {
       label: L("Decision"),
-      date: [L("Accepted"), L("Rejected")].includes(status) ? decidedAt ?? L("Pending") : L("Pending"),
-      done: [L("Accepted"), L("Rejected")].includes(status),
+      date: ["Accepted", "Rejected"].includes(status) ? decidedAt ?? L("Pending") : L("Pending"),
+      done: ["Accepted", "Rejected"].includes(status),
       active: false,
     },
     { label: L("Project start"), date: project.startDate, done: false, active: false },
   ];
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <div className="bg-white border-b border-[#e8eaf0] px-[32px] py-[16px] shrink-0">
+      <div className="bg-white border-b border-[#e8eaf0] px-[32px] max-sm:px-[16px] py-[16px] shrink-0">
         <button
           onClick={onBack}
           className="flex items-center gap-[5px] text-[12px] font-['Inter:Medium',sans-serif] font-medium text-[#94a3b8] hover:text-[#3b8bff] transition-colors mb-[6px]"
@@ -870,7 +846,7 @@ function AppStatusScreen({ project, status, application = null, onWithdraw, onBa
               strokeLinejoin="round"
             />
           </svg>
-          Projects
+          {L("Projects")}
         </button>
         <div className="flex items-center justify-between">
           <h2 className="font-['Inter:Bold',sans-serif] font-bold text-[18px] text-[#0a0b14]">{L("Application Status")}</h2>
@@ -878,7 +854,7 @@ function AppStatusScreen({ project, status, application = null, onWithdraw, onBa
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-[32px] py-[24px]">
+      <div className="flex-1 overflow-y-auto px-[32px] max-sm:px-[16px] py-[24px]">
         <div className="max-w-[600px] flex flex-col gap-[20px]">
           {/* Status hero */}
           {status === "Submitted" && (
@@ -888,8 +864,7 @@ function AppStatusScreen({ project, status, application = null, onWithdraw, onBa
                   {L("Application submitted successfully")}
                 </h3>
                 <p className="text-[13px] font-['Inter:Regular',sans-serif] text-[#64748b] leading-[1.6]">
-                  Your application has been received. The project owner at {project.sponsor} will review it and respond
-                  before the project start date.
+                  {L("Your application has been received. The project owner at {sponsor} will review it and respond before the project start date.", { sponsor: project.sponsor })}
                 </p>
               </div>
             </div>
@@ -906,11 +881,10 @@ function AppStatusScreen({ project, status, application = null, onWithdraw, onBa
               <div className="relative flex items-start gap-[14px]">
                 <div>
                   <h3 className="font-['Inter:Bold',sans-serif] font-bold text-[15px] text-[#34d399] mb-[4px]">
-                    Congratulations — you've been accepted!
+                    {L("Congratulations, you've been accepted!")}
                   </h3>
                   <p className="text-[13px] font-['Inter:Regular',sans-serif] text-[rgba(255,255,255,0.6)] leading-[1.6]">
-                    Your application was approved by {project.sponsor}. The project starts on {project.startDate}. Check
-                    your notifications for onboarding details.
+                    {L("Your application was approved by {sponsor}. The project starts on {date}. Check your notifications for onboarding details.", { sponsor: project.sponsor, date: project.startDate })}
                   </p>
                 </div>
               </div>
@@ -923,8 +897,7 @@ function AppStatusScreen({ project, status, application = null, onWithdraw, onBa
                   {L("Application not accepted this time")}
                 </h3>
                 <p className="text-[13px] font-['Inter:Regular',sans-serif] text-[#64748b] leading-[1.6]">
-                  The project team reviewed all applications and selected candidates with stronger relevant experience
-                  for the available spots. Your profile and roadmap remain unchanged.
+                  {L("The project team reviewed all applications and selected candidates with stronger relevant experience for the available spots. Your profile and roadmap remain unchanged.")}
                 </p>
               </div>
             </div>
@@ -936,8 +909,7 @@ function AppStatusScreen({ project, status, application = null, onWithdraw, onBa
                   {L("Your application is under review")}
                 </h3>
                 <p className="text-[13px] font-['Inter:Regular',sans-serif] text-[#64748b] leading-[1.6]">
-                  The {project.sponsor} team is reviewing your application. You will be notified when a decision is
-                  made, typically within 2–3 business days.
+                  {L("The {sponsor} team is reviewing your application. You will be notified when a decision is made.", { sponsor: project.sponsor })}
                 </p>
               </div>
             </div>
@@ -950,7 +922,7 @@ function AppStatusScreen({ project, status, application = null, onWithdraw, onBa
                 {project.title}
               </p>
               <p className="text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">
-                {project.type} · {project.estimatedDuration} · {project.sponsor}
+                {L(project.type)} · {durationText(L, project)} · {L(project.sponsor)}
               </p>
             </div>
             <div className="text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8] shrink-0">
@@ -1026,7 +998,7 @@ function AppStatusScreen({ project, status, application = null, onWithdraw, onBa
               className="flex items-center justify-center gap-[6px] w-full py-[11px] rounded-[11px] text-[13px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-white"
               style={{ background: "linear-gradient(135deg,#3b8bff,#7c3aed)" }}
             >
-              Browse other projects →
+              {L("Browse other projects")}
             </button>
           )}
         </div>
@@ -1060,7 +1032,7 @@ function WithdrawConfirmScreen({ project, onConfirm, onCancel }) {
     }
   }
   return (
-    <div className="flex flex-col h-full overflow-hidden items-center justify-center px-[32px] py-[32px]">
+    <div className="flex flex-col h-full overflow-hidden items-center justify-center px-[32px] max-sm:px-[16px] py-[32px]">
       <div className="max-w-[480px] w-full bg-white border border-[#e8eaf0] rounded-[20px] overflow-hidden">
         {withdrawError && <div role="alert" className="m-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{withdrawError}</div>}
         <div className="h-[4px] bg-[#ef4444]" />
@@ -1071,21 +1043,19 @@ function WithdrawConfirmScreen({ project, onConfirm, onCancel }) {
                 {L("Withdraw your application?")}
               </h3>
               <p className="text-[13px] font-['Inter:Regular',sans-serif] text-[#64748b] leading-[1.6]">
-                You are withdrawing your application to{" "}
-                <strong className="font-['Inter:Semi_Bold',sans-serif] text-[#0a0b14]">{project.title}</strong>. This
-                action will be recorded and you will need to re-apply if you change your mind (subject to availability).
+                {L("You are withdrawing your application to {title}. This action will be recorded and you will need to re-apply if you change your mind (subject to availability).", { title: project.title })}
               </p>
             </div>
           </div>
 
           <div>
             <label className="block text-[12px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-[#0a0b14] mb-[6px]">
-              {L("Reason for withdrawal")} <span className="text-[#94a3b8] font-normal">(optional)</span>
+              {L("Reason for withdrawal")} <span className="text-[#94a3b8] font-normal">{L("(optional)")}</span>
             </label>
             <select
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              className="w-full h-[40px] px-[12px] bg-[#f8f9fd] border border-[#eef0f8] rounded-[9px] text-[13px] font-['Inter:Regular',sans-serif] text-[#0a0b14] focus:outline-none focus:border-[#3b8bff] transition-colors cursor-pointer"
+              className="w-full h-[40px] px-[12px] bg-[#f8f9fd] border border-[#eef0f8] rounded-[9px] text-[13px] max-sm:text-[16px] font-['Inter:Regular',sans-serif] text-[#0a0b14] focus:outline-none focus:border-[#3b8bff] transition-colors cursor-pointer"
             >
               <option value="">{L("Select a reason…")}</option>
               <option value="schedule">{L("Schedule conflict")}</option>
@@ -1132,18 +1102,14 @@ function WithdrawnScreen({ project, onBack }) {
     new Date().toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })
   );
   return (
-    <div className="flex flex-col h-full overflow-hidden items-center justify-center px-[32px] py-[32px]">
+    <div className="flex flex-col h-full overflow-hidden items-center justify-center px-[32px] max-sm:px-[16px] py-[32px]">
       <div className="max-w-[520px] w-full flex flex-col items-center text-center gap-[20px]">
         <div>
           <h3 className="font-['Inter:Bold',sans-serif] font-bold text-[20px] text-[#0a0b14] mb-[6px]">
             {L("Application withdrawn")}
           </h3>
           <p className="text-[13px] font-['Inter:Regular',sans-serif] text-[#64748b] leading-[1.7]">
-            Your application to{" "}
-            <strong className="font-['Inter:Semi_Bold',sans-serif] text-[#0a0b14]">{project.title}</strong> has been
-            withdrawn. This has been recorded on{" "}
-            <strong className="font-['Inter:Semi_Bold',sans-serif]">{withdrawnAt}</strong>. You may re-apply if
-            spots become available before the deadline.
+            {L("Your application to {title} has been withdrawn.", { title: project.title })} {L("This has been recorded on {date}.", { date: withdrawnAt })} {L("You may re-apply if spots become available before the deadline.")}
           </p>
         </div>
         <div className="flex items-center gap-[6px]">
@@ -1172,7 +1138,7 @@ function WithdrawnScreen({ project, onBack }) {
 function IneligibleScreen({ project, onBack }) {
   const { L } = useProjectsText();
   return (
-    <div className="flex flex-col h-full overflow-hidden items-center justify-center px-[32px] py-[32px]">
+    <div className="flex flex-col h-full overflow-hidden items-center justify-center px-[32px] max-sm:px-[16px] py-[32px]">
       <div className="max-w-[560px] w-full bg-white border border-[rgba(239,68,68,0.2)] rounded-[20px] overflow-hidden">
         <div className="h-[4px] bg-[#ef4444]" />
         <div className="p-[28px] flex flex-col gap-[18px]">
@@ -1235,7 +1201,7 @@ function IneligibleScreen({ project, onBack }) {
 function DuplicateScreen({ project, onViewStatus, onBack }) {
   const { L } = useProjectsText();
   return (
-    <div className="flex flex-col h-full overflow-hidden items-center justify-center px-[32px] py-[32px]">
+    <div className="flex flex-col h-full overflow-hidden items-center justify-center px-[32px] max-sm:px-[16px] py-[32px]">
       <div className="max-w-[520px] w-full bg-white border border-[rgba(245,158,11,0.25)] rounded-[20px] overflow-hidden">
         <div className="h-[4px] bg-[#f59e0b]" />
         <div className="p-[28px] flex flex-col gap-[18px]">
@@ -1287,7 +1253,7 @@ function ExpiredFullScreen({ project, variant, onBack }) {
   const { L } = useProjectsText();
   const isExpired = variant === "expired";
   return (
-    <div className="flex flex-col h-full overflow-hidden items-center justify-center px-[32px] py-[32px]">
+    <div className="flex flex-col h-full overflow-hidden items-center justify-center px-[32px] max-sm:px-[16px] py-[32px]">
       <div className="max-w-[520px] w-full bg-white border border-[#e8eaf0] rounded-[20px] overflow-hidden">
         <div className="h-[4px] bg-[#94a3b8]" />
         <div className="p-[28px] flex flex-col gap-[18px]">
@@ -1317,7 +1283,7 @@ function ExpiredFullScreen({ project, variant, onBack }) {
               className="w-full py-[10px] rounded-[10px] text-[13px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-white"
               style={{ background: "linear-gradient(135deg,#3b8bff,#7c3aed)" }}
             >
-              Browse other projects →
+              {L("Browse other projects")}
             </button>
             <p className="text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8] text-center">
               Similar projects may be available — check the projects list
@@ -1356,7 +1322,7 @@ export default function ProjectDetailsView({ projectId, onBack }) {
     return () => { active = false; };
   }, [projectId]);
   const [screen, setScreen] = useState("details");
-  const [appStatus, setAppStatus] = useState(L("Submitted"));
+  const [appStatus, setAppStatus] = useState("Submitted");
   const [applicationData, setApplicationData] = useState({});
   const [activeApplicationId, setActiveApplicationId] = useState(null);
   const [submittedApplication, setSubmittedApplication] = useState(null);
@@ -1410,6 +1376,7 @@ export default function ProjectDetailsView({ projectId, onBack }) {
         return (
           <ApplyFormScreen
             project={project}
+            initial={applicationData}
             onSubmit={(answers) => { setApplicationData(answers); setScreen("apply-confirm"); }}
             onBack={() => setScreen("details")}
           />

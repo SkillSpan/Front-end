@@ -188,3 +188,40 @@ describe('withdrawing', () => {
     expect(screen.getByRole('button', { name: 'Confirm Withdrawal' })).not.toBeDisabled();
   });
 });
+
+describe('nothing on the screens is invented', () => {
+  it('reviews the learner\'s own answers and sends all of them', async () => {
+    api.applyToProject.mockResolvedValue({ data: { id: 77, status: 'submitted' } });
+    mount();
+    fireEvent.click(await screen.findByRole('button', { name: /Apply to Project/ }));
+    const motivation = 'My own reason for joining this dashboard project, in my words.';
+    fireEvent.change(screen.getByPlaceholderText(/Describe what attracts you/), { target: { value: motivation } });
+    fireEvent.change(screen.getByPlaceholderText(/Link to GitHub/), { target: { value: 'github.com/me/charts' } });
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: /Review Application/ }));
+
+    expect(await screen.findByText(new RegExp(motivation))).toBeInTheDocument();
+    expect(screen.getByText('12 h / week')).toBeInTheDocument();
+    expect(screen.getByText('github.com/me/charts')).toBeInTheDocument();
+    expect(screen.queryByText(/Capacity available|checks passed/)).toBeNull();
+
+    // Editing keeps what was typed.
+    fireEvent.click(screen.getByRole('button', { name: 'Edit application' }));
+    expect(screen.getByPlaceholderText(/Describe what attracts you/)).toHaveValue(motivation);
+    fireEvent.click(screen.getByRole('button', { name: /Review Application/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Submit Application' }));
+    await waitFor(() => expect(api.applyToProject).toHaveBeenCalledWith(12, {
+      application_data: { motivation, availability: '12', experience: 'github.com/me/charts' },
+    }));
+  });
+
+  it('claims no eligibility or match the server did not send', async () => {
+    api.getProject.mockResolvedValue({ data: { ...PROJECT.data, eligibility: undefined } });
+    mount();
+    await screen.findByRole('button', { name: /Apply to Project/ });
+    expect(screen.queryByText('You are eligible for this project')).toBeNull();
+    expect(screen.queryByText('% match')).toBeNull();
+    expect(screen.queryByText(/align strongly|Readiness impact|Save for Later/)).toBeNull();
+  });
+});
