@@ -61,6 +61,7 @@
 }
 .rec-banner--err { background: #fdecec; color: #d13b3b; border: 1px solid #f1d3d3; }
 .rec-banner--info { background: #e2eefc; color: #0f52ba; border: 1px solid #d0e3fa; }
+.rec-rate .rec-btn[aria-pressed="true"] { background: #1667e0; border-color: #1667e0; color: #fff; }
 .rec-sent { margin: 12px 0 0; }
 .rec-empty { display: flex; flex-direction: column; gap: 10px; }
 .rec-panel {
@@ -73,7 +74,6 @@
 .rec-gap { margin: 0; padding-inline-start: 18px; }
 .rec-status { font-size: 12px; font-weight: 700; color: #b45309; }
 .rec-rate { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; font-size: 12px; color: #3b4565; }
-.rec-note { color: #6b7593; }
 .rec-dialog {
   position: fixed;
   inset: 0;

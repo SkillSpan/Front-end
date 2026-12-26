@@ -4,7 +4,7 @@
  *          GET /api/v1/recommendations/{recommendation}/explanation
  *          GET /api/v1/recommendations/saved
  *          GET /api/v1/recommendations/hidden
- *          POST /api/v1/recommendations/{recommendation}/events    event_type save|hide|restore
+ *          POST /api/v1/recommendations/{recommendation}/events    event_type save|hide|restore|rating
  *          POST /api/v1/recommendations/{recommendation}/reports   version, category, idempotency_key, comment?
  *          (POST .../feedback only records the event; it changes no list, so it is not used)
  *
@@ -12,9 +12,9 @@
  * live card / explanation shapes were observed on the staging API. The
  * OpenAPI 200 schema still describes the legacy project list. Map only keys
  * that are present. save, hide and restore on `/events` were confirmed live on
- * 26 Dec 2026. The server has no decline/"not relevant" event_type.
+ * 26 Dec 2026. `rating` needs the integer `rating` field. The server has no decline/"not relevant" event_type.
  * OpenAPI lists no report categories; these three passed live validation.
- * TODO(api): view/click/rating events.
+ * TODO(api): view/click events, and the learner's own rating on the card.
  */
 import { companyRequest } from '../../api';
 import { IDEMPOTENCY_HEADER, newIdempotencyKey, toQuery } from '../company/projects/api/shared';
@@ -22,7 +22,7 @@ import { IDEMPOTENCY_HEADER, newIdempotencyKey, toQuery } from '../company/proje
 export const RECOMMENDATION_TYPES = ['project', 'resource', 'assessment', 'role'];
 export const RECOMMENDATION_LISTS = [...RECOMMENDATION_TYPES, 'saved', 'hidden'];
 export const REPORT_CATEGORIES = ['unsafe', 'irrelevant', 'unfair'];
-export const EVENT_TYPES = ['save', 'hide', 'restore'];
+export const EVENT_TYPES = ['save', 'hide', 'restore', 'rating'];
 
 export const RECOMMENDATION_ENDPOINTS = {
   list: (params) => `/api/v1/recommendations${toQuery(params)}`,
@@ -191,7 +191,7 @@ export function newEventAttempt(eventType) {
  * The server answers 422 "Idempotency key mismatch." unless the header carries
  * the same key as the body. `version` is the card's `algorithm_version`.
  */
-export async function sendRecommendationEvent(item, eventType, { reason, attempt = newEventAttempt(eventType) } = {}) {
+export async function sendRecommendationEvent(item, eventType, { reason, rating, attempt = newEventAttempt(eventType) } = {}) {
   if (!EVENT_TYPES.includes(eventType)) {
     throw { status: 422, message: 'Unsupported recommendation event.', errors: { event_type: ['Unsupported recommendation event.'] } };
   }
@@ -203,6 +203,7 @@ export async function sendRecommendationEvent(item, eventType, { reason, attempt
   };
   const text = typeof reason === 'string' ? reason.trim() : '';
   if (text) body.reason = text.slice(0, 2000);
+  if (eventType === 'rating') body.rating = rating;
   return companyRequest(RECOMMENDATION_ENDPOINTS.events(item.id), {
     method: 'POST',
     headers: { [IDEMPOTENCY_HEADER]: attempt.key },

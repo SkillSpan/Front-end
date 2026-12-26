@@ -110,6 +110,8 @@ export default function RecommendationsView({ onNavigate }) {
   const [pending, setPending] = useState(null);
   const [reason, setReason] = useState("");
   const [reporting, setReporting] = useState(null);
+  // Ratings sent from this page. The API does not return the learner's own rating.
+  const [ratings, setRatings] = useState({});
   const attempts = useRef(new Map());
   const requestKey = `${type}:${page}:${reload}`;
   // After feedback the same list is refetched; keep its cards on screen meanwhile
@@ -191,20 +193,21 @@ export default function RecommendationsView({ onNavigate }) {
     return Boolean(safeExternalUrl(item.actionUrl));
   };
 
-  const sendFeedback = async (item, eventType, nextReason = "") => {
+  const sendFeedback = async (item, eventType, { reason: nextReason = "", rating } = {}) => {
     if (!item?.id || busyId) return;
     setBusyId(item.id);
     setFeedbackError("");
     setFeedbackSent(null);
     // A failed action keeps its attempt, so repeating it unchanged is a retry of the same event.
-    const attemptKey = `${item.id}:${eventType}:${nextReason.trim()}`;
+    const attemptKey = `${item.id}:${eventType}:${rating ?? nextReason.trim()}`;
     const attempt = attempts.current.get(attemptKey) || newEventAttempt(eventType);
     attempts.current.set(attemptKey, attempt);
     try {
-      await sendRecommendationEvent(item, eventType, { reason: nextReason, attempt });
+      await sendRecommendationEvent(item, eventType, { reason: nextReason, rating, attempt });
       attempts.current.delete(attemptKey);
       setPending(null);
       setReason("");
+      if (eventType === "rating") setRatings((all) => ({ ...all, [item.id]: rating }));
       setFeedbackSent({ id: item.id, eventType });
       setReload((n) => n + 1);
     } catch (err) {
@@ -250,7 +253,7 @@ export default function RecommendationsView({ onNavigate }) {
       </div>
 
       {feedbackError && !pending && <div className="rec-banner rec-banner--err" role="alert">{feedbackError}</div>}
-      {feedbackSent && feedbackSent.eventType !== "save" && (
+      {(feedbackSent?.eventType === "hide" || feedbackSent?.eventType === "restore") && (
         <p className="rec-banner rec-banner--info" role="status">{feedbackSent.eventType === "hide" ? t("rec.hideDone") : t("rec.restoreDone")}</p>
       )}
 
@@ -328,14 +331,20 @@ export default function RecommendationsView({ onNavigate }) {
                   </div>
                   <ScoreList components={item.scoreComponents} t={t} />
                   {item.ratingOptions?.length > 0 && (
-                    <div className="rec-rate">
+                    <div className="rec-rate" role="group" aria-label={t("rec.rate")}>
                       <span>{t("rec.rate")}</span>
                       {item.ratingOptions.map((value) => (
-                        <button key={value} type="button" className="rec-btn" disabled title={t("rec.rateUnavailable")}>
+                        <button
+                          key={value}
+                          type="button"
+                          className="rec-btn"
+                          aria-pressed={ratings[item.id] === value}
+                          disabled={!item.id || busyId === item.id}
+                          onClick={() => sendFeedback(item, "rating", { rating: value })}
+                        >
                           {t("rec.rateValue", { value })}
                         </button>
                       ))}
-                      <span className="rec-note">{t("rec.rateUnavailable")}</span>
                     </div>
                   )}
                   <div className="rec-actions">
@@ -377,8 +386,8 @@ export default function RecommendationsView({ onNavigate }) {
                       {t("rec.report")}
                     </button>
                   </div>
-                  {feedbackSent?.eventType === "save" && feedbackSent.id === item.id && (
-                    <p className="rec-banner rec-banner--info rec-sent" role="status">{t("rec.feedbackSent")}</p>
+                  {(feedbackSent?.eventType === "save" || feedbackSent?.eventType === "rating") && feedbackSent.id === item.id && (
+                    <p className="rec-banner rec-banner--info rec-sent" role="status">{feedbackSent.eventType === "rating" ? t("rec.rateDone") : t("rec.feedbackSent")}</p>
                   )}
                   {openWhy === item.id && (
                     <div className="rec-panel">
@@ -474,7 +483,7 @@ export default function RecommendationsView({ onNavigate }) {
                 type="button"
                 className="rec-btn rec-btn--primary"
                 disabled={busyId === pending.item.id}
-                onClick={() => sendFeedback(pending.item, "hide", reason)}
+                onClick={() => sendFeedback(pending.item, "hide", { reason })}
               >
                 {busyId === pending.item.id ? t("rec.saving") : t("rec.confirm")}
               </button>

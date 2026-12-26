@@ -79,11 +79,10 @@ beforeEach(() => {
 });
 
 describe('recommendation feedback actions', () => {
-  it('saves a role card and keeps rating unsent', async () => {
+  it('saves a role card', async () => {
     mount();
     fireEvent.click(await screen.findByRole('tab', { name: /Roles/i }));
     expect(await screen.findByText('Frontend Developer')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Rate 1/i })).toBeDisabled();
     expect(screen.queryByRole('button', { name: /^Not relevant$/i })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
@@ -135,6 +134,25 @@ describe('recommendation feedback actions', () => {
     expect(await screen.findByText(/You can restore it from the Hidden tab/i)).toBeTruthy();
     expect(sendRecommendationEvent).toHaveBeenLastCalledWith(ROLE, 'hide', expect.objectContaining({ reason: 'Later' }));
     await waitFor(() => expect(screen.queryByText('Frontend Developer')).toBeNull());
+  });
+
+  it('rates a card and marks the chosen value', async () => {
+    mount();
+    fireEvent.click(await screen.findByRole('tab', { name: /Roles/i }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Rate 4' }));
+    expect(await screen.findByText('Your rating was recorded.')).toBeTruthy();
+    expect(sendRecommendationEvent).toHaveBeenCalledWith(ROLE, 'rating', expect.objectContaining({ rating: 4 }));
+    expect(screen.getByRole('button', { name: 'Rate 4' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Rate 5' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('does not mark a rating the server refused', async () => {
+    sendRecommendationEvent.mockRejectedValueOnce({ status: 422, message: 'Could not rate' });
+    mount();
+    fireEvent.click(await screen.findByRole('tab', { name: /Roles/i }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Rate 2' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not rate');
+    expect(screen.getByRole('button', { name: 'Rate 2' })).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('reports a card, and a failed report is retried with the same key', async () => {

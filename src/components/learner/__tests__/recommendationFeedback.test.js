@@ -59,13 +59,15 @@ describe('recommendation feedback api', () => {
 
   it('sends the hide reason, and only the confirmed event names', async () => {
     companyRequest.mockResolvedValue({ data: { status: 'hidden' } });
-    expect(EVENT_TYPES).toEqual(['save', 'hide', 'restore']);
+    expect(EVENT_TYPES).toEqual(['save', 'hide', 'restore', 'rating']);
     const item = { id: 11, algorithmVersion: 'recommendation-engine-v1' };
     await sendRecommendationEvent(item, 'hide', { reason: '  later  ' });
     expect(companyRequest.mock.calls[0][1].body).toMatchObject({ event_type: 'hide', reason: 'later' });
     await sendRecommendationEvent(item, 'restore', { reason: '' });
     expect(companyRequest.mock.calls[1][1].body).not.toHaveProperty('reason');
+    await sendRecommendationEvent(item, 'rating', { rating: 4 });
+    expect(companyRequest.mock.calls[2][1].body).toMatchObject({ event_type: 'rating', rating: 4 });
     await expect(sendRecommendationEvent(item, 'decline')).rejects.toMatchObject({ status: 422 });
-    expect(companyRequest).toHaveBeenCalledTimes(2);
+    expect(companyRequest).toHaveBeenCalledTimes(3);
   });
 });
