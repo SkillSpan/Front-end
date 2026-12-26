@@ -10,7 +10,7 @@ vi.mock('../recommendationsApi', async (importOriginal) => {
     getRecommendationExplanation: vi.fn(),
     getSavedRecommendations: vi.fn(),
     getHiddenRecommendations: vi.fn(),
-    submitRecommendationFeedback: vi.fn(),
+    sendRecommendationEvent: vi.fn(),
   };
 });
 
@@ -21,7 +21,7 @@ import {
   getRecommendationExplanation,
   getSavedRecommendations,
   getTypedRecommendations,
-  submitRecommendationFeedback,
+  sendRecommendationEvent,
 } from '../recommendationsApi';
 
 const ROLE = {
@@ -78,7 +78,7 @@ beforeEach(() => {
     limitingReasons: ['No eligible recommendations are available for this category.'],
     nextActions: [],
   });
-  submitRecommendationFeedback.mockResolvedValue({ data: { id: 1, event_type: 'save' } });
+  sendRecommendationEvent.mockResolvedValue({ data: { id: 1, status: 'saved' } });
   getRecommendationExplanation.mockResolvedValue({
     matchedSkills: [],
     gaps: [{ skill_name: 'JavaScript', learner_level: 0, required_level: 2.5 }],
