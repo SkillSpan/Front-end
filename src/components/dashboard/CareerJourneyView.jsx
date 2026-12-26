@@ -117,7 +117,7 @@ function Bar({ pct, color, h = 5 }) {
     </div>);
 }
 function InfoIcon() {
-    return (<svg width="13" height="13" viewBox="0 0 13 13" fill="none" className="shrink-0">
+    return (<svg aria-hidden="true" focusable="false" width="13" height="13" viewBox="0 0 13 13" fill="none" className="shrink-0">
       <circle cx="6.5" cy="6.5" r="5.5" stroke="#3b8bff" strokeWidth="1.2"/>
       <path d="M6.5 5.5v3.5" stroke="#3b8bff" strokeWidth="1.2" strokeLinecap="round"/>
       <circle cx="6.5" cy="4" r=".6" fill="#3b8bff"/>
@@ -133,7 +133,7 @@ function Gauge({ score, band, size = 180 }) {
     const arc = C * 0.75;
     const filled = (Math.min(Math.max(score, 0), 100) / 100) * arc;
     const id = `g-${score}`;
-    return (<svg width={size} height={size} viewBox="0 0 180 180">
+    return (<svg aria-hidden="true" focusable="false" width={size} height={size} viewBox="0 0 180 180">
       <circle cx="90" cy="90" r={r} fill="none" stroke="#eef0f8" strokeWidth="12" strokeDasharray={`${arc} ${C - arc}`} strokeLinecap="round" transform="rotate(135 90 90)"/>
       <circle cx="90" cy="90" r={r} fill="none" stroke={`url(#${id})`} strokeWidth="12" strokeDasharray={`${filled} ${C - filled}`} strokeLinecap="round" transform="rotate(135 90 90)"/>
       <defs>
@@ -210,7 +210,7 @@ function ReadinessTab({ data }) {
       {/* ── Critical warning ── */}
       {data.warning && (<div className="flex gap-[14px] items-start bg-[#fff5f5] border border-[rgba(239,68,68,0.3)] rounded-[14px] px-[18px] py-[14px]">
           <div className="w-[36px] h-[36px] rounded-[10px] bg-[rgba(239,68,68,0.12)] flex items-center justify-center shrink-0">
-            <svg width="17" height="17" viewBox="0 0 17 17" fill="none">
+            <svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 17 17" fill="none">
               <path d="M8.5 2L15.5 14H1.5L8.5 2Z" stroke="#ef4444" strokeWidth="1.4" strokeLinejoin="round"/>
               <path d="M8.5 7.5V10" stroke="#ef4444" strokeWidth="1.4" strokeLinecap="round"/>
               <circle cx="8.5" cy="12" r=".7" fill="#ef4444"/>
@@ -479,7 +479,7 @@ function SkillGapTab({ gaps }) {
                       </div>
 
                       {/* Chevron */}
-                      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className={`transition-transform ${isExp ? "rotate-180" : ""}`}>
+                      <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12" fill="none" className={`transition-transform ${isExp ? "rotate-180" : ""}`}>
                         <path d="M2 4l4 4 4-4" stroke="#94a3b8" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                       </svg>
                     </div>
@@ -524,7 +524,6 @@ const PHASES_META = [
 // ── Milestone card ────────────────────────────────────────────────────────────
 function MilestoneCard({ m }) {
     const ms = MS[m.status];
-    const pt = PT[m.phase];
     return (<div className={`rounded-[14px] border-2 ${ms.border} p-[18px] flex gap-[14px]`} style={{ background: ms.bg.replace("bg-", "") || undefined }}>
       {/* Badge */}
       <div className="w-[46px] h-[46px] rounded-[12px] flex items-center justify-center text-[20px] shrink-0 border" style={{ background: ms.badgeBg, borderColor: ms.ring + "40" }}>
@@ -559,7 +558,6 @@ function ActionCard({ action }) {
     const [open, setOpen] = useState(action.isNBA ?? false);
     const st = ST[action.status];
     const tm = TM[action.type];
-    const pt = PT[action.phase];
     const isBlocked = action.status === "Blocked";
     const isDone = action.status === "Completed";
     return (<div className={`border rounded-[14px] overflow-hidden bg-white transition-all
@@ -596,7 +594,7 @@ function ActionCard({ action }) {
               <span className="text-[#0a0b14] font-medium">{action.estimatedDuration}</span>
             </div>
           </div>
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className={`shrink-0 mt-[4px] transition-transform ${open ? "rotate-180" : ""}`}>
+          <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12" fill="none" className={`shrink-0 mt-[4px] transition-transform ${open ? "rotate-180" : ""}`}>
             <path d="M2 4l4 4 4-4" stroke="#94a3b8" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
         </div>
@@ -774,7 +772,7 @@ function LoadingState() {
           </div>))}
       </div>
       <div className="flex items-center justify-center gap-[10px] py-[4px]">
-        <svg className="animate-spin" width="14" height="14" viewBox="0 0 14 14" fill="none">
+        <svg aria-hidden="true" focusable="false" className="animate-spin" width="14" height="14" viewBox="0 0 14 14" fill="none">
           <circle cx="7" cy="7" r="5.5" stroke="#e2e8f0" strokeWidth="2"/>
           <path d="M7 1.5C10.59 1.5 13.5 4.41 13.5 7" stroke="url(#lspin)" strokeWidth="2" strokeLinecap="round"/>
           <defs><linearGradient id="lspin" x1="7" y1="1.5" x2="13.5" y2="7" gradientUnits="userSpaceOnUse"><stop stopColor="#3b8bff"/><stop offset="1" stopColor="#7c3aed"/></linearGradient></defs>
@@ -818,7 +816,7 @@ function ErrorState({ variant }) {
           </div>
           <div className="flex items-center gap-[10px]">
             {c.canRetry && (<button className="flex items-center gap-[6px] px-[20px] py-[10px] rounded-[10px] text-[13px] font-semibold text-white shadow-[0_4px_16px_rgba(59,139,255,0.3)] transition-all" style={{ background: "linear-gradient(135deg,#3b8bff,#7c3aed)" }}>
-                <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M9 5.5A3.5 3.5 0 1 1 5.5 2c.96 0 1.84.39 2.47 1.03L9 2v3.5H5.5" stroke="white" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                <svg aria-hidden="true" focusable="false" width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M9 5.5A3.5 3.5 0 1 1 5.5 2c.96 0 1.84.39 2.47 1.03L9 2v3.5H5.5" stroke="white" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
                 Try Again
               </button>)}
             <button className="px-[20px] py-[10px] rounded-[10px] text-[13px] font-medium text-[#64748b] bg-[#f1f3fa] hover:bg-[#e8eaf0] transition-all">Contact Support</button>
@@ -924,7 +922,7 @@ function HistoricalState({ onViewLatest }) {
       {/* Viewing banner */}
       <div className="flex items-center gap-[14px] bg-[rgba(100,116,139,0.07)] border border-[rgba(100,116,139,0.2)] rounded-[14px] px-[18px] py-[13px]">
         <div className="w-[36px] h-[36px] rounded-[10px] bg-[rgba(100,116,139,0.12)] flex items-center justify-center shrink-0">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.5" stroke="#64748b" strokeWidth="1.3"/><path d="M8 4.5V8.5L10.5 10" stroke="#64748b" strokeWidth="1.3" strokeLinecap="round"/></svg>
+          <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.5" stroke="#64748b" strokeWidth="1.3"/><path d="M8 4.5V8.5L10.5 10" stroke="#64748b" strokeWidth="1.3" strokeLinecap="round"/></svg>
         </div>
         <div className="flex-1 min-w-0">
           <p className="font-semibold text-[13px] text-[#0a0b14]">Viewing historical result — 9 Sep 2026</p>
@@ -966,7 +964,7 @@ function HistoricalState({ onViewLatest }) {
                       <div className="flex items-center gap-[12px]">
                         {/* Mini gauge */}
                         <div className="relative w-[52px] h-[52px] shrink-0">
-                          <svg width="52" height="52" viewBox="0 0 52 52">
+                          <svg aria-hidden="true" focusable="false" width="52" height="52" viewBox="0 0 52 52">
                             <circle cx="26" cy="26" r={r2} fill="none" stroke="#eef0f8" strokeWidth="5" strokeDasharray={`${arc2} ${C2 - arc2}`} strokeLinecap="round" transform="rotate(135 26 26)"/>
                             <circle cx="26" cy="26" r={r2} fill="none" stroke={bt2.stop0} strokeWidth="5" strokeDasharray={`${arc2 * h.score / 100} ${C2 - arc2 * h.score / 100}`} strokeLinecap="round" transform="rotate(135 26 26)"/>
                             <text x="26" y="30" textAnchor="middle" fontSize="11" fontWeight="700" fill="#0a0b14" fontFamily="Inter,sans-serif">{h.score}</text>
@@ -1001,7 +999,7 @@ function HistoricalState({ onViewLatest }) {
         })}
         </div>
         <div className="border-t border-[#f1f3fa] px-[24px] py-[12px] bg-[#fafbff] flex items-center gap-[7px]">
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5" stroke="#94a3b8" strokeWidth="1"/><path d="M6 4v3l2 1" stroke="#94a3b8" strokeWidth="1" strokeLinecap="round"/></svg>
+          <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5" stroke="#94a3b8" strokeWidth="1"/><path d="M6 4v3l2 1" stroke="#94a3b8" strokeWidth="1" strokeLinecap="round"/></svg>
           <p className="text-[11px] font-normal text-[#94a3b8]">Historical snapshots are immutable — scores cannot be retroactively changed. Each snapshot references the exact role version, algorithm, and configuration used at calculation time.</p>
         </div>
       </div>
@@ -1037,7 +1035,7 @@ export default function CareerJourneyView({ status = "loaded", onViewLatest }) {
             </p>
           </div>
           {status === "historical" && (<div className="flex items-center gap-[6px] bg-[rgba(100,116,139,0.08)] border border-[rgba(100,116,139,0.18)] px-[12px] py-[7px] rounded-[10px]">
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5" stroke="#94a3b8" strokeWidth="1"/><path d="M6 3.5V6.5l1.5 1" stroke="#94a3b8" strokeWidth="1" strokeLinecap="round"/></svg>
+              <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5" stroke="#94a3b8" strokeWidth="1"/><path d="M6 3.5V6.5l1.5 1" stroke="#94a3b8" strokeWidth="1" strokeLinecap="round"/></svg>
               <span className="text-[12px] font-medium text-[#64748b]">Historical · 9 Sep 2026</span>
             </div>)}
         </div>

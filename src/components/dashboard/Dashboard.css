@@ -1013,3 +1013,9 @@
   .dash-support-banner .dash-support-text { min-width: 0; overflow-wrap: break-word; }
   .dash-support-banner .btn-pill { grid-column: 1 / -1; width: 100%; white-space: normal; }
 }
+
+/* The inner input has outline: none, so the wrapper shows the focus. */
+.app-search:focus-within {
+  outline: 2px solid #7ca8ff;
+  outline-offset: 2px;
+}

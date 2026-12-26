@@ -17,7 +17,7 @@ import {
 } from "./lib/evidenceMeta";
 
 import { TypeIcon } from "./Shared";
-import { L, useUiText } from "../../i18n/useUiText";
+import { useUiText } from "../../i18n/useUiText";
 
 export default function AddEvidence({
   skill = null,

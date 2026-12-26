@@ -148,7 +148,11 @@
 .um-item:focus-visible {
   background: #f0f6fc;
   color: #05103d;
-  outline: none;
+}
+
+.um-item:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: -2px;
 }
 
 .um-item-ic {

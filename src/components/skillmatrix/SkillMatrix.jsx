@@ -8,6 +8,8 @@ import { useAuth } from '../auth/AuthContext';
 import { signOutToLanding } from '../auth/signOut';
 import { L, useUiText } from "../../i18n/useUiText";
 import { peekCached } from '../../cache';
+import { clickableProps } from '../../utils/a11y';
+import { useFocusTrap } from '../common/useFocusTrap';
 
 // The taxonomy (categories/skill list on the left) now loads from the real
 // backend (GET /skills/taxonomy) instead of the local mock in taxonomy.js -
@@ -15,8 +17,8 @@ import { peekCached } from '../../cache';
 // mock used made-up string ids ("python", "react"...) that don't exist in
 // the backend's skills table, so upsertSkillMatrix was rejected.
 //
-// Confirmed shape (from an actual logged sample - see
-// "[SkillMatrix] raw /skills/taxonomy response" in the console): `data` is
+// Confirmed shape (from a logged sample of GET /skills/taxonomy; that debug
+// log was removed in US-REL-01): `data` is
 // a FLAT array of skill nodes, each shaped like:
 //   { id, name, parent: null, parent_skill_id: null, slug, status, ... }
 // There's no nested `skills`/`children` array and no `category` string -
@@ -99,7 +101,6 @@ function normalizeTaxonomy(raw) {
       // obvious which field name to add above, instead of having to
       // manually expand the {...} in the console.
       const sample = rawCategories[0]?.skills?.[0] || rawCategories[0]?.children?.[0] || rawCategories[0];
-      // eslint-disable-next-line no-console
       console.warn('[SkillMatrix] Taxonomy items had no recognizable id field. Sample item keys:', sample && Object.keys(sample), sample);
     }
 
@@ -304,6 +305,7 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
   const [panelSkillId, setPanelSkillId] = useState(null);
   const [panelLevel, setPanelLevel] = useState(1);
   const [duplicateSkillId, setDuplicateSkillId] = useState(null);
+  const duplicateModalRef = useFocusTrap(!!duplicateSkillId, () => setDuplicateSkillId(null));
   const [readinessScore, setReadinessScore] = useState(null);
   const [roleLabel, setRoleLabel] = useState('');
   const [specialization, setSpecialization] = useState('');
@@ -452,15 +454,12 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
     let cancelled = false;
     getSkillsTaxonomy()
       .then((raw) => {
-        // Leave this log in until the real shape is confirmed - see the
-        // note above normalizeTaxonomy().
-        console.log('[SkillMatrix] raw /skills/taxonomy response:', raw);
         if (cancelled) return;
         const result = normalizeTaxonomy(raw);
         if (!result) {
           setTaxonomySource('fallback');
           setTaxonomyError(
-            L("Couldn't recognize the server's skill list format - showing a local fallback list instead. Check the console for the raw response.")
+            L("Couldn't recognize the server's skill list format - showing a local fallback list instead.")
           );
         } else if (result.empty) {
           setTaxonomySource('fallback');
@@ -620,8 +619,9 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
   const saveSkill = async () => {
     if (!panelSkillId) return;
     if (!learnerId) {
-      console.warn('[SkillMatrix] Could not resolve a learner id from the stored user - raw value:', currentUser);
-      setSaveError("We couldn't find your learner id in your session. Try logging out and back in; if it keeps happening, check the console for the raw stored user object.");
+      // Key names only: the stored user holds the learner's email and phone (US-REL-01 AC-07).
+      console.warn('[SkillMatrix] Could not resolve a learner id from the stored user. Keys present:', Object.keys(currentUser || {}));
+      setSaveError("We couldn't find your learner id in your session. Try logging out and back in; if it keeps happening, check the console for the stored user's keys.");
       return;
     }
     setSaving(true);
@@ -741,7 +741,7 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
         <aside className="sm-taxonomy">
           <div className="sm-taxonomy-label">{L("SKILL TAXONOMY")}</div>
           <div className="sm-search">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" />
             </svg>
             <input
@@ -786,7 +786,7 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
             const haveCount = cat.skills.filter((s) => skills[s.id]).length;
             return (
               <div className="sm-category" key={cat.key}>
-                <div className="sm-category-head" onClick={() => toggleCategory(cat.key)}>
+                <div className="sm-category-head" {...clickableProps((() => toggleCategory(cat.key)))}>
                   <span className="sm-category-check" />
                   <span className="sm-category-title">
                     {cat.label}
@@ -800,7 +800,7 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
                     {cat.skills.map((s) => {
                       const owned = !!skills[s.id];
                       return (
-                        <div className="sm-skill-item" key={s.id} onClick={() => openAddSkill(s.id)}>
+                        <div className="sm-skill-item" key={s.id} {...clickableProps((() => openAddSkill(s.id)))}>
                           <span className={`sm-skill-check${owned ? ' checked' : ''}`}>{owned ? '✓' : ''}</span>
                           {s.name}
                         </div>
@@ -847,9 +847,9 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
           </div>
 
           <div className="sm-summary-row">
-            <span className="sm-summary-chip"><b>{assessmentCount}</b> {L("Assessment-derived")}</span>
-            <span className="sm-summary-chip"><b>{selfCount}</b> {L("Self-assessed")}</span>
-            <span className="sm-summary-chip avg"><b>{avgProficiency}/5</b> {L("Avg proficiency")}</span>
+            <span className="sm-summary-chip"><b>{assessmentCount}</b>{"\u00a0"}{L("Assessment-derived")}</span>
+            <span className="sm-summary-chip"><b>{selfCount}</b>{"\u00a0"}{L("Self-assessed")}</span>
+            <span className="sm-summary-chip avg"><b>{avgProficiency}/5</b>{"\u00a0"}{L("Avg proficiency")}</span>
           </div>
 
           {q && cards.length === 0 && (
@@ -865,7 +865,7 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
                 <div
                   className="sm-card"
                   key={card.id}
-                  onClick={() => openAddSkill(card.id)}
+                  {...clickableProps((() => openAddSkill(card.id)))}
                   style={{ cursor: 'pointer', animationDelay: `${Math.min(index, 10) * 45}ms` }}
                 >
                   <div className="sm-card-top">
@@ -874,7 +874,7 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
                   </div>
                   <div className="sm-card-desc">{card.description}</div>
                   <div className="sm-level-row">
-                    <span className="sm-dots">
+                    <span className="sm-dots" aria-hidden="true">
                       {[0, 1, 2, 3, 4].map((i) => (
                         <span key={i} className={`sm-dot lvl-${card.level}${i < card.level ? ' on' : ''}`} />
                       ))}
@@ -882,7 +882,7 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
                     <span className={`lvl-${card.level}`}>{lv.name}</span>
                     <span className="sm-level-badge">{L("Lv")} {card.level}/5</span>
                   </div>
-                  <div className="sm-bar-track">
+                  <div className="sm-bar-track" aria-hidden="true">
                     <div className="sm-bar-fill" style={{ width: `${(card.level / 5) * 100}%`, background: barColor(card.level) }} />
                   </div>
                   <div className="sm-card-bottom">
@@ -1000,8 +1000,8 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
 
       {duplicateSkillId && duplicateMeta && (
         <div className="sm-modal-overlay" onClick={() => setDuplicateSkillId(null)}>
-          <div className="sm-modal" onClick={(e) => e.stopPropagation()}>
-            <h3>{L("Skill already exists")}</h3>
+          <div className="sm-modal" ref={duplicateModalRef} role="dialog" aria-modal="true" aria-labelledby="sm-duplicate-title" tabIndex={-1} onClick={(e) => e.stopPropagation()}>
+            <h3 id="sm-duplicate-title">{L("Skill already exists")}</h3>
             <p><b>{duplicateMeta.name}</b> is already in your Skill Matrix. Duplicate active skill records are not permitted (BR-09 / AC-07).</p>
             <div className="sm-modal-note">{L("To change the level, click the existing skill card to edit it.")}</div>
             <div className="sm-modal-actions">

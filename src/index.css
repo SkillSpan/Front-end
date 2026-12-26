@@ -1,0 +1,45 @@
+/* Accessibility baselines shared by every screen (US-REL-03).
+   Both blocks use :where() so they have no specificity: any screen stylesheet
+   that sets its own look still wins. */
+
+/* A visible keyboard focus for any control whose own stylesheet forgot one. */
+:where(a[href], button, summary, select, textarea, input, [role="button"], [role="checkbox"], [role="radio"], [role="link"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+/* A <button> that stands in for an inline link or an icon toggle: strip the
+   browser button chrome so it looks like the span it replaced. The screen's
+   own class sets colour, weight, and size. */
+:where(button.a11y-reset-btn) {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+/* "Skip to content" link, first focusable element of the learner and company
+   shells. Hidden until it receives keyboard focus. */
+.a11y-skip-link {
+  position: absolute;
+  inset-inline-start: 8px;
+  top: -48px;
+  z-index: 10000;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+.a11y-skip-link:focus {
+  top: 8px;
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}

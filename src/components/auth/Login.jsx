@@ -5,6 +5,7 @@ import { loginUser, loginOrganization, loginWithGoogle, saveSession } from '../.
 import { GOOGLE_LOGIN_ENABLED } from '../../config';
 import { isTermsRequiredError } from '../../utils/googleAuth';
 import { useGoogleSignIn } from './useGoogleSignIn';
+import { useLoginLockout } from './useLoginLockout';
 
 // One screen, two accounts.
 //
@@ -56,6 +57,8 @@ const Login = ({
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // 429 on login (US-REL-01 AC-02): see useLoginLockout.js.
+  const lockout = useLoginLockout();
   const [showPassword, setShowPassword] = useState(false);
 
   // Google Sign-In state
@@ -70,15 +73,19 @@ const Login = ({
     setErrors({});
   };
 
-  const handleGoogleCredential = async (credential) => {
+  // `setGoogleError` comes from the hook below, which hands it back with the
+  // credential (a closure over the hook's own return value would run before it exists).
+  const handleGoogleCredential = async (credential, setGoogleError) => {
     setGoogleError('');
     setIsGoogleSubmitting(true);
     try {
       const res = await loginWithGoogle(credential, false, false);
       const { user, organizations, token } = res.data || res;
-      saveSession({ token, user, organizations });
+      // The trimmed copy saveSession() keeps is what the app holds in memory too
+      // (US-REL-01 AC-07), so a reload and a fresh login see the same user.
+      const stored = saveSession({ token, user, organizations });
       setIsGoogleSubmitting(false);
-      if (onLoginSuccess) onLoginSuccess({ user, organizations, token, role: 'student' });
+      if (onLoginSuccess) onLoginSuccess({ user: stored || user, organizations: stored?.organizations ?? organizations, token, role: 'student' });
     } catch (err) {
       setIsGoogleSubmitting(false);
       if (isTermsRequiredError(err)) {
@@ -91,13 +98,14 @@ const Login = ({
     }
   };
 
-  const { wrapRef: googleWrapRef, overlayRef: googleOverlayRef, error: googleError, setError: setGoogleError } =
+  const { wrapRef: googleWrapRef, overlayRef: googleOverlayRef, error: googleError } =
     useGoogleSignIn(handleGoogleCredential, GOOGLE_LOGIN_ENABLED);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
     // Clear the error message as soon as the user starts typing
     setErrors({ ...errors, [e.target.name]: '', general: '' });
+    lockout.dismiss();
   };
 
   const validate = () => {
@@ -120,6 +128,8 @@ const Login = ({
 
   const handleLogin = async (e) => {
     e.preventDefault();
+    if (lockout.locked) return;
+    lockout.dismiss();
     const clientErrors = validate();
     if (Object.keys(clientErrors).length > 0) {
       setErrors(clientErrors);
@@ -137,12 +147,13 @@ const Login = ({
         : await loginUser(formData.email.trim(), formData.password);
       const { user, organizations, token } = res.data || res;
 
-      saveSession({ token, user, organizations });
+      const stored = saveSession({ token, user, organizations });
 
       setIsSubmitting(false);
-      if (onLoginSuccess) onLoginSuccess({ user, organizations, token, role });
+      if (onLoginSuccess) onLoginSuccess({ user: stored || user, organizations: stored?.organizations ?? organizations, token, role });
     } catch (err) {
       setIsSubmitting(false);
+      if (lockout.start(err)) return;
       // Surface Laravel's field-level validation errors (422) when present,
       // otherwise fall back to the general message (401/invalid creds/etc).
       if (err.errors && Object.keys(err.errors).length > 0) {
@@ -207,10 +218,11 @@ const Login = ({
 
           <h1 className="login-heading">Log in to your account</h1>
           <p className="new-here-text">
-            New here? <span onClick={onSwitchToRegister} className="link-action">Create a new account</span>
+            New here? <button type="button" onClick={onSwitchToRegister} className="link-action a11y-reset-btn">Create a new account</button>
           </p>
 
           <form className="login-form" onSubmit={handleLogin} noValidate>
+            {lockout.message && <div className="error-alert" role="alert">{lockout.message}</div>}
             {errors.general && <div className="error-alert">{errors.general}</div>}
 
             <div className="input-group">
@@ -265,12 +277,12 @@ const Login = ({
 
             <div className="forgot-container">
               Forgot password?{' '}
-              <span
-                className="link-action reset-link"
+              <button type="button"
+                className="link-action reset-link a11y-reset-btn"
                 onClick={() => onForgotPassword && onForgotPassword(role)}
               >
                 Reset password
-              </span>
+              </button>
             </div>
 
             {role === 'student' && GOOGLE_LOGIN_ENABLED && (
@@ -303,8 +315,8 @@ const Login = ({
               </div>
             )}
 
-            <button type="submit" className="btn-login" disabled={isSubmitting}>
-              {isSubmitting ? 'Logging in...' : 'Log in'}
+            <button type="submit" className="btn-login" disabled={isSubmitting || lockout.locked}>
+              {isSubmitting ? 'Logging in...' : lockout.buttonLabel || 'Log in'}
             </button>
           </form>
         </div>

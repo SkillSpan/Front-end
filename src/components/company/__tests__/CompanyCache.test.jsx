@@ -14,6 +14,7 @@ vi.mock('../../../api', () => ({
   markAllNotificationsRead: vi.fn(),
   expireSession: vi.fn(),
   unwrapApiData: (res) => res?.data?.data ?? res?.data ?? res,
+  companyRequest: vi.fn().mockResolvedValue({ data: { saved: 2, contacted: 1, responded: 1 } }),
   logoutUser: vi.fn(),
   logoutAllDevices: vi.fn(),
 }));

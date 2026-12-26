@@ -26,7 +26,7 @@ export default function CTA() {
       <div className={s.bg} aria-hidden="true">
         <span className={`${s.glow} ${s.g1}`} />
         <span className={`${s.glow} ${s.g2}`} />
-        <svg className={s.arc} viewBox="0 0 1440 420" preserveAspectRatio="none">
+        <svg aria-hidden="true" focusable="false" className={s.arc} viewBox="0 0 1440 420" preserveAspectRatio="none">
           <defs>
             <linearGradient id="ctaArc" x1="0" x2="1">
               <stop offset="0" stopColor="#29a8ff" stopOpacity="0" />

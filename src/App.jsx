@@ -25,7 +25,6 @@ const CompanyWizard = lazy(() => import('./components/company/CompanyWizard'))
 const SessionExpired = lazy(() => import('./components/auth/SessionExpired'))
 const Dashboard = lazy(() => import('./components/dashboard/Dashboard'))
 const SkillMatrix = lazy(() => import('./components/skillmatrix/SkillMatrix'))
-const CareerRoles = lazy(() => import('./components/careerroles/CareerRoles'))
 const LearnerWorkspace = lazy(() => import('./components/learner/LearnerWorkspace'))
 const CompanyLayout = lazy(() => import('./components/company/CompanyLayout'))
 const CompanyDashboard = lazy(() => import('./components/company/CompanyDashboard'))
@@ -37,7 +36,7 @@ const CompanyNotifications = lazy(() => import('./components/company/notificatio
 // US-MATCH-03 (applications), US-MATCH-04 (team formation + learner invitation).
 const ProjectsList = lazy(() => import('./components/company/projects/ProjectsList'))
 const ProjectDetail = lazy(() => import('./components/company/projects/ProjectDetail'))
-const ProjectForm = lazy(() => import('./components/company/projects/ProjectForm'))
+const ProjectForm = lazy(() => import('./components/company/projects/ProjectForm.jsx'))
 const ApplicationsPage = lazy(() => import('./components/company/applications/ApplicationsPage'))
 const ApplicationDetail = lazy(() => import('./components/company/applications/ApplicationDetail'))
 const TeamFormation = lazy(() => import('./components/company/team/TeamFormation'))
@@ -153,20 +152,6 @@ function SkillMatrixPage() {
   const location = useLocation()
   const tab = new URLSearchParams(location.search).get('tab')
   return <SkillMatrix initialTab={tab} onNavigate={(key) => { if (NAV_ROUTES[key]) navigate(NAV_ROUTES[key]) }} />
-}
-
-function CareerRolesPage() {
-  const navigate = useNavigate()
-  const { authUser, logout } = useAuth()
-  return (
-    <CareerRoles
-      user={authUser}
-      onLogout={() => {
-        signOutToLanding(navigate, logout)
-      }}
-      onNavigate={(key) => { if (NAV_ROUTES[key]) navigate(NAV_ROUTES[key]) }}
-    />
-  )
 }
 
 function RequireAuth({ children }) {

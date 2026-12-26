@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import CareerGoalControl from './CareerGoalControl';
 import { getCareerRoleSkills, getCareerRoles, getSkillsMatrix, getSavedCareerRoles, setCareerRoleSaved, unwrapApiData } from "../../api";
-import { L, useUiText } from "../../i18n/useUiText";
+import { useUiText } from "../../i18n/useUiText";
 import { peekCached } from "../../cache";
 // ── Mock Data ────────────────────────────────────────────────────────────────
 // ── Utility helpers ──────────────────────────────────────────────────────────
@@ -140,7 +140,7 @@ function ReadinessGauge({ score, size = 100 }) {
   const gap = circumference - filled;
   const color = readinessColor(score);
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" className="rotate-[135deg]">
+    <svg aria-hidden="true" focusable="false" width={size} height={size} viewBox="0 0 100 100" className="rotate-[135deg]">
       <circle
         cx="50"
         cy="50"
@@ -281,16 +281,16 @@ function SkillRequirementRow({ skill, expanded, onToggle }) {
           className={`w-[18px] h-[18px] rounded-full flex items-center justify-center shrink-0 ${met ? "bg-[rgba(5,150,105,0.1)]" : "bg-[rgba(239,68,68,0.08)]"}`}
         >
           {met ? (
-            <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+            <svg aria-hidden="true" focusable="false" width="10" height="10" viewBox="0 0 10 10" fill="none">
               <path d="M2 5L4 7L8 3" stroke="#059669" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           ) : (
-            <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+            <svg aria-hidden="true" focusable="false" width="10" height="10" viewBox="0 0 10 10" fill="none">
               <path d="M3 3L7 7M7 3L3 7" stroke="#ef4444" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
           )}
         </span>
-        <svg
+        <svg aria-hidden="true" focusable="false"
           width="12"
           height="12"
           viewBox="0 0 12 12"
@@ -403,7 +403,7 @@ function RoleDetailPanel({ role, onBack, onSaveToggle, currentGoalId, onGoalSele
           onClick={onBack}
           className="flex items-center gap-[6px] text-[#64748b] hover:text-[#0a0b14] transition-colors text-[13px] font-['Inter:Medium',sans-serif] font-medium"
         >
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+          <svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 14 14" fill="none">
             <path
               d="M9 11L5 7L9 3"
               stroke="currentColor"
@@ -428,7 +428,7 @@ function RoleDetailPanel({ role, onBack, onSaveToggle, currentGoalId, onGoalSele
               </span>
               {/* Version Indicator */}
               <span className="flex items-center gap-[4px] bg-[rgba(59,139,255,0.08)] text-[#3b8bff] text-[11px] font-['Inter:Medium',sans-serif] font-medium px-[8px] py-[3px] rounded-full border border-[rgba(59,139,255,0.15)]">
-                <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                <svg aria-hidden="true" focusable="false" width="10" height="10" viewBox="0 0 10 10" fill="none">
                   <circle cx="5" cy="5" r="4" stroke="#3b8bff" strokeWidth="1" />
                   <path d="M5 3v2.5l1.5 1" stroke="#3b8bff" strokeWidth="1" strokeLinecap="round" />
                 </svg>
@@ -454,7 +454,7 @@ function RoleDetailPanel({ role, onBack, onSaveToggle, currentGoalId, onGoalSele
                 : "bg-[#f1f3fa] text-[#64748b] border border-[#e8eaf0] hover:bg-[rgba(59,139,255,0.06)] hover:text-[#3b8bff]"
             }`}
           >
-            <svg
+            <svg aria-hidden="true" focusable="false"
               width="14"
               height="14"
               viewBox="0 0 14 14"
@@ -632,7 +632,7 @@ function RoleCard({ role, onSelect, onSaveToggle, requirements: loadedRequiremen
             </span>
             {/* Version indicator */}
             <span className="text-[10px] font-['Inter:Medium',sans-serif] font-medium px-[7px] py-[2px] rounded-full bg-[rgba(100,116,139,0.08)] text-[#64748b] flex items-center gap-[4px]">
-              <svg width="9" height="9" viewBox="0 0 10 10" fill="none">
+              <svg aria-hidden="true" focusable="false" width="9" height="9" viewBox="0 0 10 10" fill="none">
                 <circle cx="5" cy="5" r="4" stroke="#64748b" strokeWidth="1" />
                 <path d="M5 3v2.5l1.5 1" stroke="#64748b" strokeWidth="1" strokeLinecap="round" />
               </svg>
@@ -652,7 +652,7 @@ function RoleCard({ role, onSelect, onSaveToggle, requirements: loadedRequiremen
           }}
           className={`w-[32px] h-[32px] rounded-[8px] flex items-center justify-center transition-all shrink-0 ${role.isSaved ? "bg-[rgba(59,139,255,0.1)] text-[#3b8bff]" : "bg-[#f1f3fa] text-[#94a3b8] hover:bg-[rgba(59,139,255,0.08)] hover:text-[#3b8bff]"}`}
         >
-          <svg
+          <svg aria-hidden="true" focusable="false"
             width="14"
             height="14"
             viewBox="0 0 14 14"
@@ -739,7 +739,7 @@ function BrowseRoles({
       {/* Search + Filter bar */}
       <div className="flex items-center gap-[12px] mb-[24px] flex-wrap">
         <div className="relative flex-1 min-w-[200px]">
-          <svg
+          <svg aria-hidden="true" focusable="false"
             className="absolute left-[12px] top-1/2 -translate-y-1/2 text-[#94a3b8]"
             width="14"
             height="14"
@@ -847,7 +847,7 @@ function SuggestedRolesSection({ roles, onSelect, onSaveToggle }) {
       <div className="flex items-center gap-[10px] mb-[16px]">
         <div className="flex items-center gap-[8px]">
           <div className="w-[28px] h-[28px] rounded-[8px] bg-gradient-to-br from-[#3b8bff] to-[#7c3aed] flex items-center justify-center">
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 14 14" fill="none">
               <path d="M7 1L8.5 5H13L9.5 7.5L11 12L7 9.5L3 12L4.5 7.5L1 5H5.5L7 1Z" fill="white" />
             </svg>
           </div>
@@ -925,7 +925,7 @@ function SavedRolesView({ roles, onSelect, onSaveToggle, onCompare }) {
     return (
       <div className="flex flex-col items-center justify-center py-[64px] text-center">
         <div className="w-[56px] h-[56px] rounded-[14px] bg-[rgba(59,139,255,0.08)] flex items-center justify-center mb-[16px]">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none">
             <path d="M5 5h14v16l-7-4-7 4V5z" stroke="#3b8bff" strokeWidth="1.5" strokeLinejoin="round" />
           </svg>
         </div>
@@ -949,7 +949,7 @@ function SavedRolesView({ roles, onSelect, onSaveToggle, onCompare }) {
             onClick={onCompare}
             className="flex items-center gap-[6px] px-[14px] py-[8px] rounded-[10px] bg-gradient-to-r from-[#3b8bff] to-[#7c3aed] text-white text-[13px] font-['Inter:Semi_Bold',sans-serif] font-semibold shadow-[0_2px_8px_rgba(59,139,255,0.3)] hover:shadow-[0_4px_14px_rgba(59,139,255,0.4)] transition-all"
           >
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 14 14" fill="none">
               <rect x="1" y="3" width="5" height="8" rx="1" stroke="white" strokeWidth="1.3" />
               <rect x="8" y="3" width="5" height="8" rx="1" stroke="white" strokeWidth="1.3" />
             </svg>
@@ -976,7 +976,7 @@ function SavedRolesView({ roles, onSelect, onSaveToggle, onCompare }) {
                       {role.category}
                     </span>
                     <span className="flex items-center gap-[4px] bg-[rgba(59,139,255,0.06)] text-[#3b8bff] text-[10px] font-['Inter:Medium',sans-serif] font-medium px-[7px] py-[2px] rounded-full">
-                      <svg width="8" height="8" viewBox="0 0 10 10" fill="none">
+                      <svg aria-hidden="true" focusable="false" width="8" height="8" viewBox="0 0 10 10" fill="none">
                         <circle cx="5" cy="5" r="4" stroke="#3b8bff" strokeWidth="1" />
                         <path d="M5 3v2.5l1.5 1" stroke="#3b8bff" strokeWidth="1" strokeLinecap="round" />
                       </svg>
@@ -1080,7 +1080,7 @@ function CompareView({ roles, onSelect }) {
               }`}
             >
               {selected.includes(role.id) && (
-                <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                <svg aria-hidden="true" focusable="false" width="10" height="10" viewBox="0 0 10 10" fill="none">
                   <path d="M2 5L4 7L8 3" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
                 </svg>
               )}
@@ -1199,7 +1199,6 @@ function CompareView({ roles, onSelect }) {
                             </td>
                           );
                         const colors = skillGapColor(skill.currentLevel, skill.requiredLevel);
-                        const met = skill.currentLevel >= skill.requiredLevel;
                         return (
                           <td key={role.id} className="px-[16px] py-[11px] text-center">
                             <div className="flex flex-col items-center gap-[4px]">
@@ -1525,7 +1524,7 @@ export default function CareerRolesView({ initialRoles = null, onSearch, searchD
           // yet" state, not an error — say so instead of leaving the page empty.
           <div data-testid="career-roles-empty" className="flex flex-col items-center justify-center py-[64px] text-center">
             <div className="w-[56px] h-[56px] rounded-[14px] bg-[rgba(59,139,255,0.08)] flex items-center justify-center mb-[16px]">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none">
                 <rect x="3" y="7" width="18" height="13" rx="2" stroke="#3b8bff" strokeWidth="1.5" />
                 <path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7" stroke="#3b8bff" strokeWidth="1.5" />
               </svg>

@@ -67,7 +67,7 @@ export default [
   ["Could not load your skill matrix.", "تعذّر تحميل مصفوفة مهاراتك."],
   ["Could not save this skill. Please try again.", "تعذّر حفظ هذه المهارة. حاول مرة أخرى."],
   ["Could not remove this skill. Please try again.", "تعذّر حذف هذه المهارة. حاول مرة أخرى."],
-  ["Couldn't recognize the server's skill list format - showing a local fallback list instead. Check the console for the raw response.", "تعذّر قراءة قائمة المهارات من الخادم، وتُعرض قائمة احتياطية محلية بدلًا منها."],
+  ["Couldn't recognize the server's skill list format - showing a local fallback list instead.", "تعذّر قراءة قائمة المهارات من الخادم، وتُعرض قائمة احتياطية محلية بدلًا منها."],
   ["Filtered for", "مصفّاة حسب"],
   ["No skills in your matrix yet. Pick a skill from the taxonomy to add it.", "لا توجد مهارات في مصفوفتك بعد. اختر مهارة من التصنيف لإضافتها."],
 ];

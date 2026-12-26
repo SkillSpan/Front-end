@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import './RegisterStep2.css';
+import { clickableProps } from '../../utils/a11y';
 
 const RegisterStep2 = ({ onNextSuccess, onBack, introText }) => {
   // The default value is null to avoid selecting the learner option automatically
@@ -87,11 +88,11 @@ const RegisterStep2 = ({ onNextSuccess, onBack, introText }) => {
 
           {error && <div className="server-error-banner">{error}</div>}
 
-          <div className="options-container">
+          <div className="options-container" role="radiogroup" aria-label="Academic status">
             {/* Student Card */}
             <div
               className={`option-card ${academicStatus === 'student' ? 'selected-card' : ''}`}
-              onClick={() => handleSelect('student')}
+              {...clickableProps(() => handleSelect('student'), 'radio')} aria-checked={academicStatus === 'student'}
             >
               <div className="option-icon" aria-hidden="true"></div>
               <div className="option-text">
@@ -103,7 +104,7 @@ const RegisterStep2 = ({ onNextSuccess, onBack, introText }) => {
             {/* Graduate Card */}
             <div
               className={`option-card ${academicStatus === 'graduate' ? 'selected-card' : ''}`}
-              onClick={() => handleSelect('graduate')}
+              {...clickableProps(() => handleSelect('graduate'), 'radio')} aria-checked={academicStatus === 'graduate'}
             >
               <div className="option-icon" aria-hidden="true"></div>
               <div className="option-text">
@@ -115,7 +116,7 @@ const RegisterStep2 = ({ onNextSuccess, onBack, introText }) => {
             {/* Professional Card */}
             <div
               className={`option-card ${academicStatus === 'professional' ? 'selected-card' : ''}`}
-              onClick={() => handleSelect('professional')}
+              {...clickableProps(() => handleSelect('professional'), 'radio')} aria-checked={academicStatus === 'professional'}
             >
               <div className="option-icon" aria-hidden="true"></div>
               <div className="option-text">

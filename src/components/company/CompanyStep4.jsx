@@ -3,6 +3,7 @@ import './CompanyRegister.css'
 import { ShieldCheckIcon, InfoIcon, FileDocIcon } from './CompanyIcons'
 import { registerOrganization } from '../../api'
 import { buildOrganizationFormData } from '../../utils/payloadMapping'
+import { clickableProps } from '../../utils/a11y'
 
 function CompanyStep4({ onNextSuccess, onBack, onNavigateToLogin, companyData }) {
   const [agreeTerms, setAgreeTerms] = useState(false)
@@ -114,8 +115,8 @@ function CompanyStep4({ onNextSuccess, onBack, onNavigateToLogin, companyData })
 
               <form onSubmit={handleSubmit} className="company-step1-form">
                 <div className="c-agreement-heading">Agreement</div>
-                <div className={`c-checkbox-card ${agreeTerms ? 'checked' : ''}`} onClick={() => { setAgreeTerms(v=>!v); setError('') }}><div className="custom-checkbox">{agreeTerms && <span className="checkmark">✓</span>}</div><span className="checkbox-text">I have read, understood, and agree to the <span className="highlight-text">Terms of Service</span>.</span></div>
-                <div className={`c-checkbox-card ${agreePrivacy ? 'checked' : ''}`} onClick={() => { setAgreePrivacy(v=>!v); setError('') }}><div className="custom-checkbox">{agreePrivacy && <span className="checkmark">✓</span>}</div><span className="checkbox-text">I have read, understood, and agree to the <span className="highlight-text">Privacy Policy</span>.</span></div>
+                <div className={`c-checkbox-card ${agreeTerms ? 'checked' : ''}`} {...clickableProps(() => { setAgreeTerms(v=>!v); setError('') }, 'checkbox')} aria-checked={agreeTerms}><div className="custom-checkbox">{agreeTerms && <span className="checkmark">✓</span>}</div><span className="checkbox-text">I have read, understood, and agree to the <span className="highlight-text">Terms of Service</span>.</span></div>
+                <div className={`c-checkbox-card ${agreePrivacy ? 'checked' : ''}`} {...clickableProps(() => { setAgreePrivacy(v=>!v); setError('') }, 'checkbox')} aria-checked={agreePrivacy}><div className="custom-checkbox">{agreePrivacy && <span className="checkmark">✓</span>}</div><span className="checkbox-text">I have read, understood, and agree to the <span className="highlight-text">Privacy Policy</span>.</span></div>
                 <div className="c-notice-box">
                   <span className="c-notice-icon"><InfoIcon size={16} /></span>
                   <p>You must accept all terms and policies to continue with your company registration.</p>
@@ -130,7 +131,7 @@ function CompanyStep4({ onNextSuccess, onBack, onNavigateToLogin, companyData })
                   <button type="button" className="c-btn-back" onClick={handleBack}>← Back</button>
                   <button type="submit" className="c-btn-next" disabled={isSubmitting || !agreeTerms || !agreePrivacy}>{isSubmitting ? 'Creating account...' : 'Next →'}</button>
                 </div>
-                <div className="c-login-text">Already Have a company account? <span onClick={onNavigateToLogin} className="c-login-link">log in</span></div>
+                <div className="c-login-text">Already Have a company account? <button type="button" onClick={onNavigateToLogin} className="c-login-link a11y-reset-btn">log in</button></div>
               </form>
             </div>
           </div>

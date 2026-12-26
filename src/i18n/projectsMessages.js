@@ -290,7 +290,7 @@ export const PROJECTS_ROWS = [
   ["d_c4a2720e", "Roadmap Milestone", "محطة في خارطة الطريق"],
   ["d_66e2c591", "Next Milestone Action", "الخطوة التالية في خارطة الطريق"],
   ["d_85833f0c", "Complete this task to advance your roadmap progress.", "أكمل هذه المهمة لتتقدم في خارطة طريقك."],
-  ["d_d850f04c", "there", ""],
+  ["d_d850f04c", "there", "صديقي"],
   ["d_fc0ed65d", "Simulation project", "مشروع محاكاة"],
   ["d_ebdf0f49", "Welcome back", "أهلاً بعودتك"],
 ];

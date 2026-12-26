@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import './SearchableSelect.css';
+import './SearchableSelect.css';
+import { clickableProps } from '../../utils/a11y';
 
 // ---------------------------------------------------------------------------
 // A plain native <select> renders its option list via the OS's own popup,
@@ -97,12 +98,15 @@ const SearchableSelect = ({
         type="button"
         className={`searchable-select-control ${hasError ? 'has-error' : ''} ${open ? 'open' : ''}`}
         onClick={handleToggle}
+        aria-haspopup="listbox"
+        aria-expanded={open}
         disabled={disabled || loading}
       >
         <span className={value ? 'searchable-select-value' : 'searchable-select-placeholder'}>
           {loading ? 'Loading…' : value || placeholder}
         </span>
         <svg
+          aria-hidden="true"
           className="searchable-select-caret"
           viewBox="0 0 24 24"
           width="16"
@@ -127,18 +131,19 @@ const SearchableSelect = ({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          <ul className="searchable-select-list">
+          <ul className="searchable-select-list" role="listbox">
             {allowClear && !query.trim() && (
               <li
                 className={`searchable-select-option searchable-select-clear ${!value ? 'selected' : ''}`}
-                onClick={() => {
+                {...clickableProps(() => {
                   if (keepOpenOnClear) {
                     onChange('');
                     setQuery('');
                   } else {
                     handleSelect('');
                   }
-                }}
+                }, 'option')}
+                aria-selected={!value}
               >
                 {clearLabel}
               </li>
@@ -147,7 +152,8 @@ const SearchableSelect = ({
             {customOffer && (
               <li
                 className="searchable-select-option searchable-select-custom"
-                onClick={() => handleSelect(customOffer)}
+                {...clickableProps(() => handleSelect(customOffer), 'option')}
+                aria-selected={false}
               >
                 {customLabel(customOffer)}
               </li>
@@ -156,7 +162,8 @@ const SearchableSelect = ({
               <li
                 key={option}
                 className={`searchable-select-option ${option === value ? 'selected' : ''}`}
-                onClick={() => handleSelect(option)}
+                {...clickableProps(() => handleSelect(option), 'option')}
+                aria-selected={option === value}
               >
                 {option}
               </li>

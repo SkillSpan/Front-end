@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from "react";
-import { getTalentDiscovery, createMentorConnection, unwrapApiData } from "../../api";
+import { getTalentDiscovery, createMentorConnection, unwrapApiData } from "../../api";
+import { useUiText } from '../../i18n/useUiText';
 // ── Mock Data ─────────────────────────────────────────────────────────────────
 const COMPANY = { name: "Talent Discovery", rep: "Live recommendations" };
 // ── Atoms ─────────────────────────────────────────────────────────────────────
@@ -41,7 +42,7 @@ function StarRating({ rating }) {
   return (
     <div className="flex items-center gap-[2px]">
       {[1, 2, 3, 4, 5].map((i) => (
-        <svg key={i} width="12" height="12" viewBox="0 0 12 12" fill="none">
+        <svg aria-hidden="true" focusable="false" key={i} width="12" height="12" viewBox="0 0 12 12" fill="none">
           <path
             d="M6 1l1.2 3.7H11L8.1 6.9l1.1 3.7L6 8.5 2.8 10.6l1.1-3.7L1 4.7h3.8L6 1z"
             fill={i <= Math.round(rating) ? "#f59e0b" : "#e8eaf0"}
@@ -72,7 +73,7 @@ function MatchBadge({ score }) {
 function HiddenField({ label }) {
   return (
     <div className="flex items-center gap-[6px] px-[10px] py-[5px] rounded-[7px] bg-[#f1f3fa] border border-[#e8eaf0]">
-      <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+      <svg aria-hidden="true" focusable="false" width="11" height="11" viewBox="0 0 11 11" fill="none">
         <rect x="1.5" y="5" width="8" height="5.5" rx="1.2" stroke="#94a3b8" strokeWidth="1.1" />
         <path d="M3 5V3.5a2.5 2.5 0 015 0V5" stroke="#94a3b8" strokeWidth="1.1" strokeLinecap="round" />
       </svg>
@@ -92,7 +93,7 @@ function TalentCard({ student, selected, onClick, scene }) {
       {isLocked ? (
         <div className="p-[16px] flex flex-col items-center justify-center text-center gap-[8px] min-h-[180px]">
           <div className="w-[44px] h-[44px] rounded-full bg-[#f1f3fa] border border-[#e8eaf0] flex items-center justify-center">
-            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+            <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 18 18" fill="none">
               <rect x="2.5" y="8" width="13" height="9" rx="2" stroke="#94a3b8" strokeWidth="1.3" />
               <path d="M5 8V6a4 4 0 018 0v2" stroke="#94a3b8" strokeWidth="1.3" strokeLinecap="round" />
             </svg>
@@ -207,6 +208,7 @@ function TalentCard({ student, selected, onClick, scene }) {
 }
 // ── Student Profile Panel ─────────────────────────────────────────────────────
 function StudentProfilePanel({ student, onClose, onContact }) {
+  const { L } = useUiText();
   const [activeTab, setActiveTab] = useState("skills");
   const isLocked = student.visibility === "locked";
   const isPartial = student.visibility === "partial";
@@ -217,18 +219,18 @@ function StudentProfilePanel({ student, onClose, onContact }) {
           <p className="font-['Inter:Semi_Bold',sans-serif] font-semibold text-[14px] text-[#0a0b14]">
             Student Profile
           </p>
-          <button
+          <button aria-label={L('Close')}
             onClick={onClose}
             className="w-[28px] h-[28px] rounded-full hover:bg-[#f1f3fa] flex items-center justify-center transition-colors"
           >
-            <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+            <svg aria-hidden="true" focusable="false" width="13" height="13" viewBox="0 0 13 13" fill="none">
               <path d="M2 2l9 9M11 2L2 11" stroke="#64748b" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
           </button>
         </div>
         <div className="flex-1 flex items-center justify-center flex-col text-center p-[32px]">
           <div className="w-[56px] h-[56px] rounded-full bg-[#f1f3fa] border border-[#e8eaf0] flex items-center justify-center mb-[14px]">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <svg aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none">
               <rect x="3" y="11" width="18" height="12" rx="2.5" stroke="#94a3b8" strokeWidth="1.4" />
               <path d="M7 11V7.5a5 5 0 0110 0V11" stroke="#94a3b8" strokeWidth="1.4" strokeLinecap="round" />
             </svg>
@@ -249,11 +251,11 @@ function StudentProfilePanel({ student, onClose, onContact }) {
       {/* Header */}
       <div className="px-[20px] py-[14px] border-b border-[#e8eaf0] flex items-center justify-between shrink-0">
         <p className="font-['Inter:Semi_Bold',sans-serif] font-semibold text-[14px] text-[#0a0b14]">Student Profile</p>
-        <button
+        <button aria-label={L('Close')}
           onClick={onClose}
           className="w-[28px] h-[28px] rounded-full hover:bg-[#f1f3fa] flex items-center justify-center transition-colors"
         >
-          <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+          <svg aria-hidden="true" focusable="false" width="13" height="13" viewBox="0 0 13 13" fill="none">
             <path d="M2 2l9 9M11 2L2 11" stroke="#64748b" strokeWidth="1.5" strokeLinecap="round" />
           </svg>
         </button>
@@ -319,7 +321,7 @@ function StudentProfilePanel({ student, onClose, onContact }) {
         <div
           className={`mt-[10px] flex items-center gap-[6px] px-[10px] py-[6px] rounded-[8px] text-[11px] font-['Inter:Regular',sans-serif] ${student.consent === "open" ? "bg-[rgba(5,150,105,0.06)] border border-[rgba(5,150,105,0.15)] text-[#059669]" : "bg-[rgba(245,158,11,0.06)] border border-[rgba(245,158,11,0.15)] text-[#f59e0b]"}`}
         >
-          <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+          <svg aria-hidden="true" focusable="false" width="11" height="11" viewBox="0 0 11 11" fill="none">
             <circle cx="5.5" cy="5.5" r="4.5" stroke="currentColor" strokeWidth="1.1" />
             <path
               d="M3.5 5.5l1.5 1.5 2.5-2.5"
@@ -449,7 +451,7 @@ function StudentProfilePanel({ student, onClose, onContact }) {
             {!student.evalSummary.authorized ? (
               <div className="rounded-[12px] border border-[#e8eaf0] p-[20px] text-center">
                 <div className="w-[44px] h-[44px] rounded-full bg-[#f1f3fa] border border-[#e8eaf0] flex items-center justify-center mx-auto mb-[10px]">
-                  <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+                  <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 18 18" fill="none">
                     <rect x="2.5" y="8" width="13" height="9" rx="2" stroke="#94a3b8" strokeWidth="1.3" />
                     <path d="M5 8V6a4 4 0 018 0v2" stroke="#94a3b8" strokeWidth="1.3" strokeLinecap="round" />
                   </svg>
@@ -535,7 +537,7 @@ function StudentProfilePanel({ student, onClose, onContact }) {
             className="w-full py-[10px] rounded-[10px] text-[13px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-white flex items-center justify-center gap-[8px] transition-all hover:opacity-90"
             style={{ background: "linear-gradient(135deg,#3b8bff,#7c3aed)" }}
           >
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 14 14" fill="none">
               <path
                 d="M1 7c0-3.31 2.69-6 6-6s6 2.69 6 6-2.69 6-6 6c-.9 0-1.76-.2-2.53-.55L1 13l.55-3.47A5.97 5.97 0 011 7z"
                 stroke="white"
@@ -547,7 +549,7 @@ function StudentProfilePanel({ student, onClose, onContact }) {
           </button>
         ) : (
           <div className="w-full py-[9px] rounded-[10px] text-[12px] font-['Inter:Medium',sans-serif] font-medium text-[#94a3b8] bg-[#f1f3fa] border border-[#e8eaf0] flex items-center justify-center gap-[6px]">
-            <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+            <svg aria-hidden="true" focusable="false" width="13" height="13" viewBox="0 0 13 13" fill="none">
               <rect x="1.5" y="6" width="10" height="6.5" rx="1.5" stroke="#94a3b8" strokeWidth="1.1" />
               <path d="M3.5 6V4a3 3 0 016 0v2" stroke="#94a3b8" strokeWidth="1.1" strokeLinecap="round" />
             </svg>
@@ -565,6 +567,7 @@ function StudentProfilePanel({ student, onClose, onContact }) {
 }
 // ── Contact Dialog ────────────────────────────────────────────────────────────
 function ContactDialog({ student, onClose, onConfirm, sent }) {
+  const { L } = useUiText();
   const [msg, setMsg] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const handleConfirm = () => {
@@ -579,11 +582,11 @@ function ContactDialog({ student, onClose, onConfirm, sent }) {
       <div className="bg-white rounded-[16px] w-[480px] shadow-2xl overflow-hidden">
         <div className="flex items-center justify-between px-[22px] py-[16px] border-b border-[#e8eaf0]">
           <h3 className="font-['Inter:Bold',sans-serif] font-bold text-[15px] text-[#0a0b14]">Send Contact Request</h3>
-          <button
+          <button aria-label={L('Close')}
             onClick={onClose}
             className="w-[28px] h-[28px] rounded-full hover:bg-[#f1f3fa] flex items-center justify-center"
           >
-            <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+            <svg aria-hidden="true" focusable="false" width="13" height="13" viewBox="0 0 13 13" fill="none">
               <path d="M2 2l9 9M11 2L2 11" stroke="#64748b" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
           </button>
@@ -592,7 +595,7 @@ function ContactDialog({ student, onClose, onConfirm, sent }) {
         {sent ? (
           <div className="flex flex-col items-center justify-center p-[36px] text-center">
             <div className="w-[56px] h-[56px] rounded-full bg-[rgba(5,150,105,0.1)] border border-[rgba(5,150,105,0.2)] flex items-center justify-center mb-[14px]">
-              <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+              <svg aria-hidden="true" focusable="false" width="26" height="26" viewBox="0 0 26 26" fill="none">
                 <path
                   d="M5 13l5 5 11-11"
                   stroke="#059669"
@@ -677,7 +680,7 @@ function ContactDialog({ student, onClose, onConfirm, sent }) {
                 className={`w-[16px] h-[16px] rounded-[4px] border flex items-center justify-center shrink-0 mt-[1px] transition-all ${confirmed ? "bg-[#3b8bff] border-[#3b8bff]" : "border-[#d1d5db]"}`}
               >
                 {confirmed && (
-                  <svg width="9" height="9" viewBox="0 0 9 9" fill="none">
+                  <svg aria-hidden="true" focusable="false" width="9" height="9" viewBox="0 0 9 9" fill="none">
                     <path
                       d="M1.5 4.5l2 2 4-4"
                       stroke="white"
@@ -837,7 +840,7 @@ export default function TalentDiscoveryView() {
             </p>
             <div className="relative">
               <div className="absolute left-[9px] top-[8px] opacity-40">
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12" fill="none">
                   <circle cx="5" cy="5" r="3.5" stroke="#0a0b14" strokeWidth="1.2" />
                   <path d="M8 8l2 2" stroke="#0a0b14" strokeLinecap="round" strokeWidth="1.2" />
                 </svg>
@@ -869,7 +872,7 @@ export default function TalentDiscoveryView() {
                     className={`w-[13px] h-[13px] rounded-[3px] border flex items-center justify-center shrink-0 ${trackFilter.includes(t) ? "bg-[#3b8bff] border-[#3b8bff]" : "border-[#d1d5db]"}`}
                   >
                     {trackFilter.includes(t) && (
-                      <svg width="8" height="8" viewBox="0 0 8 8" fill="none">
+                      <svg aria-hidden="true" focusable="false" width="8" height="8" viewBox="0 0 8 8" fill="none">
                         <path
                           d="M1 4l2 2 4-4"
                           stroke="white"
@@ -942,7 +945,7 @@ export default function TalentDiscoveryView() {
             <div className="flex items-center justify-center h-full">
               <div className="text-center">
                 <div className="w-[52px] h-[52px] rounded-[14px] bg-[rgba(239,68,68,0.08)] border border-[rgba(239,68,68,0.14)] flex items-center justify-center mx-auto mb-[12px]">
-                  <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+                  <svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 22 22" fill="none">
                     <circle cx="11" cy="11" r="9" stroke="#ef4444" strokeWidth="1.4" />
                     <path d="M11 7v4.5M11 14.5v.5" stroke="#ef4444" strokeWidth="1.5" strokeLinecap="round" />
                   </svg>
@@ -989,7 +992,7 @@ export default function TalentDiscoveryView() {
             <div className="flex items-center justify-center h-full">
               <div className="text-center max-w-[280px]">
                 <div className="w-[52px] h-[52px] rounded-[14px] bg-[rgba(59,139,255,0.06)] border border-[rgba(59,139,255,0.12)] flex items-center justify-center mx-auto mb-[14px]">
-                  <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+                  <svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 22 22" fill="none">
                     <circle cx="10" cy="10" r="7" stroke="#3b8bff" strokeWidth="1.4" />
                     <path d="M15.5 15.5l4 4" stroke="#3b8bff" strokeWidth="1.5" strokeLinecap="round" />
                     <path d="M8 10h4M10 8v4" stroke="#3b8bff" strokeWidth="1.3" strokeLinecap="round" />

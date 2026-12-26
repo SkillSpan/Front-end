@@ -20,7 +20,7 @@ function ProblemGlyph({ i }) {
     <path key="2" d="M4 18c3 0 2-6 5-6s1 5 4 5 2-9 7-9M17 5l3 3-3 3" />, // tangled path
     <path key="3" d="M7 4h10v16H7zM10 9h4M10 12h4M12 16v.01" />, // a CV with a question
   ]
-  return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{paths[i]}</svg>
+  return <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{paths[i]}</svg>
 }
 
 function SolutionViz({ kind, value }) {
@@ -49,7 +49,7 @@ function SolutionViz({ kind, value }) {
   const c = 2 * Math.PI * 20
   return (
     <div className={`${s.viz} ${s.vizScore}`} aria-hidden="true">
-      <svg viewBox="0 0 48 48" width="56" height="56">
+      <svg aria-hidden="true" focusable="false" viewBox="0 0 48 48" width="56" height="56">
         <circle cx="24" cy="24" r="20" className={s.scoreBg} />
         <circle cx="24" cy="24" r="20" className={s.scoreFg} style={{ '--c': c, '--off': c * (1 - Number(value) / 100) }} />
       </svg>
@@ -94,7 +94,7 @@ function Row({ it, i, tags }) {
       </article>
 
       <div className={s.bridge} aria-hidden="true">
-        <svg viewBox="0 0 120 40" preserveAspectRatio="none">
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 120 40" preserveAspectRatio="none">
           <path className={s.deck} d="M0 30 Q60 -6 120 30" />
           <path key={run} className={s.beam} d="M0 30 Q60 -6 120 30" pathLength="1" />
         </svg>

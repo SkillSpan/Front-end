@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { FolderKanban, Plus } from 'lucide-react';
 import './workspace/companyWorkspace.css';
+import './talent/talent.css';
 import { useCompanyI18n } from './useCompanyI18n';
 import { expireSession } from '../../api';
 import OrgStatusCard from './dashboard/OrgStatusCard';
@@ -10,6 +11,7 @@ import TasksCard from './dashboard/TasksCard';
 import NotificationsCard from './dashboard/NotificationsCard';
 import ProjectsByState from './dashboard/ProjectsByState';
 import ApplicationFunnel from './dashboard/ApplicationFunnel';
+import { TalentFunnel } from './talent/TalentLists';
 import { SectionError, SectionSkeleton } from './dashboard/SectionState';
 import CompanyAccessDenied from './CompanyAccessDenied';
 import {
@@ -235,6 +237,8 @@ export default function CompanyDashboard({ user, onNavigate, demo, previewState,
           {(f) => <ApplicationFunnel funnel={f} />}
         </Section>
       </div>
+
+      <TalentFunnel preview={sample} empty={demo === 'empty'} titled />
 
       {sample && <div className="cw-sample">{t('company.ws.sampleBanner')}</div>}
     </div>

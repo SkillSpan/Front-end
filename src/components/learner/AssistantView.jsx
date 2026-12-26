@@ -4,7 +4,7 @@ import { useAuth } from "../auth/AuthContext";
 import { clearAssistantChat, loadAssistantChat, saveAssistantChat } from "./assistantChatStorage";
 import { getTextDirection, getTextLanguage } from "../../utils/textDirection";
 import { SafeBoldText } from "../../utils/safeContent";
-import { L, useUiText } from "../../i18n/useUiText";
+import { useUiText } from "../../i18n/useUiText";
 // ═══════════════════════════════════════════════════════════════════════════════
 // Sample context is shown only when explicitly enabled for development.
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === "true";
@@ -225,7 +225,7 @@ function ReadinessResponseCard({ p }) {
       {/* Mini gauge row */}
       <div className="flex items-center gap-[14px] bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.09)] rounded-[12px] px-[14px] py-[12px]">
         <div className="relative shrink-0" style={{ width: sz, height: sz }}>
-          <svg width={sz} height={sz} viewBox={`0 0 ${sz} ${sz}`}>
+          <svg aria-hidden="true" focusable="false" width={sz} height={sz} viewBox={`0 0 ${sz} ${sz}`}>
             <circle cx={sz / 2} cy={sz / 2} r={r} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="5" />
             <circle
               cx={sz / 2}
@@ -423,7 +423,7 @@ function RoadmapResponseCard({ p }) {
   );
 }
 function ProjectRecResponseCard({ p }) {
-  const { L, lang } = useUiText();
+  const { L } = useUiText();
   const matched = p.matched;
   const gaps = p.gaps;
   const learning = p.learning;
@@ -518,7 +518,7 @@ function BoundaryCard({ p }) {
       </div>
       <div className="flex gap-[7px] bg-[rgba(59,139,255,0.07)] border border-[rgba(59,139,255,0.18)] rounded-[10px] px-[12px] py-[9px]">
         <div className="shrink-0 mt-[1px]">
-          <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+          <svg aria-hidden="true" focusable="false" width="11" height="11" viewBox="0 0 11 11" fill="none">
             <circle cx="5.5" cy="5.5" r="5" stroke="#7ca8ff" strokeWidth="1.1" />
             <path d="M5.5 5v3" stroke="#7ca8ff" strokeWidth="1.1" strokeLinecap="round" />
             <circle cx="5.5" cy="3.5" r=".6" fill="#7ca8ff" />
@@ -533,7 +533,7 @@ function BoundaryCard({ p }) {
 // PRIVACY DISCLOSURE
 // ═══════════════════════════════════════════════════════════════════════════════
 function PrivacySection() {
-  const { L, lang } = useUiText();
+  const { L } = useUiText();
   const [open, setOpen] = useState(false);
   return (
     <div className="mx-[14px] my-[10px] bg-[rgba(59,139,255,0.06)] border border-[rgba(59,139,255,0.14)] rounded-[12px] overflow-hidden">
@@ -542,7 +542,7 @@ function PrivacySection() {
         className="w-full flex items-center justify-between px-[14px] py-[11px] hover:bg-[rgba(255,255,255,0.02)] transition-colors"
       >
         <div className="flex items-center gap-[7px]">
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+          <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12" fill="none">
             <path
               d="M6 1L2 3.5v3.5C2 9.14 3.9 11 6 11s4-1.86 4-4V3.5L6 1z"
               stroke="#7ca8ff"
@@ -554,7 +554,7 @@ function PrivacySection() {
             {L("Privacy & scope information")}
           </span>
         </div>
-        <svg
+        <svg aria-hidden="true" focusable="false"
           width="10"
           height="10"
           viewBox="0 0 10 10"
@@ -598,7 +598,7 @@ function PrivacySection() {
 // REPORT POPOVER
 // ═══════════════════════════════════════════════════════════════════════════════
 function ReportMenu({ onReport, onClose }) {
-  const { L, lang } = useUiText();
+  const { L } = useUiText();
   const reasons = [
     ["unsafe", L("Unsafe"), L("Harmful or inappropriate content")],
     ["irrelevant", L("Irrelevant"), L("Doesn't address my question")],
@@ -634,7 +634,7 @@ function ReportMenu({ onReport, onClose }) {
 // MESSAGE BUBBLE
 // ═══════════════════════════════════════════════════════════════════════════════
 function MessageBubble({ msg, onReport, onHandoff, onOpenSupport }) {
-  const { L, lang } = useUiText();
+  const { L } = useUiText();
   const [showReport, setShowReport] = useState(false);
   const isUser = msg.role === "user";
   const textDirection = getTextDirection(msg.text);
@@ -723,7 +723,7 @@ function MessageBubble({ msg, onReport, onHandoff, onOpenSupport }) {
                   onClick={() => setShowReport(!showReport)}
                   className="flex items-center gap-[3px] text-[9px] text-[rgba(255,255,255,0.2)] hover:text-[rgba(255,255,255,0.5)] transition-colors opacity-0 group-hover:opacity-100"
                 >
-                  <svg width="9" height="9" viewBox="0 0 9 9" fill="none">
+                  <svg aria-hidden="true" focusable="false" width="9" height="9" viewBox="0 0 9 9" fill="none">
                     <path
                       d="M1 1.5h4l-.8 2.5H7L2.5 8l1-3H1z"
                       stroke="currentColor"
@@ -1129,7 +1129,7 @@ export default function AssistantView({ onNavigate }) {
                   background: input.trim() ? "linear-gradient(135deg,#3b8bff,#7c3aed)" : "rgba(255,255,255,0.08)",
                 }}
               >
-                <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+                <svg aria-hidden="true" focusable="false" width="11" height="11" viewBox="0 0 11 11" fill="none">
                   <path d="M1 10L10 5.5 1 1v3.5l6 1-6 1V10z" fill="white" />
                 </svg>
               </button>

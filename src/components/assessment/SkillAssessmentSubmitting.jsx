@@ -21,13 +21,13 @@ const STEPS = [
 const TOTAL_DURATION = 3000;
 
 const CheckIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+  <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
     <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 
 const DocumentIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+  <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
     <rect x="6" y="4" width="12" height="17" rx="2" />
     <path d="M9 4a1 1 0 011-1h4a1 1 0 011 1v1H9V4z" />
     <path d="M9 11h6M9 15h6" strokeLinecap="round" />
@@ -72,7 +72,7 @@ const SkillAssessmentSubmitting = ({ onDone, status = 'done', error = '', onRetr
 
       <div className="assessment-submitting-body">
         <div className="assessment-submitting-icon-wrap">
-          <svg className="assessment-submitting-ring" viewBox="0 0 120 120">
+          <svg aria-hidden="true" focusable="false" className="assessment-submitting-ring" viewBox="0 0 120 120">
             <circle className="assessment-submitting-ring-track" cx="60" cy="60" r="54" />
             <circle
               className="assessment-submitting-ring-fill"

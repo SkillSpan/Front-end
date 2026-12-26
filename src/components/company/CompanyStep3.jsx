@@ -189,7 +189,7 @@ function CompanyStep3({ onNextSuccess, onBack, onNavigateToLogin, initialData })
               </div>
 
               <div className="c-login-text">
-                Already Have a company account? <span onClick={onNavigateToLogin} className="c-login-link">log in</span>
+                Already Have a company account? <button type="button" onClick={onNavigateToLogin} className="c-login-link a11y-reset-btn">log in</button>
               </div>
             </form>
             </div>

@@ -7,6 +7,7 @@ vi.mock('../../../api', () => ({
   // US-COMP-03 guide §3: a brand-new company (all 12 states at zero).
   getCompanyDashboard: vi.fn().mockResolvedValue({ data: { counts: { projects: 0, applicationsPending: 0, unreadNotifications: 0 }, permissions: { can_publish_projects: true, can_view_projects: true, can_review_applications: true, can_manage_profile: true }, tasks: [], projectStates: { draft: 0, submitted: 0, changes_requested: 0, approved: 0, open: 0, selection: 0, active: 0, under_review: 0, completed: 0, rejected: 0, cancelled: 0, archived: 0 }, recentProjects: [], funnel: { total: 0, stages: {}, byProject: [] } } }),
   unwrapApiData: (res) => res?.data ?? null,
+  companyRequest: vi.fn().mockResolvedValue({ data: { saved: 2, contacted: 1, responded: 1 } }),
   logoutUser: vi.fn(),
   logoutAllDevices: vi.fn(),
 }));
@@ -33,6 +34,7 @@ describe('company dashboard (US-COMP-03)', () => {
     expect(screen.getByRole('heading', { name: 'Current tasks' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Projects by state' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Application funnel' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Candidate funnel' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Notifications' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Quick links' })).toBeTruthy();
     expect(screen.getByText('12 applications awaiting a decision')).toBeTruthy();
@@ -53,6 +55,8 @@ describe('company dashboard (US-COMP-03)', () => {
     expect(await screen.findByText('Welcome to SkillSpan, Rana')).toBeTruthy();
     expect(screen.queryByText('Nova Tech')).toBeNull();
     expect(screen.queryByText(/Sample data/)).toBeNull();
+    expect(await screen.findByRole('heading', { name: 'Candidate funnel' })).toBeTruthy();
+    expect(screen.getByText('Saved')).toBeTruthy();
   });
 
   it('renders in Arabic from the shared language preference', () => {

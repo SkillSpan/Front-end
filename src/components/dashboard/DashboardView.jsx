@@ -2,7 +2,7 @@ import svgPaths from "./dashboard-svg-paths.js";
 function RiFileList3Line({ className }) {
     return (<div className={className || "h-[32px] relative w-[31px]"}>
       <div className="absolute inset-[8.33%]">
-        <svg className="absolute block inset-0 size-full" fill="none" height="26.6667" preserveAspectRatio="none" viewBox="0 0 25.8333 26.6667" width="25.8333">
+        <svg aria-hidden="true" focusable="false" className="absolute block inset-0 size-full" fill="none" height="26.6667" preserveAspectRatio="none" viewBox="0 0 25.8333 26.6667" width="25.8333">
           <path d={svgPaths.p5c22af0} fill="black" id="Vector"/>
         </svg>
       </div>
@@ -11,16 +11,16 @@ function RiFileList3Line({ className }) {
 function ClarityMapSolidBadged({ className }) {
     return (<div className={className || "relative size-[27px]"}>
       <div className="absolute inset-[14.64%_5.56%_10.72%_5.56%]">
-        <svg className="absolute block inset-0 size-full" fill="none" height="20.1525" preserveAspectRatio="none" viewBox="0 0 24 20.1525" width="24">
+        <svg aria-hidden="true" focusable="false" className="absolute block inset-0 size-full" fill="none" height="20.1525" preserveAspectRatio="none" viewBox="0 0 24 20.1525" width="24">
           <path d={svgPaths.p2df584f0} fill="black" id="Vector"/>
         </svg>
       </div>
       <div className="absolute inset-[2.78%_2.78%_69.44%_69.44%]">
-        <svg className="absolute block inset-0 size-full" fill="none" height="7.5" preserveAspectRatio="none" viewBox="0 0 7.5 7.5" width="7.5">
+        <svg aria-hidden="true" focusable="false" className="absolute block inset-0 size-full" fill="none" height="7.5" preserveAspectRatio="none" viewBox="0 0 7.5 7.5" width="7.5">
           <path d={svgPaths.p37d6ea80} fill="black" id="Vector"/>
         </svg>
       </div>
-      <svg className="absolute block inset-0 size-full" fill="none" height="32" preserveAspectRatio="none" viewBox="0 0 32 32" width="32">
+      <svg aria-hidden="true" focusable="false" className="absolute block inset-0 size-full" fill="none" height="32" preserveAspectRatio="none" viewBox="0 0 32 32" width="32">
         <g id="Vector"/>
       </svg>
     </div>);
@@ -29,7 +29,7 @@ function AkarIconsStar({ className }) {
     return (<div className={className || "relative size-[24px]"}>
       <div className="absolute inset-[8.33%_-20.83%_-25%_8.33%]">
         <div className="absolute inset-[-3.57%_-3.69%_-3.63%_-3.69%]">
-          <svg className="block size-full" fill="none" height="30.0153" preserveAspectRatio="none" viewBox="0 0 28.9939 30.0153" width="28.9939">
+          <svg aria-hidden="true" focusable="false" className="block size-full" fill="none" height="30.0153" preserveAspectRatio="none" viewBox="0 0 28.9939 30.0153" width="28.9939">
             <path d={svgPaths.p2b8db100} id="Vector" stroke="black" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"/>
           </svg>
         </div>
@@ -39,7 +39,7 @@ function AkarIconsStar({ className }) {
 function ReiconFolderFiles({ className }) {
     return (<div className={className || "h-[32px] relative w-[31px]"}>
       <div className="absolute inset-[5.2%_5.21%_5.21%_5.21%]">
-        <svg className="absolute block inset-0 size-full" fill="none" height="28.668" preserveAspectRatio="none" viewBox="0 0 27.7708 28.668" width="27.7708">
+        <svg aria-hidden="true" focusable="false" className="absolute block inset-0 size-full" fill="none" height="28.668" preserveAspectRatio="none" viewBox="0 0 27.7708 28.668" width="27.7708">
           <path clipRule="evenodd" d={svgPaths.p15e49300} fill="black" fillRule="evenodd" id="Vector"/>
         </svg>
       </div>
@@ -59,7 +59,7 @@ function ReadinessGauge() {
     return (<div className="overflow-clip relative shrink-0 size-[140px]">
       <div className="absolute inset-[11.43%]">
         <div className="absolute inset-[-4.63%]">
-          <svg className="block size-full" fill="none" height="118" preserveAspectRatio="none" viewBox="0 0 118 118" width="118">
+          <svg aria-hidden="true" focusable="false" className="block size-full" fill="none" height="118" preserveAspectRatio="none" viewBox="0 0 118 118" width="118">
             <path d={svgPaths.p971c880} id="Vector" stroke="white" strokeOpacity="0.06" strokeWidth="10"/>
           </svg>
         </div>
@@ -68,7 +68,7 @@ function ReadinessGauge() {
         <div className="-rotate-90 flex-none h-[100cqw] w-[100cqh]">
           <div className="relative size-full">
             <div className="absolute inset-[-4.63%]">
-              <svg className="block size-full" fill="none" height="118" preserveAspectRatio="none" viewBox="0 0 118 118" width="118">
+              <svg aria-hidden="true" focusable="false" className="block size-full" fill="none" height="118" preserveAspectRatio="none" viewBox="0 0 118 118" width="118">
                 <path d={svgPaths.p971c880} id="Vector" stroke="url(#paint0_linear_0_24)" strokeDasharray="227.33 111.97" strokeLinecap="round" strokeWidth="10"/>
                 <defs>
                   <linearGradient gradientUnits="userSpaceOnUse" id="paint0_linear_0_24" x1="5" x2="113" y1="5" y2="5">

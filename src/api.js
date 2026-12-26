@@ -61,16 +61,55 @@ export function expireSession() {
 // Session (cookie) helpers
 // ---------------------------------------------------------------------------
 
+// US-REL-01 (AC-07): `skillspan_user` is readable by any script on the page and
+// any user can edit it, so it is display state only, never a permission. It
+// keeps just the fields screens read back from it. The rest of the login answer
+// (Google ID, role pivots, timestamps, the organization's address and contact
+// details) stays out of the browser.
+// `phone` stays for now: Company Settings pre-fills the account form from it and
+// the docs publish no GET for the company account (TODO(api): GET /auth/me).
+const SESSION_USER_FIELDS = [
+  'id', 'user_id', 'learner_id', 'uuid',
+  'name', 'full_name', 'first_name', 'last_name', 'display_name',
+  'email', 'phone', 'phone_number',
+  'readiness_score', 'readinessScore', 'career_role_title', 'role_title',
+  'organization_id',
+];
+const SESSION_ORGANIZATION_FIELDS = ['id', 'name', 'type', 'verification_status'];
+
+function pickFields(source, keys) {
+  const out = {};
+  if (!source || typeof source !== 'object') return out;
+  keys.forEach((key) => {
+    if (source[key] !== undefined) out[key] = source[key];
+  });
+  return out;
+}
+
+export function sessionUserShape(user, organizations) {
+  const shaped = pickFields(user, SESSION_USER_FIELDS);
+  if (typeof user?.career_role === 'string') shaped.career_role = user.career_role;
+  else if (user?.career_role && typeof user.career_role === 'object') shaped.career_role = pickFields(user.career_role, ['id', 'slug', 'title']);
+  const orgs = Array.isArray(organizations) ? organizations : Array.isArray(user?.organizations) ? user.organizations : [];
+  shaped.organizations = orgs.map((org) => pickFields(org, SESSION_ORGANIZATION_FIELDS));
+  return shaped;
+}
+
+// Returns the user as stored (the same trimmed shape getStoredUser() gives
+// back), so callers can hand that copy to AuthContext instead of the full answer.
 export function saveSession({ token, user, organizations } = {}) {
   // New API deployments authenticate with an HttpOnly cookie. Discard an old
   // Bearer token on login so it cannot override the fresh server cookie.
+  // TODO(api): once the backend confirms AUTH_COOKIE_EXPOSE_TOKEN is off for
+  // browser logins (US-REL-01 Q2), stop writing this readable token cookie.
   if (token) setCookie(TOKEN_COOKIE, token, SESSION_DAYS);
   else removeCookie(TOKEN_COOKIE);
-  if (user) {
-    // A different user or organization → start from an empty cache.
-    setCacheScope({ ...user, organizations: organizations || user.organizations || [] });
-    setCookie(USER_COOKIE, JSON.stringify({ ...user, organizations: organizations || [] }), SESSION_DAYS);
-  }
+  if (!user) return null;
+  const stored = sessionUserShape(user, organizations);
+  // A different user or organization → start from an empty cache.
+  setCacheScope(stored);
+  setCookie(USER_COOKIE, JSON.stringify(stored), SESSION_DAYS);
+  return stored;
 }
 
 export function getToken() {
@@ -127,6 +166,49 @@ export async function clearSessionAndRevoke() {
 // ---------------------------------------------------------------------------
 // Low level request helper
 // ---------------------------------------------------------------------------
+
+// One error shape for every client path (fetch, XHR upload, document download):
+// { status, message, errors, code, details } plus, when the server sent them,
+// `requestId` (ErrorResponse.request_id) and `retryAfter` (seconds, on 429).
+//
+// US-REL-01: 419 means the backend did not trust this page's Origin. Its CSRF
+// check needs a trusted Origin together with `X-Requested-With`. The session is
+// still valid, so a 419 is never handled like a 401 and is never retried. The
+// raw server text is English only, so the screen gets a message in the page
+// language and the server's own text stays on `serverMessage`.
+const ORIGIN_REJECTED_MESSAGE = {
+  en: 'The server could not verify this page. Refresh the page and try again.',
+  ar: 'تعذّر على الخادم التحقق من هذه الصفحة. حدّث الصفحة ثم حاول مرة أخرى.',
+};
+
+// Retry-After in whole seconds. Anything else (an HTTP date, junk) is ignored
+// rather than guessed (US-REL-01 §4.5).
+function parseRetryAfter(value) {
+  if (value == null) return undefined;
+  const text = String(value).trim();
+  return /^\d+$/.test(text) ? Number(text) : undefined;
+}
+
+function apiError(status, data, { retryAfter, fallbackMessage = 'Something went wrong. Please try again.' } = {}) {
+  const body = data && typeof data === 'object' ? data : {};
+  const error = {
+    status,
+    message: body.message || fallbackMessage,
+    errors: body.errors || {},
+    // Machine-readable error code + extra context (e.g. ASSESSMENT_ALREADY_EXISTS
+    // carries the existing assessment id) - sent by the Laravel API.
+    code: body.code,
+    details: body.details,
+  };
+  if (body.request_id) error.requestId = body.request_id;
+  if (status === 419) {
+    error.originRejected = true;
+    if (body.message) error.serverMessage = body.message;
+    error.message = ORIGIN_REJECTED_MESSAGE[currentLocale()] || ORIGIN_REJECTED_MESSAGE.en;
+  }
+  if (status === 429 && retryAfter != null) error.retryAfter = retryAfter;
+  return error;
+}
 
 // Copy handed to plain callers, so a screen that edits a response object can
 // never change the cached answer another screen gets.
@@ -253,15 +335,7 @@ async function rawRequest(
       notifySessionExpired();
     }
 
-    throw {
-      status: response.status,
-      message: data.message || 'Something went wrong. Please try again.',
-      errors: data.errors || {},
-      // Machine-readable error code + extra context (e.g. ASSESSMENT_ALREADY_EXISTS
-      // carries the existing assessment id) - sent by the Laravel API.
-      code: data.code,
-      details: data.details,
-    };
+    throw apiError(response.status, data, { retryAfter: parseRetryAfter(response.headers?.get?.('Retry-After')) });
   }
 
   return data;
@@ -622,10 +696,11 @@ export const submitEvidence = (payload, isFormData = false) =>
 // role:learner - returns only the current user's *verified* evidence.
 export const getMyEvidence = () => request('/api/v1/evidence', { method: 'GET', withAuth: true });
 
-// ⚠️ No ownership/role check on this one server-side - any signed-in user
-// can fetch any evidence record by id. Flagged, not fixed here (backend
-// issue) - don't rely on this endpoint alone to gate access to a record's
-// contents in the UI.
+// Ownership: an earlier note here said this route had no ownership check. The
+// OpenAPI docs (24 Dec 2026) say admins see any record and everyone else only
+// their own (another learner's record answers 404). Not verified live yet.
+// QA checks it under TC-02 (US-REL-01 gap 10). Either way, the backend is the
+// guard: never rely on the UI to hide a record's contents.
 export const getEvidenceById = (id) => request(`/api/v1/evidence/${id}`, { method: 'GET', withAuth: true });
 
 // role:admin - accept/reject; does NOT recalculate the skill's level/
@@ -858,7 +933,22 @@ export async function downloadCompanyDocument(url) {
   if (!API_BASE_URL) {
     throw { status: 0, configuration: true, message: 'VITE_API_BASE_URL is missing. Configure the SkillSpan API URL before building for production.', errors: {} };
   }
-  const path = /^https?:\/\//i.test(url) ? url : `${API_BASE_URL}${url}`;
+  // US-REL-01 gap 3: the url comes from the payload. Only the API's own origin
+  // is fetched, because this request carries credentials. Anything else is
+  // refused before a request is sent. It is thrown as 404 DOCUMENT_UNAVAILABLE
+  // so the documents card shows its usual "Not available" state.
+  const raw = typeof url === 'string' ? url.trim() : '';
+  let target = null;
+  try {
+    if (/^https?:\/\//i.test(raw)) target = new URL(raw);
+    else if (raw) target = new URL(`${API_BASE_URL}${raw.startsWith('/') ? '' : '/'}${raw}`);
+  } catch {
+    target = null;
+  }
+  if (!target || target.origin !== new URL(API_BASE_URL).origin) {
+    throw { status: 404, code: 'DOCUMENT_UNAVAILABLE', message: 'Document not available.', errors: {} };
+  }
+  const path = target.href;
   const headers = { Accept: 'application/json, application/octet-stream, */*' };
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -875,7 +965,7 @@ export async function downloadCompanyDocument(url) {
       clearSession();
       notifySessionExpired();
     }
-    throw { status: response.status, code: data.code, message: data.message || 'Something went wrong. Please try again.', errors: data.errors || {} };
+    throw apiError(response.status, data, { retryAfter: parseRetryAfter(response.headers?.get?.('Retry-After')) });
   }
   const disposition = response.headers.get('Content-Disposition') || '';
   const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition);
@@ -928,13 +1018,7 @@ export function uploadCompanyProfileDocument(formData, { onProgress, signal } = 
         clearSession();
         notifySessionExpired();
       }
-      reject({
-        status: xhr.status,
-        message: data.message || 'Something went wrong. Please try again.',
-        errors: data.errors || {},
-        code: data.code,
-        details: data.details,
-      });
+      reject(apiError(xhr.status, data, { retryAfter: parseRetryAfter(xhr.getResponseHeader?.('Retry-After')) }));
     };
     xhr.send(formData);
   });

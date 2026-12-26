@@ -56,4 +56,11 @@ export default [
     "ستظهر الأدوار المهنية هنا بعد نشرها. سيتم قياس جاهزيتك وأدلة مهاراتك مقابل الكتالوج المنشور.",
   ],
   ["Loading your workspace…", "جارٍ تحميل مساحة عملك…"],
+  ["Readiness score: {value} out of 100", "درجة الجاهزية: {value} من 100"],
+  ["Readiness", "الجاهزية"],
+  ["Skill match", "تطابق المهارة"],
+  ["Skill gap progress: {name}", "تقدّم فجوة المهارة: {name}"],
+  ["Match score {score} out of 100", "درجة التطابق {score} من 100"],
+  ["Match not evaluated", "لم يُقيَّم التطابق"],
+  ["Skill level {level} of 5", "مستوى المهارة {level} من 5"],
 ];

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import './CompanyLogin.css';
 import { loginOrganization, saveSession } from '../../api';
 import { ShieldCheckIcon, EyeIcon, EyeOffIcon } from './CompanyIcons';
+import { useLoginLockout } from '../auth/useLoginLockout';
 
 // The API refuses a pending organization with a tailored message. Until the
 // backend confirms a dedicated error code (TODO, to be confirmed), a 403 whose
@@ -17,10 +18,13 @@ const CompanyLogin = ({ onBack, onSwitchToRegister, onSwitchToStudentLogin, onFo
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  // 429 on organization login (US-REL-01 AC-02): see auth/useLoginLockout.js.
+  const lockout = useLoginLockout();
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
     setErrors({ ...errors, [e.target.name]: '', general: '' });
+    lockout.dismiss();
   };
 
   const validate = () => {
@@ -38,6 +42,8 @@ const CompanyLogin = ({ onBack, onSwitchToRegister, onSwitchToStudentLogin, onFo
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (lockout.locked) return;
+    lockout.dismiss();
     const clientErrors = validate();
     if (Object.keys(clientErrors).length > 0) {
       setErrors(clientErrors);
@@ -55,12 +61,15 @@ const CompanyLogin = ({ onBack, onSwitchToRegister, onSwitchToStudentLogin, onFo
 
       // Persist the session in a same-site, path-scoped cookie (see
       // utils/cookies.js) instead of localStorage.
-      saveSession({ token, user, organizations });
+      // The trimmed copy saveSession() keeps (with `organizations` on it) is
+      // also what the app holds in memory (US-REL-01 AC-07).
+      const stored = saveSession({ token, user, organizations });
 
       setIsSubmitting(false);
-      if (onLoginSuccess) onLoginSuccess({ user, organizations, token, redirectUrl });
+      if (onLoginSuccess) onLoginSuccess({ user: stored || user, organizations: stored?.organizations ?? organizations, token, redirectUrl });
     } catch (err) {
       setIsSubmitting(false);
+      if (lockout.start(err)) return;
       if (onPendingApproval && isPendingOrganizationError(err)) {
         onPendingApproval({ email: formData.email.trim() });
         return;
@@ -117,9 +126,10 @@ const CompanyLogin = ({ onBack, onSwitchToRegister, onSwitchToStudentLogin, onFo
           <div className="cl-form-inner">
             <h1 className="cl-heading">Log in to your account</h1>
             <p className="cl-subtext">
-              New here? <span className="cl-link" onClick={onSwitchToRegister}>Create a new account</span>
+              New here? <button type="button" className="cl-link a11y-reset-btn" onClick={onSwitchToRegister}>Create a new account</button>
             </p>
 
+            {lockout.message && <div className="cl-error-alert" role="alert">{lockout.message}</div>}
             {errors.general && <div className="cl-error-alert">{errors.general}</div>}
 
             <form onSubmit={handleSubmit} noValidate>
@@ -149,25 +159,25 @@ const CompanyLogin = ({ onBack, onSwitchToRegister, onSwitchToStudentLogin, onFo
                     onChange={handleChange}
                     autoComplete="current-password"
                   />
-                  <span className="cl-pass-toggle" onClick={() => setShowPassword((v) => !v)}>
+                  <button type="button" className="cl-pass-toggle a11y-reset-btn" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword}>
                     {showPassword ? <EyeIcon /> : <EyeOffIcon />}
-                  </span>
+                  </button>
                 </div>
                 {errors.password && <span className="cl-error-text">{errors.password}</span>}
               </div>
 
               <div className="cl-forgot-row">
-                Forgot password? <span className="cl-link" onClick={onForgotPassword}>Reset password</span>
+                Forgot password? <button type="button" className="cl-link a11y-reset-btn" onClick={onForgotPassword}>Reset password</button>
               </div>
 
-              <button type="submit" className="cl-submit-btn" disabled={isSubmitting}>
-                {isSubmitting ? 'Logging in...' : 'Log in'}
+              <button type="submit" className="cl-submit-btn" disabled={isSubmitting || lockout.locked}>
+                {isSubmitting ? 'Logging in...' : lockout.buttonLabel || 'Log in'}
               </button>
             </form>
 
             {onSwitchToStudentLogin && (
               <p className="cl-switch-text">
-                Not a company? <span className="cl-link" onClick={onSwitchToStudentLogin}>Log in as a student</span>
+                Not a company? <button type="button" className="cl-link a11y-reset-btn" onClick={onSwitchToStudentLogin}>Log in as a student</button>
               </p>
             )}
           </div>

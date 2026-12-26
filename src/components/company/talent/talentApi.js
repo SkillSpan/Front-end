@@ -4,7 +4,7 @@
  * Requirements: COMP-01..07, PROF-04, PORT-02/03/05, BR-PORT-06, ADL-08/16/17,
  * NFR-XFA-01/03, NFR-SEC-06/07, NFR-PERF-03, NOT-01, UC-12, TC-13, TC-24.
  *
- * REAL routes (OpenAPI, 22 Dec 2026):
+ * REAL routes (OpenAPI, 23 Dec 2026):
  *   GET /api/v1/talent            ?search&career_role(slug)&min_readiness(0–100)&sort(readiness|recent)&project_id&page&per_page(1–100)
  *                                 → data[] with career_role { id, slug, title }, readiness { score, band },
  *                                   top_skills[] TalentSkill { name, level, max_level, verified }, rank, rationale, availability
@@ -17,13 +17,18 @@
  *   POST /api/v1/talent/compare   → { student_ids }; live data used `students`, `skills` matrix, `unavailable`
  *   GET /api/v1/talent/search     → not published; live 404. Do not call.
  *   GET /api/v1/talent/candidates/{id}/summary → sprint draft name. Not in OpenAPI. Do not call.
- *
- * Sprint-document routes (TODO(api): not in the guide yet — names as proposed):
- *   POST /api/v1/talent/lists                       (US-COMP-07)
- *   POST /api/v1/talent/lists/{id}/candidates       (US-COMP-07)
- *   POST /api/v1/talent/candidates/{id}/notes       (US-COMP-07)
- *   POST /api/v1/talent/candidates/{id}/contact     (US-COMP-07)
- * ASSUMED (the screens need them; neither document names them): see TALENT_ENDPOINTS.
+ *   GET/POST /api/v1/talent/lists                 POST { name }
+ *   GET/PATCH/DELETE /api/v1/talent/lists/{list}  PATCH { name }
+ *   POST /api/v1/talent/lists/{list}/candidates   { student_id }
+ *   DELETE /api/v1/talent/lists/{list}/candidates/{student}
+ *   GET/POST /api/v1/talent/candidates/{student}/notes  POST { body }
+ *   POST /api/v1/talent/candidates/{student}/contact    { type, message, project_id? }
+ *                                 OpenAPI request lists type + project_id; 201 returns message. Keep sending message.
+ *   POST /api/v1/talent/contact-all                     { message } → { sent_to }
+ *   GET /api/v1/talent/funnel  and  GET /api/v1/company/analytics/funnel
+ *                                 both published; inner keys open. Lists + dashboard keep /talent/funnel
+ *                                 until a live company body chooses otherwise.
+ * TODO(api): Idempotency-Key header; contact type enum; contact block codes; funnel inner keys.
  *
  * Everything a candidate did not consent to share is filtered by the backend
  * before ranking (BR-05); this module only renders what comes back.
@@ -38,18 +43,18 @@ export const TALENT_ENDPOINTS = {
   filters: () => '/api/v1/talent/filters',
   candidate: (id) => `/api/v1/talent/${encodeURIComponent(id)}`,
   compare: () => '/api/v1/talent/compare', // POST { student_ids: [] }
-  // Sprint document (US-COMP-07) — TODO(api): confirm.
-  createList: () => '/api/v1/talent/lists', // POST { name, candidate_ids? }
-  addToList: (listId) => `/api/v1/talent/lists/${encodeURIComponent(listId)}/candidates`, // POST { candidate_ids: [] }
+  // US-COMP-07 — confirmed in OpenAPI 23 Dec 2026.
+  createList: () => '/api/v1/talent/lists', // POST { name }
+  addToList: (listId) => `/api/v1/talent/lists/${encodeURIComponent(listId)}/candidates`, // POST { student_id }
   addNote: (id) => `/api/v1/talent/candidates/${encodeURIComponent(id)}/notes`, // POST { body }
-  contact: (id) => `/api/v1/talent/candidates/${encodeURIComponent(id)}/contact`, // POST { type: invite|message, message, project_id? }
+  contact: (id) => `/api/v1/talent/candidates/${encodeURIComponent(id)}/contact`, // POST { type, message, project_id? }
   contactAll: () => '/api/v1/talent/contact-all', // POST { message } → { sent_to }
-  // ASSUMED — TODO(api): needed by AC-01 (rename/delete), lists screen, notes list, dashboard funnel.
   lists: () => '/api/v1/talent/lists', // GET
   listDetail: (listId) => `/api/v1/talent/lists/${encodeURIComponent(listId)}`, // GET · PATCH { name } · DELETE
   removeFromList: (listId, id) => `/api/v1/talent/lists/${encodeURIComponent(listId)}/candidates/${encodeURIComponent(id)}`, // DELETE
   notes: (id) => `/api/v1/talent/candidates/${encodeURIComponent(id)}/notes`, // GET
-  funnel: () => '/api/v1/talent/funnel', // GET { saved, contacted, responded }
+  funnel: () => '/api/v1/talent/funnel', // GET open object; sprint also names /company/analytics/funnel
+  analyticsFunnel: () => '/api/v1/company/analytics/funnel',
 };
 
 export const TALENT_PAGE_SIZE = 8;
@@ -440,12 +445,61 @@ export async function compareCandidates(ids, { preview } = {}) {
   };
 }
 
-const normList = (l = {}) => ({ id: l.id, name: l.name, createdBy: l.created_by?.name || null, createdAt: l.created_at, updatedAt: l.updated_at, count: l.candidates_count ?? (l.candidates || []).length, hiddenCount: l.hidden_count || 0, candidates: (l.candidates || []).map(normalizeCandidateRow) });
+function collectionRows(payload) {
+  const unwrapped = unwrapApiData(payload);
+  if (Array.isArray(unwrapped)) return unwrapped;
+  if (Array.isArray(unwrapped?.data)) return unwrapped.data;
+  if (Array.isArray(payload?.data)) return payload.data;
+  return [];
+}
+
+function collectionMeta(payload) {
+  const unwrapped = unwrapApiData(payload);
+  if (unwrapped && !Array.isArray(unwrapped)) {
+    if (unwrapped.meta) return unwrapped.meta;
+    if (unwrapped.last_page != null) return unwrapped;
+  }
+  return payload?.meta || {};
+}
+
+async function liveCollection(path) {
+  const first = await liveCall(path);
+  const rows = collectionRows(first);
+  const last = Number(collectionMeta(first).last_page) || 1;
+  if (last <= 1) return rows;
+  const all = [...rows];
+  const join = path.includes('?') ? '&' : '?';
+  for (let page = 2; page <= Math.min(last, 20); page += 1) {
+    const next = await liveCall(`${path}${join}page=${page}`);
+    all.push(...collectionRows(next));
+  }
+  return all;
+}
+
+const createdByOf = (value) => {
+  if (typeof value === 'string' && value.trim()) return value.trim();
+  if (value && typeof value === 'object' && typeof value.name === 'string' && value.name.trim()) return value.name.trim();
+  return null;
+};
+
+const normList = (l = {}) => ({
+  id: l.id,
+  name: l.name,
+  // Live lists send `creator: { id, name }` (24 Dec 2026); `created_by` is the preview mock's key.
+  createdBy: createdByOf(l.creator ?? l.created_by),
+  createdAt: l.created_at,
+  updatedAt: l.updated_at,
+  count: finiteOrNull(l.candidates_count) ?? (Array.isArray(l.candidates) ? l.candidates.length : null),
+  hiddenCount: finiteOrNull(l.hidden_count),
+  candidates: (l.candidates || []).map(normalizeCandidateRow),
+});
 
 export async function getLists({ preview } = {}) {
-  const res = preview ? await previewCall(() => ({ data: db.lists.map(listOut) })) : await liveCall(TALENT_ENDPOINTS.lists());
-  const d = unwrapApiData(res);
-  return (Array.isArray(d) ? d : []).map(normList);
+  if (preview) {
+    const res = await previewCall(() => ({ data: db.lists.map(listOut) }));
+    return collectionRows(res).map(normList);
+  }
+  return (await liveCollection(TALENT_ENDPOINTS.lists())).map(normList);
 }
 export async function getList(listId, { preview } = {}) {
   const res = preview ? await previewCall(() => ({ data: listOut(findList(listId)) })) : await liveCall(TALENT_ENDPOINTS.listDetail(listId));
@@ -508,9 +562,11 @@ export async function removeFromList(listId, candidateId, { preview } = {}) {
 
 const normNote = (n = {}) => ({ id: n.id, body: n.body ?? n.note ?? '', author: n.author?.name ?? n.author ?? '', at: n.created_at ?? null });
 export async function getNotes(id, { preview } = {}) {
-  const res = preview ? await previewCall(() => { if (!visible(id)) fail(404, 'NOT_FOUND', 'Not found.'); return { data: db.notes[id] || [] }; }) : await liveCall(TALENT_ENDPOINTS.notes(id));
-  const d = unwrapApiData(res);
-  return (Array.isArray(d) ? d : []).map(normNote);
+  if (preview) {
+    const res = await previewCall(() => { if (!visible(id)) fail(404, 'NOT_FOUND', 'Not found.'); return { data: db.notes[id] || [] }; });
+    return collectionRows(res).map(normNote);
+  }
+  return (await liveCollection(TALENT_ENDPOINTS.notes(id))).map(normNote);
 }
 export async function addNote(id, body, { preview, idempotencyKey } = {}) {
   const path = TALENT_ENDPOINTS.addNote(id);
@@ -546,14 +602,25 @@ export async function contactAllCandidates(message, { preview, idempotencyKey } 
     : await liveCall(TALENT_ENDPOINTS.contactAll(), { method: 'POST', body: { message }, headers: idempotencyHeaders(idempotencyKey) });
 
   const d = unwrapApiData(res) || {};
-  return { sentTo: Number(d.sent_to ?? 0) };
+  const sentTo = finiteOrNull(d.sent_to);
+  return { sentTo: sentTo == null ? 0 : sentTo };
 }
 
-/** Candidate funnel for the dashboard (COMP-07 AC-09) — aggregate counts only. */
+function funnelCount(payload, key) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null;
+  if (!Object.prototype.hasOwnProperty.call(payload, key)) return null;
+  return finiteOrNull(payload[key]);
+}
+
+/** Candidate funnel (COMP-07 AC-09) — aggregate counts only. Missing keys stay null. */
 export async function getTalentFunnel({ preview } = {}) {
   const res = preview
     ? await previewCall(() => ({ data: { saved: new Set(db.lists.flatMap((l) => l.candidate_ids.filter((x) => visible(x)))).size, contacted: new Set(db.contacts.map((c) => c.candidate_id)).size, responded: db.contacts.filter((c) => c.responded).length } }))
     : await liveCall(TALENT_ENDPOINTS.funnel());
   const d = unwrapApiData(res) || {};
-  return { saved: Number(d.saved ?? 0), contacted: Number(d.contacted ?? 0), responded: Number(d.responded ?? 0) };
+  return {
+    saved: funnelCount(d, 'saved'),
+    contacted: funnelCount(d, 'contacted'),
+    responded: funnelCount(d, 'responded'),
+  };
 }

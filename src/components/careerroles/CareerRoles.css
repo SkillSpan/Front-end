@@ -952,3 +952,9 @@
   .sr-actions { flex-direction: row; }
   .compare-ring-grid { grid-template-columns: 1fr; }
 }
+
+/* The inner input has outline: none, so the wrapper shows the focus. */
+.cr-search:focus-within {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}

@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { askAssistant, reportAssistantInteraction, createSupportRequest, unwrapApiData } from "../../api";
-import { SafeBoldText } from "../../utils/safeContent";
+import { SafeBoldText } from "../../utils/safeContent";
+import { useUiText } from '../../i18n/useUiText';
 // ═══════════════════════════════════════════════════════════════════════════════
 // Sample conversations are available only when explicitly enabled for development.
 const DEMO_MODE = import.meta.env.VITE_DEMO_MODE === "true";
@@ -289,7 +290,7 @@ function ReadinessCard({ payload }) {
       {/* Score mini gauge */}
       <div className="flex items-center gap-[12px] bg-[rgba(255,255,255,0.06)] border border-[rgba(255,255,255,0.1)] rounded-[12px] px-[14px] py-[12px]">
         <div className="relative shrink-0" style={{ width: sz, height: sz }}>
-          <svg width={sz} height={sz} viewBox={`0 0 ${sz} ${sz}`}>
+          <svg aria-hidden="true" focusable="false" width={sz} height={sz} viewBox={`0 0 ${sz} ${sz}`}>
             <circle cx={sz / 2} cy={sz / 2} r={r(sz)} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="5" />
             <circle
               cx={sz / 2}
@@ -642,7 +643,7 @@ function PrivacyBanner() {
   return (
     <div className="mx-[12px] mt-[12px] bg-[rgba(59,139,255,0.07)] border border-[rgba(59,139,255,0.15)] rounded-[12px] p-[14px]">
       <div className="flex items-center gap-[7px] mb-[6px]">
-        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+        <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12" fill="none">
           <path
             d="M6 1L2 3.5v3.5C2 9.14 3.9 11 6 11s4-1.86 4-4V3.5L6 1z"
             stroke="#7ca8ff"
@@ -741,7 +742,7 @@ function ChatMessage({ msg, onReport, onHandoff }) {
                     onClick={() => setShowReport(!showReport)}
                     className="flex items-center gap-[3px] text-[9px] font-['Inter:Regular',sans-serif] text-[rgba(255,255,255,0.25)] hover:text-[rgba(255,255,255,0.5)] transition-colors"
                   >
-                    <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                    <svg aria-hidden="true" focusable="false" width="10" height="10" viewBox="0 0 10 10" fill="none">
                       <path
                         d="M1 1.5h5l-1 3h4L3 9.5l1.5-4H1V1.5z"
                         stroke="currentColor"
@@ -807,6 +808,7 @@ function ContextBadge() {
 // MAIN ASSISTANT PANEL
 // ═══════════════════════════════════════════════════════════════════════════════
 export default function AssistantPanel({ onClose }) {
+  const { L } = useUiText();
   const [messages, setMessages] = useState([PRIVACY_MSG, ...(DEMO_MODE ? WELCOME_MSGS : [])]);
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
@@ -934,11 +936,11 @@ export default function AssistantPanel({ onClose }) {
               </p>
             </div>
           </div>
-          <button
+          <button aria-label={L('Close')}
             onClick={onClose}
             className="w-[28px] h-[28px] rounded-[8px] bg-[rgba(255,255,255,0.07)] hover:bg-[rgba(255,255,255,0.12)] flex items-center justify-center transition-colors"
           >
-            <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+            <svg aria-hidden="true" focusable="false" width="11" height="11" viewBox="0 0 11 11" fill="none">
               <path
                 d="M1.5 1.5l8 8M9.5 1.5l-8 8"
                 stroke="rgba(255,255,255,0.6)"
@@ -1005,7 +1007,7 @@ export default function AssistantPanel({ onClose }) {
             className="w-[28px] h-[28px] rounded-[8px] flex items-center justify-center transition-all shrink-0 mb-[1px] disabled:opacity-30"
             style={{ background: input.trim() ? "linear-gradient(135deg,#3b8bff,#7c3aed)" : "rgba(255,255,255,0.1)" }}
           >
-            <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+            <svg aria-hidden="true" focusable="false" width="11" height="11" viewBox="0 0 11 11" fill="none">
               <path d="M1 10L10 5.5 1 1v3.5l6 1-6 1V10z" fill="white" />
             </svg>
           </button>
