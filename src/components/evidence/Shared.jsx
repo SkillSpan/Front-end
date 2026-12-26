@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { SKILL_META, STATUS_META, TYPE_META } from "./lib/evidenceMeta";
+import { useUiText } from "../../i18n/useUiText";
 
 const ICONS = {
   Python: "/figma-icons/Python.png",
@@ -51,22 +52,24 @@ export function TypeIcon({ type, size = 16 }) {
 }
 
 export function TypeBadge({ type, className = "" }) {
+  const { L } = useUiText();
   const meta = TYPE_META[type] || TYPE_META.document;
   return <span className={`inline-flex items-center gap-1 rounded-[4px] border border-[#e5e7eb] bg-white px-1.5 py-0.5 text-[11px] font-medium text-[#4b5563] ${className}`}>
     <TypeIcon type={type} size={12} />
-    {meta.label}
+    {L(meta.label)}
   </span>;
 }
 
 export function StatusBadge({ status, size = "md" }) {
+  const { L } = useUiText();
   const meta = STATUS_META[status] || STATUS_META.pending;
   const Icon = meta.Icon;
   const colors = { pending: "#b77900", approved: "#07834f", rejected: "#c52828", revision: "#6941c6" };
   const color = colors[status] || colors.pending;
   const statusAsset = STATUS_ICONS[status];
-  return <span className={`inline-flex items-center rounded-full border px-2 py-1 font-semibold ${size === "sm" ? "gap-1 text-[11px]" : "gap-1.5 text-[11px]"}`} style={{ color, borderColor: `${color}35`, backgroundColor: `${color}0d` }}>
+  return <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-2 py-1 font-semibold ${size === "sm" ? "gap-1 text-[11px]" : "gap-1.5 text-[11px]"}`} style={{ color, borderColor: `${color}35`, backgroundColor: `${color}0d` }}>
     {statusAsset ? <img src={statusAsset} width={size === "sm" ? 11 : 12} height={size === "sm" ? 11 : 12} alt="" aria-hidden="true" className="object-contain" /> : <Icon size={size === "sm" ? 11 : 12} aria-hidden="true" />}
-    {meta.label}
+    {L(meta.label)}
   </span>;
 }
 

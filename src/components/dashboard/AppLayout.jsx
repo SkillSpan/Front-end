@@ -382,7 +382,9 @@ export default function AppLayout({
 
         <div className="app-sidebar-footer" {...clickableProps(() => go('career-journey'))} style={{ cursor: 'pointer' }}>
           <div className="footer-label">{t('footer.readiness')}</div>
-          <div className="footer-score">{Number.isFinite(Number(readinessScore)) ? Math.round(Number(readinessScore)) : readinessScore}/100</div>
+          {readinessScore == null
+            ? <div className="footer-score footer-score-empty">—</div>
+            : <div className="footer-score">{Number.isFinite(Number(readinessScore)) ? Math.round(Number(readinessScore)) : readinessScore}/100</div>}
           <div className="footer-role">{roleLabel || t('footer.careerProfile')}</div>
         </div>
       </aside>

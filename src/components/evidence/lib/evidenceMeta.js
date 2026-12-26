@@ -14,6 +14,8 @@ import {
     Terminal,
     XCircle,
 } from "lucide-react";
+import { getCurrentLang } from "../../../i18n/currentLang";
+import { L } from "../../../i18n/useUiText";
 
 const SKILL_TILE = { bg: "#F2F4F7", color: "#344054" };
 
@@ -120,7 +122,7 @@ export function fmt(value) {
     const text = String(value);
     const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(text) ? `${text}T00:00:00` : text);
     if (Number.isNaN(date.getTime())) return "";
-    return date.toLocaleDateString("en-US", {
+    return date.toLocaleDateString(getCurrentLang() === "ar" ? "ar" : "en-US", {
         month: "short",
         day: "numeric",
         year: "numeric",
@@ -147,26 +149,26 @@ function isPrivateHost(host) {
 
 export function validateUrl(type, value) {
     const url = String(value || "").trim();
-    if (!url) return "Enter a URL.";
+    if (!url) return L("Enter a URL.");
 
     let parsed;
     try {
         parsed = new URL(url);
     } catch {
-        return "That doesn't look like a valid URL.";
+        return L("That doesn't look like a valid URL.");
     }
 
-    if (parsed.protocol !== "https:") return "URL must start with https://.";
+    if (parsed.protocol !== "https:") return L("URL must start with https://.");
 
     // Same rules as the API (App\\Rules\\EvidenceUrl), so the learner sees the
     // problem here instead of a 422 after submitting. Design files may live on
     // any https host (Figma, Canva, Adobe, Sketch...), like the API allows.
     const host = parsed.hostname.toLowerCase();
-    if (isPrivateHost(host)) return "Use a public link (not localhost or a private address).";
+    if (isPrivateHost(host)) return L("Use a public link (not localhost or a private address).");
     if (type === "github") {
         const segments = parsed.pathname.split("/").filter(Boolean);
         if ((host !== "github.com" && host !== "www.github.com") || segments.length < 2) {
-            return "Enter a GitHub repository URL, e.g. https://github.com/owner/project.";
+            return L("Enter a GitHub repository URL, e.g. https://github.com/owner/project.");
         }
     }
     return "";
@@ -175,13 +177,13 @@ export function validateUrl(type, value) {
 export function validateFile(file, type) {
     const meta = TYPE_META[type];
     const allowed = (meta && meta.accept) || [".pdf"];
-    if (!file) return "Choose a file.";
+    if (!file) return L("Choose a file.");
     const extension = `.${file.name.split(".").pop().toLowerCase()}`;
     if (!allowed.includes(extension)) {
-        return `Unsupported file type. Use ${allowed.join(", ")}.`;
+        return L("Unsupported file type. Use {list}.", { list: allowed.join(", ") });
     }
     if (file.size > MAX_EVIDENCE_BYTES) {
-        return "File is too large. Maximum size is 10 MB.";
+        return L("File is too large. Maximum size is 10 MB.");
     }
     return "";
 }

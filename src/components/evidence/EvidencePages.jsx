@@ -17,7 +17,7 @@ export function EvidenceStatusPage() {
   const navigate = useNavigate();
   const { evidence, source, reload } = useEvidence();
   if (source === 'error') {
-    return <EvidenceShell><ErrorState onRetry={reload} onContactSupport={() => window.alert('Please contact SkillSpan support.')} /></EvidenceShell>;
+    return <EvidenceShell><ErrorState onRetry={reload} onContactSupport={() => navigate('/support')} /></EvidenceShell>;
   }
   return (
     <EvidenceShell>
@@ -98,7 +98,7 @@ function SkillPicker({ skills, loading, error, onRetry, myIds, value, onChange }
               const picked = skills.find((s) => String(s.id) === e.target.value);
               onChange(picked ? { skill: picked.name, skillId: picked.id, category: picked.category || '', level: '' } : null);
             }}
-            className="w-full rounded-lg border border-[#d0d5dd] bg-white px-3 py-2.5 text-sm text-[#101828] focus:border-[var(--blue)] focus:outline-none"
+            className="w-full rounded-lg border border-[#d0d5dd] bg-white px-3 py-2.5 text-[16px] text-[#101828] sm:text-sm focus:border-[var(--blue)] focus:outline-none"
           >
             <option value="">{loading ? L("Loading skills...") : L("Choose a skill")}</option>
             {mine.length > 0 && (

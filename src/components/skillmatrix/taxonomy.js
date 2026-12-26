@@ -82,7 +82,7 @@ export function levelInfo(value) {
   const n = Number(value);
   const index = Number.isFinite(n) ? Math.round(Math.max(0, Math.min(5, n))) : 0;
   const recorded = Number.isFinite(n) ? Math.max(0, Math.min(5, n)) : 0;
-  return { ...(LEVELS[index] ?? LEVELS[0]), name: `Recorded level ${recorded}/5` };
+  return { ...(LEVELS[index] ?? LEVELS[0]), recorded, name: `Recorded level ${recorded}/5` };
 }
 
 export function findSkillById(id) {

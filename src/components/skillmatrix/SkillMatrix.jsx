@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './SkillMatrix.css';
 import { TAXONOMY as FALLBACK_TAXONOMY, LEVELS, levelInfo } from './taxonomy';
@@ -129,26 +129,17 @@ function findSkillInTaxonomy(taxonomy, id) {
 // undefined values).
 
 
-function pickFirstUnowned(taxonomy, skills) {
-  for (const cat of taxonomy) {
-    for (const s of cat.skills) {
-      if (!skills[s.id]) return s.id;
-    }
-  }
-  return taxonomy[0]?.skills[0]?.id;
-}
-
 const PALETTE = ['#4f46e5', '#7c3aed', '#059669', '#ea580c', '#e11d48', '#0891b2', '#ca8a04', '#9333ea'];
 function confidenceToLabel(score, algorithmVersion) {
   if (algorithmVersion === 'skill-confidence-v2-baseline') {
-    if (score >= 80) return L("High");
+    if (score >= 80) return 'High';
     if (score >= 60) return 'Good';
     if (score >= 30) return 'Moderate';
-    return L("Low");
+    return 'Low';
   }
-  if (score >= 70) return L("High");
-  if (score >= 40) return L("Medium");
-  return L("Low");
+  if (score >= 70) return 'High';
+  if (score >= 40) return 'Medium';
+  return 'Low';
 }
 
 function labelToConfidence(label) {
@@ -268,7 +259,7 @@ function mapMatrixRows(rows, learnerId) {
 }
 
 export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
-  const { L } = useUiText();
+  const { L, isRtl } = useUiText();
   const { authUser, logout } = useAuth();
   const navigate = useNavigate();
   const currentUser = authUser || getStoredUser();
@@ -305,6 +296,11 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
   const [panelSkillId, setPanelSkillId] = useState(null);
   const [panelLevel, setPanelLevel] = useState(1);
   const [duplicateSkillId, setDuplicateSkillId] = useState(null);
+  // Small screens start with the skill list folded, so the learner's own cards
+  // come first. Ignored on wide screens, where the list is always visible.
+  const [taxonomyOpen, setTaxonomyOpen] = useState(false);
+  const panelRef = useRef(null);
+  const searchRef = useRef(null);
   const duplicateModalRef = useFocusTrap(!!duplicateSkillId, () => setDuplicateSkillId(null));
   const [readinessScore, setReadinessScore] = useState(null);
   const [roleLabel, setRoleLabel] = useState('');
@@ -399,7 +395,7 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
             list.find((row) => nameOf(row) === wanted) ||
             list.find((row) => nameOf(row) && (nameOf(row).includes(wanted) || wanted.includes(nameOf(row))));
           specId = match?.id ?? null;
-          if (specId == null) return finish(null, `Couldn't match “${label}” to a specialization, so all skills are shown.`);
+          if (specId == null) return finish(null, L("Couldn't match “{spec}” to a specialization, so all skills are shown.", { spec: label }));
         }
         let roles = rowsOf(await getCareerRoles({ specializationId: specId, perPage: 50 })).filter((r) => r?.id != null);
         if (roles.some((r) => specIdsOfRole(r).length > 0)) {
@@ -408,7 +404,7 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
             return ids.length === 0 || ids.includes(String(specId));
           });
         }
-        if (!roles.length) return finish(null, `No career roles are linked to “${label || 'your specialization'}” yet, so all skills are shown.`);
+        if (!roles.length) return finish(null, L("No career roles are linked to “{spec}” yet, so all skills are shown.", { spec: label || L("your specialization") }));
         const settled = await Promise.allSettled(roles.map((r) => getCareerRoleSkills(r.id)));
         const ids = new Set();
         const names = new Set();
@@ -441,7 +437,7 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
         if (!cancelled) setSpecSkillNames(names);
         finish(ids, '');
       } catch (err) {
-        finish(null, 'Could not load the skills for your specialization, so all skills are shown.');
+        finish(null, L("Could not load the skills for your specialization, so all skills are shown."));
         console.warn('[skill-matrix] specialization lookup failed:', err);
       }
     })();
@@ -616,6 +612,28 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
 
   const closePanel = () => setPanelSkillId(null);
 
+  const openEditSkill = (skillId) => {
+    setPanelSkillId(skillId);
+    setPanelLevel(skills[skillId].level);
+  };
+
+  // "Add Skill" leads to the skill list so the learner picks the skill.
+  const browseSkills = () => {
+    setTaxonomyOpen(true);
+    searchRef.current?.focus({ preventScroll: true });
+    searchRef.current?.scrollIntoView?.({ block: 'center' });
+  };
+
+  // Below 1280px the panel covers the page, so bring focus into it and give it
+  // back to the card or skill that opened it.
+  const panelOpen = panelSkillId != null;
+  useEffect(() => {
+    if (!panelOpen) return undefined;
+    const opener = document.activeElement;
+    panelRef.current?.focus({ preventScroll: true });
+    return () => { if (opener?.isConnected) opener.focus({ preventScroll: true }); };
+  }, [panelOpen]);
+
   const saveSkill = async () => {
     if (!panelSkillId) return;
     if (!learnerId) {
@@ -626,7 +644,7 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
     }
     setSaving(true);
     setSaveError(null);
-    const confidence = L("Low"); // self-assessed entries always start at Low confidence (BR-08)
+    const confidence = 'Low'; // self-assessed entries always start at Low confidence (BR-08)
     try {
       const existingRowId = rowIds[panelSkillId];
       if (existingRowId) {
@@ -665,7 +683,7 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
     // skill's id from the skills table (panelSkillId), not the matrix row id,
     // so the row id (which may be missing right after adding) is not needed.
     if (!skills[panelSkillId]) return;
-    if (!window.confirm('Remove this skill from your Skill Matrix?')) return;
+    if (!window.confirm(L("Remove this skill from your Skill Matrix?"))) return;
     setSaving(true);
     setSaveError(null);
     try {
@@ -691,12 +709,11 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
   const goEditExisting = () => {
     const id = duplicateSkillId;
     setDuplicateSkillId(null);
-    if (id) {
-      setPanelSkillId(id);
-      setPanelLevel(skills[id].level);
-    }
+    if (id) openEditSkill(id);
   };
 
+  // A search always shows its matches, even with the list folded.
+  const taxonomyShown = taxonomyOpen || !!q;
   const panelMeta = panelSkillId ? findSkillInTaxonomy(taxonomy, panelSkillId) : null;
   const duplicateMeta = duplicateSkillId ? findSkillInTaxonomy(taxonomy, duplicateSkillId) : null;
   const isEditingExisting = panelSkillId && skills[panelSkillId];
@@ -714,7 +731,7 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
         contentClassName="skillmatrix-app-content"
       >
         <div className="sm-shell">
-          <div className="sm-loading">Loading your skill matrix…</div>
+          <div className="sm-loading">{L("Loading your skill matrix…")}</div>
         </div>
       </AppLayout>
     );
@@ -745,6 +762,7 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
               <circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" />
             </svg>
             <input
+              ref={searchRef}
               type="text"
               placeholder={L("Search skills...")}
               value={query}
@@ -752,17 +770,30 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
               onKeyDown={(e) => { if (e.key === 'Escape') setQuery(''); }}
             />
           </div>
+          <button
+            type="button"
+            className="sm-taxonomy-toggle"
+            aria-expanded={taxonomyShown}
+            aria-controls="sm-taxonomy-body"
+            onClick={() => setTaxonomyOpen((v) => !v)}
+            disabled={!!q}
+          >
+            {taxonomyShown ? L("Hide skill list") : L("Browse skills to add")}
+            <span aria-hidden="true">{taxonomyShown ? '▴' : '▾'}</span>
+          </button>
+
+          <div id="sm-taxonomy-body" className={`sm-taxonomy-body${taxonomyShown ? ' is-open' : ''}`}>
 
           {!showAllSpecs && !isFiltered && profileLoaded && (specFilterNote || (specSkillIds && specialization)) && (
             <div style={{ fontSize: 12, color: '#92400e', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 8, padding: '6px 10px', margin: '0 0 10px' }}>
               {specFilterNote ||
-                `Every skill in the list is linked to the career roles of “${specialization}”, so nothing could be hidden. If that looks wrong, the specialization-to-role links in the backend may need a check.`}
+                L("Every skill in the list is linked to the career roles of “{spec}”, so nothing could be hidden.", { spec: specialization })}
             </div>
           )}
 
           {(isFiltered || showAllSpecs) && specialization && (
             <div style={{ fontSize: 12, color: '#6b7280', margin: '0 0 10px' }}>
-              {showAllSpecs ? L("Showing all specializations") : `Filtered for ${specialization}`}{' · '}
+              {showAllSpecs ? L("Showing all specializations") : L("Filtered for {spec}", { spec: specialization })}{' · '}
               <button
                 type="button"
                 onClick={() => setShowAllSpecs((v) => !v)}
@@ -775,8 +806,8 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
 
           {q && searchedTaxonomy.length === 0 && (
             <div style={{ padding: '12px 4px', fontSize: 13, opacity: 0.7 }}>
-              No skills match “{query.trim()}”.
-              {isFiltered && !showAllSpecs && ' Try “Show all” above to search every specialization.'}
+              {L("No skills match “{q}”.", { q: query.trim() })}
+              {isFiltered && !showAllSpecs && ` ${L("Try “Show all” above to search every specialization.")}`}
             </div>
           )}
 
@@ -790,10 +821,10 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
                   <span className="sm-category-check" />
                   <span className="sm-category-title">
                     {cat.label}
-                    <div className="sm-category-count">{cat.skills.length} skills</div>
+                    <div className="sm-category-count">{L("{n} skills", { n: cat.skills.length })}</div>
                   </span>
                   {haveCount > 0 && <span className="sm-category-badge">+{haveCount}</span>}
-                  <span className="sm-category-chevron">{isOpen ? '▾' : '▸'}</span>
+                  <span className="sm-category-chevron">{isOpen ? '▾' : isRtl ? '◂' : '▸'}</span>
                 </div>
                 {isOpen && (
                   <div className="sm-skill-list">
@@ -802,7 +833,7 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
                       return (
                         <div className="sm-skill-item" key={s.id} {...clickableProps((() => openAddSkill(s.id)))}>
                           <span className={`sm-skill-check${owned ? ' checked' : ''}`}>{owned ? '✓' : ''}</span>
-                          {s.name}
+                          <bdi>{s.name}</bdi>
                         </div>
                       );
                     })}
@@ -824,6 +855,7 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
               </div>
             ))}
           </div>
+          </div>
         </aside>
 
         {/* Middle: skill matrix */}
@@ -831,16 +863,16 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
           <div className="sm-main-head">
             <div>
               <h1>{L("My Skill Matrix")}</h1>
-              <p>{skillIds.length} skills · {assessmentCount} assessment-derived · {selfCount} self-assessed{evidenceCount > 0 ? ` · ${evidenceCount} evidence-based` : ""}</p>
+              <p>{L("{n} skills · {a} assessment-derived · {s} self-assessed", { n: skillIds.length, a: assessmentCount, s: selfCount })}{evidenceCount > 0 ? ` · ${L("{n} evidence-based", { n: evidenceCount })}` : ""}</p>
             </div>
             <div className="sm-head-actions">
               <div className="sm-tabs">
                 <button type="button" className={`sm-tab${tab === 'all' ? ' active' : ''}`} onClick={() => setTab('all')}>{L("All Skills")}</button>
                 <button type="button" className={`sm-tab${tab === 'assessment' ? ' active' : ''}`} onClick={() => setTab('assessment')}>{L("Assessment")}</button>
                 <button type="button" className={`sm-tab${tab === 'self' ? ' active' : ''}`} onClick={() => setTab('self')}>{L("Self-Assessed")}</button>
-                {evidenceCount > 0 && <button type="button" className={`sm-tab${tab === 'evidence' ? ' active' : ''}`} onClick={() => setTab('evidence')}>Evidence</button>}
+                {evidenceCount > 0 && <button type="button" className={`sm-tab${tab === 'evidence' ? ' active' : ''}`} onClick={() => setTab('evidence')}>{L("Evidence")}</button>}
               </div>
-              <button type="button" className="btn-add-skill" onClick={() => openAddSkill(pickFirstUnowned(visibleTaxonomy, skills))}>
+              <button type="button" className="btn-add-skill" onClick={browseSkills}>
                 {L("+ Add Skill")}
               </button>
             </div>
@@ -854,7 +886,7 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
 
           {q && cards.length === 0 && (
             <div style={{ padding: '24px 4px', fontSize: 14, opacity: 0.7 }}>
-              No skills match “{query.trim()}”.
+              {L("No skills match “{q}”.", { q: query.trim() })}
             </div>
           )}
 
@@ -865,11 +897,11 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
                 <div
                   className="sm-card"
                   key={card.id}
-                  {...clickableProps((() => openAddSkill(card.id)))}
+                  {...clickableProps((() => openEditSkill(card.id)))}
                   style={{ cursor: 'pointer', animationDelay: `${Math.min(index, 10) * 45}ms` }}
                 >
                   <div className="sm-card-top">
-                    <span className="sname">{card.name}</span>
+                    <span className="sname"><bdi>{card.name}</bdi></span>
                     <span className={`sm-card-cat cat-${card.category}`}>{card.category}</span>
                   </div>
                   <div className="sm-card-desc">{card.description}</div>
@@ -879,7 +911,7 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
                         <span key={i} className={`sm-dot lvl-${card.level}${i < card.level ? ' on' : ''}`} />
                       ))}
                     </span>
-                    <span className={`lvl-${card.level}`}>{lv.name}</span>
+                    <span className={`lvl-${card.level}`}>{L("Recorded level {n}/5", { n: lv.recorded })}</span>
                     <span className="sm-level-badge">{L("Lv")} {card.level}/5</span>
                   </div>
                   <div className="sm-bar-track" aria-hidden="true">
@@ -887,14 +919,14 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
                   </div>
                   <div className="sm-card-bottom">
                     {card.source === 'assessment' ? (
-                      <span className="sm-source-badge src-assessment">⟳ Assessment</span>
+                      <span className="sm-source-badge src-assessment">⟳ {L("Assessment")}</span>
                     ) : card.source === 'evidence' ? (
-                      <span className="sm-source-badge src-assessment">✓ Evidence-based</span>
+                      <span className="sm-source-badge src-assessment">✓ {L("Evidence-based")}</span>
                     ) : (
-                      <span className="sm-source-badge src-self">🕐 Self-assessed</span>
+                      <span className="sm-source-badge src-self">🕐 {L("Self-assessed")}</span>
                     )}
-                    <span className={`sm-confidence conf-${['Good', 'Moderate'].includes(card.confidence) ? L("Medium") : card.confidence}`}>
-                      <span className="cdot" /> {card.confidence} confidence
+                    <span className={`sm-confidence conf-${['Good', 'Moderate'].includes(card.confidence) ? 'Medium' : card.confidence}`}>
+                      <span className="cdot" /> {L(`${card.confidence} confidence`)}
                     </span>
                   </div>
                 </div>
@@ -904,32 +936,40 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
 
           <div className="sm-info-banner">
             <span>
-              <b>Skill sources:</b> Assessment-derived entries come from assessment results. Evidence-based entries combine approved evidence sources. Evidence confidence reflects support, verification and recency, not answer completion or professional mastery. Self-assessed entries are levels you provide. Assessment levels describe performance on assessed questions, not professional expertise. A zero score does not establish that you have no experience. You can add skills from the taxonomy or adjust self-assessed levels.
+              <b>{L("Skill sources:")}</b> {L("Assessment-derived entries come from assessment results. Evidence-based entries combine approved evidence sources. Evidence confidence reflects support, verification and recency, not answer completion or professional mastery. Self-assessed entries are levels you provide. Assessment levels describe performance on assessed questions, not professional expertise. A zero score does not establish that you have no experience. You can add skills from the taxonomy or adjust self-assessed levels.")}
             </span>
           </div>
         </main>
 
         {/* Right: add skill panel */}
         {panelSkillId && panelMeta && (
-          <aside className="sm-panel">
+          <>
+          <div className="sm-panel-backdrop" aria-hidden="true" onClick={() => { if (!saving) closePanel(); }} />
+          <aside
+            className="sm-panel"
+            ref={panelRef}
+            tabIndex={-1}
+            aria-label={isEditingExisting ? L("EDIT SKILL") : L("ADD SKILL")}
+            onKeyDown={(e) => { if (e.key === 'Escape' && !saving) closePanel(); }}
+          >
             <div className="sm-panel-head">
               <span className="sm-panel-label">{isEditingExisting ? L("EDIT SKILL") : L("ADD SKILL")}</span>
-              <button type="button" className="sm-panel-close" onClick={closePanel}>✕</button>
+              <button type="button" className="sm-panel-close" onClick={closePanel} aria-label={L("Close")}>✕</button>
             </div>
 
             <div className="sm-panel-skill">
               <span className="sm-panel-avatar">{panelMeta.name[0]}</span>
               <div>
-                <div className="sk-name">{panelMeta.name}</div>
+                <div className="sk-name"><bdi>{panelMeta.name}</bdi></div>
                 <div className="sk-cat">{panelMeta.categoryLabel}</div>
               </div>
             </div>
 
-            <textarea rows={2} readOnly value={panelMeta.description} />
+            {panelMeta.description && <textarea rows={2} readOnly aria-label={panelMeta.name} value={panelMeta.description} />}
 
             <div className="sm-field-label">
               {L("PROFICIENCY LEVEL")}
-              <span className="sm-level-tag">{panelLevel} / 5 — {levelInfo(panelLevel).name}</span>
+              <span className="sm-level-tag"><bdi>{panelLevel} / 5</bdi></span>
             </div>
             <div className="sm-level-grid">
               {LEVELS.map((lv) => (
@@ -940,14 +980,14 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
                   onClick={() => setPanelLevel(lv.value)}
                 >
                   <div className="lnum">{lv.value}</div>
-                  <div className="llabel">{lv.label}</div>
+                  <div className="llabel">{L(lv.label)}</div>
                 </button>
               ))}
             </div>
 
             <div className="sm-level-desc">
-              <div className="ld-title">{levelInfo(panelLevel).name}</div>
-              <div className="ld-sub">{levelInfo(panelLevel).desc}</div>
+              <div className="ld-title">{L("Recorded level {n}/5", { n: panelLevel })}</div>
+              <div className="ld-sub">{L(levelInfo(panelLevel).desc)}</div>
             </div>
 
             <div className="sm-scale-dots">
@@ -956,7 +996,7 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
               ))}
             </div>
 
-            <div className="sm-field-label">SKILL SOURCE (BR-06 · BR-07)</div>
+            <div className="sm-field-label">{L("SKILL SOURCE")}</div>
             <div className="sm-source-option disabled">
               <span className="sm-source-radio" />
               <div>
@@ -995,6 +1035,7 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
               </div>
             </div>
           </aside>
+          </>
         )}
       </div>
 
@@ -1002,7 +1043,7 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
         <div className="sm-modal-overlay" onClick={() => setDuplicateSkillId(null)}>
           <div className="sm-modal" ref={duplicateModalRef} role="dialog" aria-modal="true" aria-labelledby="sm-duplicate-title" tabIndex={-1} onClick={(e) => e.stopPropagation()}>
             <h3 id="sm-duplicate-title">{L("Skill already exists")}</h3>
-            <p><b>{duplicateMeta.name}</b> is already in your Skill Matrix. Duplicate active skill records are not permitted (BR-09 / AC-07).</p>
+            <p><b>{duplicateMeta.name}</b> {L("is already in your Skill Matrix. Duplicate active skill records are not permitted.")}</p>
             <div className="sm-modal-note">{L("To change the level, click the existing skill card to edit it.")}</div>
             <div className="sm-modal-actions">
               <button type="button" className="btn-dismiss" onClick={() => setDuplicateSkillId(null)}>{L("Dismiss")}</button>

@@ -59,3 +59,14 @@ describe('evidence links', () => {
     expect(reviewer.container.querySelector('img[src="x"]')).toBeNull();
   });
 });
+
+// The evidence record has no confidence field, so the screen must not invent one.
+it.each(['pending', 'verified', 'rejected', 'revision'])('Evidence Detail shows no made-up percentage (%s)', (verification_status) => {
+  const { container } = render(<EvidenceDetail record={mapEvidenceRecord({ id: 5, skill: { id: 4, name: 'PHP' }, description: 'Shop API', verification_status })} />);
+  expect(container.textContent).not.toMatch(/\d\s*%/);
+});
+
+it('Evidence Detail shows the reviewer note even without a review date or reviewer name', () => {
+  render(<EvidenceDetail record={mapEvidenceRecord({ id: 6, skill: { id: 4, name: 'PHP' }, description: 'Shop API', verification_status: 'rejected', reviewer_notes: 'The repository is private.' })} />);
+  expect(screen.getByText('The repository is private.')).toBeTruthy();
+});

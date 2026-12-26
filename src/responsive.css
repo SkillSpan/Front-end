@@ -628,11 +628,6 @@ table {
   .skillmatrix-app-content .sm-head-actions > * {
     width: 100%;
   }
-
-  .skillmatrix-app-content .sm-panel {
-    left: 0 !important;
-    max-width: 100vw;
-  }
 }
 
 /* ---------- Career Roles: tables become cards/scroll areas ---------------- */

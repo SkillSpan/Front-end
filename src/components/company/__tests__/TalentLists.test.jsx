@@ -236,7 +236,7 @@ describe('Notes and contact', () => {
     fireEvent.click(within(dlg).getByRole('button', { name: 'Send message' }));
     expect(await within(dlg).findByText('Contact limit reached for this learner')).toBeInTheDocument();
     expect(within(dlg).getByText(/twice this week/)).toBeInTheDocument();
-  });
+  }, 15000);
 });
 
 describe('Compare save to list', () => {

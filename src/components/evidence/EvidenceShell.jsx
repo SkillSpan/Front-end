@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthContext';
 import { signOutToLanding } from '../auth/signOut';
 import { NAV_ROUTES } from '../../navRoutes';
 import { useEvidence } from './EvidenceContext';
+import { useGoalReadiness } from '../dashboard/useGoalReadiness';
 import { useUiText } from "../../i18n/useUiText";
 import './evidence.css';
 
@@ -17,6 +18,7 @@ export default function EvidenceShell({ children }) {
   const active = pathname.startsWith('/record') ? 'record' : 'evidence';
   const { authUser, logout } = useAuth();
   const { source, reload } = useEvidence();
+  const { readinessScore, roleLabel } = useGoalReadiness();
 
   return (
     <AppLayout
@@ -24,8 +26,8 @@ export default function EvidenceShell({ children }) {
       user={authUser}
       onLogout={() => signOutToLanding(navigate, logout)}
       onNavigate={(key) => { if (NAV_ROUTES[key]) navigate(NAV_ROUTES[key]); }}
-      readinessScore={Number(authUser?.readiness_score ?? authUser?.readinessScore ?? 0) || 0}
-      roleLabel={authUser?.career_role?.title ?? authUser?.career_role_title ?? authUser?.role_title ?? ''}
+      readinessScore={readinessScore}
+      roleLabel={roleLabel}
     >
       <div className="evidence-scope">
         {source === 'preview' && (
@@ -37,7 +39,7 @@ export default function EvidenceShell({ children }) {
         )}
         {source === 'loading' ? (
           <div className="flex items-center justify-center gap-2 py-24 text-xs text-[#667085]">
-            <Loader2 size={16} className="animate-spin" />Loading evidence…
+            <Loader2 size={16} className="animate-spin" />{L("Loading evidence…")}
           </div>
         ) : children}
       </div>

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 /*
@@ -167,6 +167,42 @@ describe('learner skill matrix page', () => {
     await waitFor(() => expect(screen.getAllByText('Business Requirements').length).toBeGreaterThan(0));
     // 2.5 rounds to 3 under Math.round, so no crash and a real label.
     expect(screen.queryByText(/Cannot read/)).not.toBeInTheDocument();
+  });
+
+  it('folds the skill list, and opens it on demand or while searching', async () => {
+    render(<MemoryRouter><SkillMatrix onNavigate={vi.fn()} /></MemoryRouter>);
+    const toggle = await screen.findByRole('button', { name: /Browse skills to add/ });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(toggle);
+    fireEvent.change(screen.getByPlaceholderText('Search skills...'), { target: { value: 'a' } });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('moves focus into the skill panel, closes it on Escape and shows no internal codes', async () => {
+    const { container } = render(<MemoryRouter><SkillMatrix onNavigate={vi.fn()} /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: '+ Add Skill' }));
+    expect(screen.getByPlaceholderText('Search skills...')).toHaveFocus();
+    const add = screen.getByRole('button', { name: /REST APIs/ });
+    add.focus();
+    fireEvent.click(add);
+    const panel = container.querySelector('.sm-panel');
+    expect(panel).toHaveFocus();
+    expect(panel.textContent).not.toMatch(/BR-\d|AC-\d/);
+    fireEvent.keyDown(panel, { key: 'Escape' });
+    expect(container.querySelector('.sm-panel')).toBeNull();
+    expect(add).toHaveFocus();
+  });
+
+  it('opens a skill card straight in edit mode', async () => {
+    mocks.getSkillsMatrix.mockResolvedValue({ data: [{ id: 1, learner_id: 68, skill_id: 10, level: '3.00', confidence_score: 30, source_type: 'self' }] });
+    const { container } = render(<MemoryRouter><SkillMatrix onNavigate={vi.fn()} /></MemoryRouter>);
+    await waitFor(() => expect(container.querySelector('.sm-card')).not.toBeNull());
+    fireEvent.click(container.querySelector('.sm-card'));
+    expect(screen.queryByText('Skill already exists')).toBeNull();
+    expect(screen.getByText('EDIT SKILL')).toBeInTheDocument();
+    expect(container.querySelector('.sm-level-btn.selected .lnum')).toHaveTextContent('3');
   });
 
   it('levelInfo never returns undefined', async () => {
