@@ -1,5 +1,13 @@
 .learner-content{height:100%;min-height:0;min-width:0;overflow:auto;container:learner-workspace / inline-size}
 
+/* Support is a chat: it fills the screen under the top bar and only the
+   messages scroll, so the reply box is always in reach. */
+.learner-content .support-page {
+  height: calc(100vh - var(--ls-top, 64px));
+  height: calc(100dvh - var(--ls-top, 64px));
+  min-height: 420px;
+}
+
 .learner-content .role-card-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -102,17 +110,18 @@
     justify-self: start;
   }
 }
-.learner-loading{position:fixed;right:20px;top:78px;z-index:150;background:#fff;border:1px solid #e8eaf0;border-radius:8px;padding:8px 12px;font-size:12px;color:#64748b;box-shadow:0 3px 12px rgba(0,0,0,.08)}
-.learner-api-note{position:fixed;right:20px;bottom:16px;z-index:150;max-width:460px;background:#fff8e6;border:1px solid #f2d38b;color:#8a6500;border-radius:10px;padding:10px 12px;font-size:11px;box-shadow:0 8px 24px rgba(0,0,0,.08)}
-@media(max-width:700px){.learner-loading{right:10px;top:70px}.learner-api-note{right:10px;left:74px;max-width:none}}
+/* A thin bar under the top bar: it takes no room and never covers the page
+   title. The wording is kept for screen readers. */
+.learner-loading{position:relative;z-index:5;height:3px;margin-bottom:-3px;overflow:hidden;background:rgba(22,103,224,.14)}
+.learner-loading::before{content:'';position:absolute;inset-block:0;left:0;width:35%;background:#1667e0;animation:learnerLoadingBar 1.2s ease-in-out infinite}
+.learner-loading-text{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@keyframes learnerLoadingBar{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
+@media (prefers-reduced-motion:reduce){.learner-loading::before{width:100%;opacity:.6;animation:none}}
+.learner-api-note{position:fixed;inset-inline-end:20px;bottom:16px;z-index:150;max-width:460px;background:#fff8e6;border:1px solid #f2d38b;color:#8a6500;border-radius:10px;padding:10px 12px;font-size:11px;box-shadow:0 8px 24px rgba(0,0,0,.08)}
+@media(max-width:700px){.learner-api-note{inset-inline:84px 10px;max-width:none}}
 
-/* Dark theme: the two floating toasts. */
-:root[data-theme="dark"] .learner-loading {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.12);
-  color: #9fb0d0;
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.4);
-}
+/* Dark theme. */
+:root[data-theme="dark"] .learner-loading { background: rgba(255, 255, 255, 0.06); }
 
 :root[data-theme="dark"] .learner-api-note {
   background: rgba(245, 158, 11, 0.14);

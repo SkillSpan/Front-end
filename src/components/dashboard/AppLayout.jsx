@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Dashboard.css';
 import './learnerShell.css';
@@ -9,7 +9,7 @@ import { safeRedirect } from '../../utils/safeRedirect';
 // make the sync below look like a change every time.
 const EMPTY_NOTIFICATIONS = [];
 import { getLearnerMessages, markAllNotificationsRead, markNotificationRead, logoutUser, logoutAllDevices, unwrapApiData } from '../../api';
-import { Bell, LogOut, Mail, Settings, User } from 'lucide-react';
+import { Bell, LogOut, Mail, Menu, Settings, User, X } from 'lucide-react';
 import LogoutModal from './LogoutModal';
 import UserMenu from '../common/UserMenu';
 import { useI18n } from '../../i18n/useI18n';
@@ -173,6 +173,34 @@ export default function AppLayout({
   // sits right next to the user avatar in the top bar, and one stray click used
   // to end the session with no way back.
   const [logoutOpen, setLogoutOpen] = useState(false);
+
+  // Phones only (see learnerShell.css): the sidebar is a drawer opened from the
+  // top bar. While it is open the page behind it is inert and does not scroll.
+  const [navOpen, setNavOpen] = useState(false);
+  const menuButtonRef = useRef(null);
+  const navCloseRef = useRef(null);
+  useEffect(() => {
+    if (!navOpen) return undefined;
+    const menuButton = menuButtonRef.current;
+    const root = document.documentElement;
+    const previousOverflow = root.style.overflow;
+    const close = () => setNavOpen(false);
+    const onKeyDown = (e) => { if (e.key === 'Escape') close(); };
+    // Rotating or widening past the phone breakpoint brings the fixed sidebar
+    // back, so the open state must not outlive the drawer.
+    const wide = window.matchMedia?.('(min-width: 561px)');
+
+    navCloseRef.current?.focus();
+    root.style.overflow = 'hidden';
+    document.addEventListener('keydown', onKeyDown);
+    wide?.addEventListener?.('change', close);
+    return () => {
+      root.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', onKeyDown);
+      wide?.removeEventListener?.('change', close);
+      menuButton?.focus();
+    };
+  }, [navOpen]);
   const [logoutError, setLogoutError] = useState('');
 
   // Adopt a refreshed list from the shell. The old condition only copied the
@@ -192,6 +220,7 @@ export default function AppLayout({
   // Support view is one screen with the thread list inside it, so the id
   // collapses onto the nav key instead of becoming a dead route.
   const go = (key) => {
+    setNavOpen(false);
     const raw = String(key ?? '');
     const supportReply = /^support\/requests\/\d+$/.exec(raw);
     onNavigate?.(supportReply ? 'support' : raw);
@@ -311,12 +340,21 @@ export default function AppLayout({
   ];
 
   return (
-    <div className="app-shell ls">
+    <div className={`app-shell ls${navOpen ? ' is-nav-open' : ''}`}>
       <a className="a11y-skip-link" href="#main-content">{t('a11y.skipToContent')}</a>
-      <aside className="app-sidebar">
+      <aside className="app-sidebar" id="app-sidebar">
         <button type="button" className="app-sidebar-brand" onClick={() => go('dashboard')} aria-label="Go to dashboard">
           <img className="brand-icon" src="/image/logo.png" alt="SkillSpan logo" />
           <span><span className="white">Skill</span><span className="blue">Span</span></span>
+        </button>
+        <button
+          ref={navCloseRef}
+          type="button"
+          className="app-nav-close"
+          onClick={() => setNavOpen(false)}
+          aria-label={t('topbar.closeMenu')}
+        >
+          <X size={20} aria-hidden="true" />
         </button>
 
         <nav className="app-nav" aria-label="Main navigation">
@@ -344,13 +382,31 @@ export default function AppLayout({
 
         <div className="app-sidebar-footer" {...clickableProps(() => go('career-journey'))} style={{ cursor: 'pointer' }}>
           <div className="footer-label">{t('footer.readiness')}</div>
-          <div className="footer-score">{readinessScore}/100</div>
+          <div className="footer-score">{Number.isFinite(Number(readinessScore)) ? Math.round(Number(readinessScore)) : readinessScore}/100</div>
           <div className="footer-role">{roleLabel || t('footer.careerProfile')}</div>
         </div>
       </aside>
 
-      <div className="app-main">
+      {navOpen && <div className="app-nav-backdrop" aria-hidden="true" onClick={() => setNavOpen(false)} />}
+
+      <div className="app-main" inert={navOpen}>
         <header className="app-topbar">
+          <button
+            ref={menuButtonRef}
+            type="button"
+            className="app-menu-btn"
+            onClick={() => {
+              setNotificationsOpen(false);
+              setMessagesOpen(false);
+              setNavOpen(true);
+            }}
+            aria-label={t('topbar.openMenu')}
+            aria-expanded={navOpen}
+            aria-controls="app-sidebar"
+          >
+            <Menu size={20} aria-hidden="true" />
+            {supportWaiting && <span className="ss-nav-waiting-dot" aria-hidden="true" />}
+          </button>
           <div className="app-search">
             {Icon.search}
             <input

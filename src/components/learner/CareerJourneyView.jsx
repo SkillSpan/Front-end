@@ -687,7 +687,7 @@ function SkillGapTab({ gaps }) {
             (h, i) => (
               <span
                 key={i}
-                className="text-[9.5px] font-semibold text-[#98a1ba] uppercase tracking-wide"
+                className="text-[11px] font-semibold text-[#98a1ba] uppercase tracking-wide"
               >
                 {h}
               </span>

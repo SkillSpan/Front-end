@@ -101,6 +101,14 @@ describe('learner support thread', () => {
     expect(await screen.findByText('Thanks, it works now.')).toBeTruthy();
   });
 
+  it('opens the conversation at its newest message', async () => {
+    const height = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(900);
+    render(<SupportView />);
+    const newest = await screen.findByText('We fixed your roadmap, please reload.');
+    expect(newest.closest('.overflow-y-auto').scrollTop).toBe(900);
+    height.mockRestore();
+  });
+
   it('stops offering a reply once the request is resolved', async () => {
     getSupportRequest.mockResolvedValue({
       data: { ...THREAD.data, status: 'resolved' },

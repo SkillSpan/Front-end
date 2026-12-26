@@ -303,7 +303,7 @@ export default function LearnerWorkspace({ initialView='career-journey', onNavig
       flushContent
       contentClassName={view === 'assistant' ? 'workspace-assistant-content' : 'workspace-content'}
     >
-      {loading && <div className="learner-loading">{t('workspace.loading')}</div>}
+      {loading && <div className="learner-loading" role="status"><span className="learner-loading-text">{t('workspace.loading')}</span></div>}
       {apiError && <div className="learner-api-note">{apiError === 'workspace.partialError' ? t('workspace.partialError') : apiError}</div>}
       <div className="learner-content">{content()}</div>
     </AppLayout>

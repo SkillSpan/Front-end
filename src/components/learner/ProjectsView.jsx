@@ -118,7 +118,7 @@ function MatchRing({ score, size = 56, evaluated = true }) {
         >
           {evaluated === false ? L("N/A") : score}
         </span>
-        {evaluated !== false && <span className="font-medium text-[8px] text-[#98a1ba] leading-none mt-[1px]">{L("match")}</span>}
+        {evaluated !== false && <span className="font-medium text-[11px] text-[#98a1ba] leading-none mt-[1px]">{L("match")}</span>}
       </div>
     </div>
   );

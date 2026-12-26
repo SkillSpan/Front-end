@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   createSupportRequest,
   getSupportRequest,
@@ -9,6 +9,7 @@ import {
 import { useAuth } from "../auth/AuthContext";
 import { SUPPORT_CREATED_EVENT } from "./SupportWaitingToast";
 import { L, useUiText } from "../../i18n/useUiText";
+import { getCurrentLang } from "../../i18n/currentLang";
 import { peekCached } from "../../cache";
 
 // The support thread is the only place a learner can read what the support
@@ -34,25 +35,29 @@ function collection(payload) {
   return [];
 }
 
+function dateLocale() {
+  return getCurrentLang() === "ar" ? "ar" : "en-GB";
+}
+
 function formatWhen(iso) {
   if (!iso) return "";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
   const minutes = Math.round((Date.now() - date.getTime()) / 60000);
   if (minutes < 1) return L("just now");
-  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 60) return L("{n}m ago", { n: minutes });
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return L("{n}h ago", { n: hours });
   const days = Math.round(hours / 24);
-  if (days < 7) return `${days}d ago`;
-  return date.toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
+  if (days < 7) return L("{n}d ago", { n: days });
+  return date.toLocaleDateString(dateLocale(), { day: "2-digit", month: "short" });
 }
 
 function formatClock(iso) {
   if (!iso) return "";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+  return date.toLocaleString(dateLocale(), { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
 function StatusChip({ status }) {
@@ -60,7 +65,7 @@ function StatusChip({ status }) {
   const meta = STATUS_META[status] || STATUS_META.pending;
   return (
     <span
-      className="inline-flex items-center gap-[5px] rounded-full px-[8px] py-[2px] text-[10px] font-['Inter:Semi_Bold',sans-serif] font-semibold shrink-0"
+      className="inline-flex items-center gap-[5px] rounded-full px-[8px] py-[2px] text-[11px] font-['Inter:Semi_Bold',sans-serif] font-semibold shrink-0 whitespace-nowrap"
       style={{ color: meta.color, background: meta.bg, border: `1px solid ${meta.border}` }}
     >
       <span className="w-[5px] h-[5px] rounded-full" style={{ background: meta.color }} />
@@ -80,7 +85,7 @@ function MessageRow({ message, mine }) {
   if (message.message_type === "system") {
     return (
       <div className="flex justify-center my-[10px]">
-        <p className="max-w-[80%] rounded-full bg-[#f1f3fa] border border-[#e8eaf0] px-[12px] py-[6px] text-center text-[10.5px] leading-[1.5] text-[#64748b]">
+        <p dir="auto" className="max-w-[80%] rounded-[16px] bg-[#f1f3fa] border border-[#e8eaf0] px-[12px] py-[6px] text-center text-[11px] leading-[1.5] text-[#64748b]">
           {message.body}
         </p>
       </div>
@@ -92,18 +97,19 @@ function MessageRow({ message, mine }) {
   return (
     <div className={`flex gap-[8px] mb-[10px] ${mine ? "flex-row-reverse" : "flex-row"}`}>
       <div
-        className="w-[26px] h-[26px] rounded-full shrink-0 flex items-center justify-center text-[10px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-white"
+        className="w-[26px] h-[26px] rounded-full shrink-0 flex items-center justify-center text-[11px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-white"
         style={{ background: mine ? "linear-gradient(135deg,#3b8bff,#7c3aed)" : "#0f172a" }}
       >
         {initials(sender)}
       </div>
       <div className={`max-w-[76%] min-w-0 ${mine ? "items-end" : "items-start"} flex flex-col`}>
-        <div className="flex items-center gap-[6px] mb-[3px]">
-          <span className="text-[10px] font-['Inter:Medium',sans-serif] font-medium text-[#64748b]">{sender}</span>
-          <span className="text-[9.5px] text-[#b6bdcc]">{formatClock(message.created_at)}</span>
+        <div className="flex flex-wrap items-center gap-x-[6px] mb-[3px]">
+          <span className="text-[11px] font-['Inter:Medium',sans-serif] font-medium text-[#64748b]">{sender}</span>
+          <span className="text-[11px] text-[#b6bdcc]">{formatClock(message.created_at)}</span>
         </div>
         <div
-          className={`rounded-[12px] px-[12px] py-[8px] text-[12px] leading-[1.6] whitespace-pre-wrap break-words ${
+          dir="auto"
+          className={`max-w-full rounded-[12px] px-[12px] py-[8px] text-[12px] max-[560px]:text-[14px] leading-[1.6] whitespace-pre-wrap [overflow-wrap:anywhere] ${
             mine ? "text-white" : "text-[#0a0b14] bg-white border border-[#e8eaf0]"
           }`}
           style={mine ? { background: "linear-gradient(135deg,#3b8bff,#5b6bf0)" } : undefined}
@@ -123,7 +129,9 @@ function TranscriptBlock({ transcript }) {
   return (
     <details className="mb-[12px] rounded-[10px] border border-[#e8eaf0] bg-white px-[12px] py-[9px]">
       <summary className="cursor-pointer text-[11px] font-['Inter:Medium',sans-serif] font-medium text-[#64748b]">
-        Assistant conversation that was handed over ({turns.length} {turns.length === 1 ? "message" : "messages"})
+        {turns.length === 1
+          ? L("Assistant conversation that was handed over (1 message)")
+          : L("Assistant conversation that was handed over ({n} messages)", { n: turns.length })}
       </summary>
       <div className="mt-[9px] flex flex-col gap-[6px] max-h-[220px] overflow-y-auto">
         {turns.map((turn, index) => (
@@ -275,10 +283,20 @@ export default function SupportView({ initialRequestId = null }) {
     [requests, selectedId],
   );
 
-  const activeStatus = activeThread?.status || selectedRequest?.status || L("pending");
+  const activeStatus = activeThread?.status || selectedRequest?.status || "pending";
   const threadOpen = OPEN_STATUSES.includes(activeStatus);
   const openRequestExists = requests.some((row) => OPEN_STATUSES.includes(row.status));
   const messages = Array.isArray(activeThread?.messages) ? activeThread.messages : [];
+
+  // The conversation scrolls inside its own pane, so bring the newest message
+  // into view when a thread opens or a message lands.
+  const messagesRef = useRef(null);
+  const activeThreadId = activeThread?.id;
+  const messageCount = messages.length;
+  useLayoutEffect(() => {
+    const pane = messagesRef.current;
+    if (pane) pane.scrollTop = pane.scrollHeight;
+  }, [activeThreadId, messageCount]);
 
   const selectRequest = (id) => {
     setSendError("");
@@ -356,22 +374,22 @@ export default function SupportView({ initialRequestId = null }) {
   };
 
   return (
-    <div className="flex flex-col h-full min-h-0 min-w-0 overflow-hidden bg-[#f1f3fa]">
-      <div className="bg-white border-b border-[#e8eaf0] px-[24px] py-[13px] flex items-center justify-between shrink-0 min-h-[70px]">
-        <div>
+    <div className="support-page flex flex-col min-w-0 overflow-hidden bg-[#f1f3fa]">
+      <div className="bg-white border-b border-[#e8eaf0] px-[24px] max-[560px]:px-[16px] py-[13px] flex flex-wrap items-center justify-between gap-x-[16px] gap-y-[10px] shrink-0 min-h-[70px]">
+        <div className="flex-1 min-w-[180px]">
           <h1 className="font-['Inter:Bold',sans-serif] font-bold text-[17px] text-[#0a0b14]">{L("Support")}</h1>
           <p className="text-[12px] font-['Inter:Regular',sans-serif] text-[#94a3b8] mt-[2px]">
             {L("Replies from the SkillSpan support team stay in this thread.")}
           </p>
         </div>
-        <div className="flex items-center gap-[8px]">
+        <div className="flex items-center gap-[8px] shrink-0">
           <button
             type="button"
             onClick={() => {
               setListLoading(true);
               loadList();
             }}
-            className="h-[30px] px-[11px] rounded-[8px] border border-[#e8eaf0] bg-white text-[11px] font-['Inter:Medium',sans-serif] font-medium text-[#475569] hover:border-[rgba(59,139,255,0.35)] hover:text-[#3b8bff] transition-colors"
+            className="h-[30px] max-[560px]:h-[40px] whitespace-nowrap px-[11px] rounded-[8px] border border-[#e8eaf0] bg-white text-[11px] font-['Inter:Medium',sans-serif] font-medium text-[#475569] hover:border-[rgba(59,139,255,0.35)] hover:text-[#3b8bff] transition-colors"
           >
             {L("Refresh")}
           </button>
@@ -382,7 +400,7 @@ export default function SupportView({ initialRequestId = null }) {
                 setComposerOpen((value) => !value);
                 setComposerError("");
               }}
-              className="h-[30px] px-[12px] rounded-[8px] text-[11px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-white"
+              className="h-[30px] max-[560px]:h-[40px] whitespace-nowrap px-[12px] rounded-[8px] text-[11px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-white"
               style={{ background: "linear-gradient(135deg,#3b8bff,#5b6bf0)" }}
             >
               {composerOpen ? L("Cancel") : L("New request")}
@@ -392,7 +410,7 @@ export default function SupportView({ initialRequestId = null }) {
       </div>
 
       {composerOpen && (
-        <form onSubmit={handleCreate} className="shrink-0 bg-white border-b border-[#e8eaf0] px-[24px] py-[14px]">
+        <form onSubmit={handleCreate} className="shrink-0 bg-white border-b border-[#e8eaf0] px-[24px] max-[560px]:px-[16px] py-[14px]">
           <p className="text-[11px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-[#94a3b8] uppercase tracking-wide mb-[8px]">
             {L("Ask the support team")}
           </p>
@@ -401,7 +419,7 @@ export default function SupportView({ initialRequestId = null }) {
             onChange={(event) => setComposerSubject(event.target.value)}
             maxLength={180}
             placeholder={L("Subject (optional)")}
-            className="w-full h-[32px] rounded-[8px] border border-[#e8eaf0] bg-[#f8f9fd] px-[10px] text-[12px] text-[#0a0b14] placeholder-[#94a3b8] outline-none focus:border-[rgba(59,139,255,0.4)] mb-[8px]"
+            className="w-full h-[32px] max-[560px]:h-[42px] rounded-[8px] border border-[#e8eaf0] bg-[#f8f9fd] px-[10px] text-[12px] max-[560px]:text-[16px] text-[#0a0b14] placeholder-[#94a3b8] outline-none focus:border-[rgba(59,139,255,0.4)] mb-[8px]"
           />
           <textarea
             value={composerBody}
@@ -409,14 +427,14 @@ export default function SupportView({ initialRequestId = null }) {
             maxLength={MAX_BODY}
             rows={3}
             placeholder={L("Describe what you need help with…")}
-            className="w-full rounded-[8px] border border-[#e8eaf0] bg-[#f8f9fd] px-[10px] py-[8px] text-[12px] leading-[1.55] text-[#0a0b14] placeholder-[#94a3b8] outline-none resize-none focus:border-[rgba(59,139,255,0.4)]"
+            className="w-full rounded-[8px] border border-[#e8eaf0] bg-[#f8f9fd] px-[10px] py-[8px] text-[12px] max-[560px]:text-[16px] leading-[1.55] text-[#0a0b14] placeholder-[#94a3b8] outline-none resize-none focus:border-[rgba(59,139,255,0.4)]"
           />
           {composerError && <p className="mt-[6px] text-[11px] text-red-600">{composerError}</p>}
           <div className="mt-[8px] flex items-center justify-end">
             <button
               type="submit"
               disabled={!composerBody.trim() || composerBusy}
-              className="h-[30px] px-[14px] rounded-[8px] text-[11px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-white disabled:opacity-40"
+              className="h-[30px] max-[560px]:h-[40px] whitespace-nowrap px-[14px] rounded-[8px] text-[11px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-white disabled:opacity-40"
               style={{ background: "linear-gradient(135deg,#3b8bff,#5b6bf0)" }}
             >
               {composerBusy ? L("Sending…") : L("Send request")}
@@ -431,11 +449,11 @@ export default function SupportView({ initialRequestId = null }) {
         </div>
       )}
 
-      <div className="workspace-panes support-panes flex flex-1 min-h-0 min-w-0 overflow-hidden">
+      <div className={`workspace-panes support-panes flex flex-1 min-h-0 min-w-0 overflow-hidden${composerOpen ? " max-[560px]:hidden" : ""}`}>
         {/* Requests list */}
-        <div className="w-[290px] shrink-0 bg-white border-r border-[#e8eaf0] flex flex-col min-h-0">
+        <div className="w-[290px] shrink-0 bg-white border-e border-[#e8eaf0] flex flex-col min-h-0">
           <div className="px-[14px] py-[10px] border-b border-[#e8eaf0] shrink-0">
-            <p className="text-[10.5px] font-['Inter:Semi_Bold',sans-serif] font-semibold uppercase tracking-wide text-[#94a3b8]">
+            <p className="text-[11px] font-['Inter:Semi_Bold',sans-serif] font-semibold uppercase tracking-wide text-[#94a3b8]">
               {L("My requests")} {requests.length ? `(${requests.length})` : ""}
             </p>
           </div>
@@ -444,8 +462,7 @@ export default function SupportView({ initialRequestId = null }) {
             {!listLoading && !requests.length && (
               <div className="px-[14px] py-[16px]">
                 <p className="text-[11.5px] leading-[1.6] text-[#64748b]">
-                  No support requests yet. Ask the AI assistant for help — when it cannot answer, it offers to
-                  transfer you to a person and the thread appears here.
+                  {L("No support requests yet. Ask the AI assistant for help, when it cannot answer, it offers to transfer you to a person and the thread appears here.")}
                 </p>
               </div>
             )}
@@ -457,17 +474,17 @@ export default function SupportView({ initialRequestId = null }) {
                   key={row.id}
                   type="button"
                   onClick={() => selectRequest(row.id)}
-                  className={`w-full text-left px-[14px] py-[11px] border-b border-[#f1f3fa] transition-colors ${
-                    isActive ? "bg-[rgba(59,139,255,0.07)] border-l-2 border-l-[#3b8bff]" : "hover:bg-[#f8f9fd] border-l-2 border-l-transparent"
+                  className={`w-full text-start px-[14px] py-[11px] border-b border-[#f1f3fa] transition-colors ${
+                    isActive ? "bg-[rgba(59,139,255,0.07)] border-s-2 border-s-[#3b8bff]" : "hover:bg-[#f8f9fd] border-s-2 border-s-transparent"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-[6px]">
                     <span className="text-[12px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-[#0a0b14] truncate">
-                      {row.subject || `Support request #${row.id}`}
+                      {row.subject || L("Support request #{id}", { id: row.id })}
                     </span>
                     {hasUnread && <span className="mt-[4px] w-[6px] h-[6px] rounded-full bg-[#3b8bff] shrink-0" />}
                   </div>
-                  <div className="mt-[5px] flex items-center gap-[6px]">
+                  <div className="mt-[5px] flex flex-wrap items-center gap-[6px]">
                     <StatusChip status={row.status} />
                     {/* A mentor is attached to this thread, so somebody is
                         actually on the other end waiting for an answer. */}
@@ -477,7 +494,7 @@ export default function SupportView({ initialRequestId = null }) {
                         {L("Waiting for you")}
                       </span>
                     )}
-                    <span className="ml-auto text-[10px] text-[#b6bdcc] shrink-0">
+                    <span className="ms-auto text-[11px] text-[#b6bdcc] shrink-0">
                       {formatWhen(row.last_message_at || row.created_at)}
                     </span>
                   </div>
@@ -507,20 +524,20 @@ export default function SupportView({ initialRequestId = null }) {
 
           {activeThread && (
             <>
-              <div className="shrink-0 bg-white border-b border-[#e8eaf0] px-[20px] py-[11px] flex items-center justify-between gap-[10px]">
+              <div className="shrink-0 bg-white border-b border-[#e8eaf0] px-[20px] max-[560px]:px-[14px] py-[11px] flex items-center justify-between gap-[10px]">
                 <div className="min-w-0">
                   <h2 className="text-[13px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-[#0a0b14] truncate">
-                    {activeThread.subject || `Support request #${activeThread.id}`}
+                    {activeThread.subject || L("Support request #{id}", { id: activeThread.id })}
                   </h2>
-                  <p className="text-[10.5px] text-[#94a3b8] mt-[1px]">
+                  <p className="text-[11px] text-[#94a3b8] mt-[1px]">
                     {L("Opened")} {formatWhen(activeThread.created_at)}
-                    {activeThread.assignee_name ? ` · ${activeThread.assignee_name} is helping you` : ""}
+                    {activeThread.assignee_name ? ` · ${L("{name} is helping you", { name: activeThread.assignee_name })}` : ""}
                   </p>
                 </div>
                 <StatusChip status={activeThread.status} />
               </div>
 
-              <div className="flex-1 min-h-0 overflow-y-auto px-[20px] py-[14px]">
+              <div ref={messagesRef} className="flex-1 min-h-0 overflow-y-auto px-[20px] max-[560px]:px-[14px] py-[14px]">
                 <TranscriptBlock transcript={activeThread.transcript} />
                 {messages.length === 0 && (
                   <p className="text-[11.5px] text-[#94a3b8]">{L("No messages in this thread yet.")}</p>
@@ -530,7 +547,7 @@ export default function SupportView({ initialRequestId = null }) {
                 ))}
               </div>
 
-              <div className="shrink-0 bg-white border-t border-[#e8eaf0] px-[16px] py-[12px]">
+              <div className="shrink-0 bg-white border-t border-[#e8eaf0] px-[16px] max-[560px]:px-[12px] py-[12px]">
                 {threadOpen ? (
                   <form onSubmit={handleSend} className="flex items-end gap-[8px]">
                     <textarea
@@ -545,12 +562,12 @@ export default function SupportView({ initialRequestId = null }) {
                       rows={1}
                       maxLength={MAX_BODY}
                       placeholder={L("Write a reply to the support team…")}
-                      className="flex-1 min-h-[34px] max-h-[110px] rounded-[10px] border border-[#e8eaf0] bg-[#f8f9fd] px-[11px] py-[8px] text-[12px] leading-[1.5] text-[#0a0b14] placeholder-[#94a3b8] outline-none resize-none focus:border-[rgba(59,139,255,0.4)]"
+                      className="flex-1 min-w-0 [field-sizing:content] min-h-[34px] max-[560px]:min-h-[42px] max-h-[110px] rounded-[10px] border border-[#e8eaf0] bg-[#f8f9fd] px-[11px] py-[8px] text-[12px] max-[560px]:text-[16px] leading-[1.5] text-[#0a0b14] placeholder-[#94a3b8] outline-none resize-none focus:border-[rgba(59,139,255,0.4)]"
                     />
                     <button
                       type="submit"
                       disabled={!draft.trim() || sending}
-                      className="h-[34px] px-[14px] rounded-[10px] text-[11.5px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-white shrink-0 disabled:opacity-40"
+                      className="h-[34px] max-[560px]:h-[42px] whitespace-nowrap px-[14px] rounded-[10px] text-[11.5px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-white shrink-0 disabled:opacity-40"
                       style={{ background: "linear-gradient(135deg,#3b8bff,#5b6bf0)" }}
                     >
                       {sending ? L("Sending…") : L("Send")}
@@ -558,7 +575,9 @@ export default function SupportView({ initialRequestId = null }) {
                   </form>
                 ) : (
                   <p className="text-[11.5px] text-[#64748b]">
-                    This request is {activeStatus}. Open a new request if you still need help.
+                    {activeStatus === "resolved"
+                      ? L("This request is resolved. Open a new request if you still need help.")
+                      : L("This request is closed. Open a new request if you still need help.")}
                   </p>
                 )}
                 {sendError && <p className="mt-[6px] text-[11px] text-red-600">{sendError}</p>}

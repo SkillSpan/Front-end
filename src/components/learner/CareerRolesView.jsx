@@ -484,7 +484,7 @@ function RoleDetailPanel({ role, onBack, onSaveToggle, currentGoalId, onGoalSele
                   >
                     {readiness == null ? "—" : readiness}
                   </span>
-                  <span className="font-['Inter:Regular',sans-serif] text-[10px] text-[#94a3b8] block">
+                  <span className="font-['Inter:Regular',sans-serif] text-[11px] text-[#94a3b8] block">
                     {readiness == null ? "" : "/ 100"}
                   </span>
                 </div>
@@ -626,12 +626,12 @@ function RoleCard({ role, onSelect, onSaveToggle, requirements: loadedRequiremen
         <div className="flex-1">
           <div className="flex items-center gap-[6px] mb-[8px] flex-wrap">
             <span
-              className={`text-[10px] font-['Inter:Medium',sans-serif] font-medium px-[7px] py-[2px] rounded-full ${categoryColor(role.category)}`}
+              className={`text-[11px] font-['Inter:Medium',sans-serif] font-medium px-[7px] py-[2px] rounded-full ${categoryColor(role.category)}`}
             >
               {role.category}
             </span>
             {/* Version indicator */}
-            <span className="text-[10px] font-['Inter:Medium',sans-serif] font-medium px-[7px] py-[2px] rounded-full bg-[rgba(100,116,139,0.08)] text-[#64748b] flex items-center gap-[4px]">
+            <span className="text-[11px] font-['Inter:Medium',sans-serif] font-medium px-[7px] py-[2px] rounded-full bg-[rgba(100,116,139,0.08)] text-[#64748b] flex items-center gap-[4px]">
               <svg aria-hidden="true" focusable="false" width="9" height="9" viewBox="0 0 10 10" fill="none">
                 <circle cx="5" cy="5" r="4" stroke="#64748b" strokeWidth="1" />
                 <path d="M5 3v2.5l1.5 1" stroke="#64748b" strokeWidth="1" strokeLinecap="round" />
@@ -688,13 +688,13 @@ function RoleCard({ role, onSelect, onSaveToggle, requirements: loadedRequiremen
       {/* Stats row */}
       <div className="role-card-stats flex items-center gap-[12px] pt-[4px] border-t border-[#f1f3fa]">
         <div className="flex-1">
-          <p className="text-[10px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">{L("Skills required")}</p>
+          <p className="text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">{L("Skills required")}</p>
           <p data-testid="card-skill-count" className="font-['Inter:Semi_Bold',sans-serif] font-semibold text-[13px] text-[#0a0b14]">
             {skillCount ?? "—"}
           </p>
         </div>
         <div className="flex-1">
-          <p className="text-[10px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">{L("Critical skills")}</p>
+          <p className="text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">{L("Critical skills")}</p>
           <p
             data-testid="card-critical-count"
             className={`font-['Inter:Semi_Bold',sans-serif] font-semibold text-[13px] ${
@@ -706,7 +706,7 @@ function RoleCard({ role, onSelect, onSaveToggle, requirements: loadedRequiremen
         </div>
         <div className={`flex items-center gap-[4px] px-[8px] py-[3px] rounded-full ${c.bg}`}>
           <span className={`w-[5px] h-[5px] rounded-full ${c.dot}`} />
-          <span className={`text-[10px] font-['Inter:Medium',sans-serif] font-medium ${c.text}`}>
+          <span className={`text-[11px] font-['Inter:Medium',sans-serif] font-medium ${c.text}`}>
             {hasDemand(demand) ? demand.demandLevel : L("No demand data")}
           </span>
         </div>
@@ -880,7 +880,7 @@ function SuggestedRolesSection({ roles, onSelect, onSaveToggle }) {
                     {role.title}
                   </span>
                   <span
-                    className={`text-[10px] font-['Inter:Medium',sans-serif] font-medium px-[6px] py-[2px] rounded-full ${c.bg} ${c.text}`}
+                    className={`text-[11px] font-['Inter:Medium',sans-serif] font-medium px-[6px] py-[2px] rounded-full ${c.bg} ${c.text}`}
                   >
                     {hasDemand(demand) ? `${demand.demandLevel} Demand` : L("No demand data")}
                   </span>
@@ -897,7 +897,7 @@ function SuggestedRolesSection({ roles, onSelect, onSaveToggle }) {
                   >
                     {role.readinessScore}%
                   </span>
-                  <p className="text-[10px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">{L("Readiness")}</p>
+                  <p className="text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">{L("Readiness")}</p>
                 </div>
                 <button
                   onClick={() => onSelect(role.id)}
@@ -971,11 +971,11 @@ function SavedRolesView({ roles, onSelect, onSaveToggle, onCompare }) {
                 <div className="flex-1">
                   <div className="flex items-center gap-[8px] mb-[6px]">
                     <span
-                      className={`text-[10px] font-['Inter:Medium',sans-serif] font-medium px-[7px] py-[2px] rounded-full ${categoryColor(role.category)}`}
+                      className={`text-[11px] font-['Inter:Medium',sans-serif] font-medium px-[7px] py-[2px] rounded-full ${categoryColor(role.category)}`}
                     >
                       {role.category}
                     </span>
-                    <span className="flex items-center gap-[4px] bg-[rgba(59,139,255,0.06)] text-[#3b8bff] text-[10px] font-['Inter:Medium',sans-serif] font-medium px-[7px] py-[2px] rounded-full">
+                    <span className="flex items-center gap-[4px] bg-[rgba(59,139,255,0.06)] text-[#3b8bff] text-[11px] font-['Inter:Medium',sans-serif] font-medium px-[7px] py-[2px] rounded-full">
                       <svg aria-hidden="true" focusable="false" width="8" height="8" viewBox="0 0 10 10" fill="none">
                         <circle cx="5" cy="5" r="4" stroke="#3b8bff" strokeWidth="1" />
                         <path d="M5 3v2.5l1.5 1" stroke="#3b8bff" strokeWidth="1" strokeLinecap="round" />
@@ -1137,12 +1137,12 @@ function CompareView({ roles, onSelect }) {
                       {role.title}
                     </p>
                     <div className="flex items-center gap-[6px]">
-                      <span className="text-[10px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">
+                      <span className="text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">
                         {role.version}
                       </span>
                       <span className="w-[3px] h-[3px] rounded-full bg-[#d1d5db]" />
                       <span
-                        className={`text-[10px] font-['Inter:Medium',sans-serif] font-medium ${categoryColor(role.category).split(" ")[1]}`}
+                        className={`text-[11px] font-['Inter:Medium',sans-serif] font-medium ${categoryColor(role.category).split(" ")[1]}`}
                       >
                         {role.category}
                       </span>
@@ -1217,7 +1217,7 @@ function CompareView({ roles, onSelect }) {
                                 />
                               </div>
                               {skill.isCritical && (
-                                <span className="text-[9px] font-['Inter:Medium',sans-serif] text-[#ef4444]">
+                                <span className="text-[11px] font-['Inter:Medium',sans-serif] text-[#ef4444]">
                                   {L("Critical")}
                                 </span>
                               )}
@@ -1503,7 +1503,7 @@ export default function CareerRolesView({ initialRoles = null, onSearch, searchD
                 {tab.label}
                 {tab.count !== undefined && tab.count > 0 && (
                   <span
-                    className={`min-w-[18px] h-[18px] rounded-full flex items-center justify-center text-[10px] font-['Inter:Bold',sans-serif] font-bold px-[4px] ${activeTab === tab.key ? "bg-[rgba(59,139,255,0.1)] text-[#3b8bff]" : "bg-[#e2e5ef] text-[#64748b]"}`}
+                    className={`min-w-[18px] h-[18px] rounded-full flex items-center justify-center text-[11px] font-['Inter:Bold',sans-serif] font-bold px-[4px] ${activeTab === tab.key ? "bg-[rgba(59,139,255,0.1)] text-[#3b8bff]" : "bg-[#e2e5ef] text-[#64748b]"}`}
                   >
                     {tab.count}
                   </span>
