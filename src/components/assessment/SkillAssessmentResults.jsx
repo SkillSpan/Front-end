@@ -102,7 +102,7 @@ const SkillAssessmentResults = ({ onFinish }) => {
 
             <div className="assessment-results-score-row">
               <div className="assessment-results-ring-wrap">
-                <svg className="assessment-results-ring" viewBox="0 0 120 120">
+                <svg aria-hidden="true" focusable="false" className="assessment-results-ring" viewBox="0 0 120 120">
                   <circle className="assessment-results-ring-track" cx="60" cy="60" r="54" />
                   <circle
                     className="assessment-results-ring-fill"

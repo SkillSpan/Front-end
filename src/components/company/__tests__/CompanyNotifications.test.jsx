@@ -20,7 +20,7 @@ import { PreferencesProvider } from '../../../preferences/PreferencesContext';
 import CompanyNotifications from '../notifications/CompanyNotifications';
 import CompanyDashboard from '../CompanyDashboard';
 import { pageWindow } from '../notifications/pageWindow';
-import { PREVIEW_READ_KEY, classifyCompanyError, normalizeNotificationPage } from '../dashboard/companyDashboardApi';
+import { PREVIEW_READ_KEY, classifyCompanyError, normalizeNotification, normalizeNotificationPage } from '../dashboard/companyDashboardApi';
 import { QUICK_LINKS, filterQuickLinks, resolveQuickLinkContext } from '../dashboard/quickLinks';
 import { unreadStore } from '../dashboard/unreadStore';
 
@@ -219,5 +219,37 @@ describe('Quick links follow permissions (AC-12, BR-07)', () => {
     const card = screen.getByRole('region', { name: 'Quick links' });
     expect(within(card).getByText('Create project')).toBeTruthy();
     expect(within(card).queryByText('Continue drafts')).toBeNull();
+  });
+});
+
+describe('Untrusted notification payloads (US-REL-01 AC-05)', () => {
+  const XSS = '<img src=x onerror=alert(1)>';
+  const linkOf = (link) => normalizeNotification({ id: 1, category: 'application', title: 'New application', link, data: { project_id: 4 } }).link;
+
+  it('keeps an in-app link and replaces any other with the screen for its type', () => {
+    expect(linkOf('/company/projects/9')).toBe('/company/projects/9');
+    expect(linkOf(`${window.location.origin}/company/projects/9?tab=team`)).toBe('/company/projects/9?tab=team');
+    for (const unsafe of ['https://evil.example/phish', 'javascript:alert(1)', '//evil.example/x', '/\\evil.example', 'data:text/html,hi']) {
+      expect(linkOf(unsafe)).toBe('/company/applicants?project=4');
+    }
+  });
+
+  it('renders server text as text and never puts a javascript: URL in an href', async () => {
+    api.getNotifications.mockResolvedValue({
+      data: [
+        { id: 1, category: 'application', title: XSS, body: XSS, link: 'javascript:alert(1)', read_at: null, created_at: '2026-10-30T09:00:00Z' },
+        { id: 2, data: { type: 'application', project_title: XSS, project_id: 5 }, read_at: null, created_at: '2026-10-30T09:00:00Z' },
+      ],
+      meta: { current_page: 1, last_page: 1, per_page: 10, total: 2 },
+    });
+    const { container } = mount(<CompanyNotifications user={REP} />);
+    await screen.findByText('1–2 of 2');
+
+    // Title, body and the project name of the older row shape all show as plain text.
+    expect(screen.getAllByText(XSS).length).toBeGreaterThanOrEqual(3);
+    expect(container.querySelector('img[src="x"]')).toBeNull();
+    const hrefs = [...container.querySelectorAll('a[href]')].map((a) => a.getAttribute('href'));
+    expect(hrefs.some((href) => /^\s*javascript:/i.test(href))).toBe(false);
+    expect(hrefs).toContain('/company/applicants');
   });
 });

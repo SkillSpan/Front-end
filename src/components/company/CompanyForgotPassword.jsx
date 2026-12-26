@@ -286,7 +286,7 @@ const CompanyForgotPassword = ({ onBackToLogin }) => {
 
                 {onBackToLogin && (
                   <p className="cfp-switch-text">
-                    <span className="cfp-link" onClick={onBackToLogin}>← Back to Log in</span>
+                    <button type="button" className="cfp-link a11y-reset-btn" onClick={onBackToLogin}>← Back to Log in</button>
                   </p>
                 )}
               </div>
@@ -388,9 +388,9 @@ const CompanyForgotPassword = ({ onBackToLogin }) => {
                         }}
                         autoComplete="new-password"
                       />
-                      <span className="cfp-pass-toggle" onClick={() => setShowNewPassword((v) => !v)}>
+                      <button type="button" className="cfp-pass-toggle a11y-reset-btn" onClick={() => setShowNewPassword((v) => !v)} aria-label={showNewPassword ? 'Hide password' : 'Show password'} aria-pressed={showNewPassword}>
                         {showNewPassword ? <EyeIcon /> : <EyeOffIcon />}
-                      </span>
+                      </button>
                     </div>
                     {errors.password && <span className="cfp-error-text">{errors.password}</span>}
                   </div>
@@ -409,9 +409,9 @@ const CompanyForgotPassword = ({ onBackToLogin }) => {
                         }}
                         autoComplete="new-password"
                       />
-                      <span className="cfp-pass-toggle" onClick={() => setShowConfirmNewPassword((v) => !v)}>
+                      <button type="button" className="cfp-pass-toggle a11y-reset-btn" onClick={() => setShowConfirmNewPassword((v) => !v)} aria-label={showConfirmNewPassword ? 'Hide password' : 'Show password'} aria-pressed={showConfirmNewPassword}>
                         {showConfirmNewPassword ? <EyeIcon /> : <EyeOffIcon />}
-                      </span>
+                      </button>
                     </div>
                     {errors.confirmPassword && <span className="cfp-error-text">{errors.confirmPassword}</span>}
                   </div>
@@ -422,15 +422,15 @@ const CompanyForgotPassword = ({ onBackToLogin }) => {
                 </form>
 
                 <p className="cfp-switch-text">
-                  <span
-                    className="cfp-link"
+                  <button type="button"
+                    className="cfp-link a11y-reset-btn"
                     onClick={() => {
                       setErrors({});
                       setStage('verify');
                     }}
                   >
                     ← Back to verification code
-                  </span>
+                  </button>
                 </p>
               </div>
             )}

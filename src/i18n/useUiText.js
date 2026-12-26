@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useI18n } from "./useI18n";
 import { getCurrentLang } from "./currentLang";
-import { PROJECTS_AR, PROJECTS_EN } from "./projectsMessages";
+import { PROJECTS_ROWS } from "./projectsMessages";
 import careerJourney from "./ui/careerJourney";
 import careerRoles from "./ui/careerRoles";
 import skillMatrix from "./ui/skillMatrix";
@@ -20,8 +20,11 @@ export const UI_AR = Object.fromEntries([shared, careerJourney, careerRoles, ski
 // The projects screens keep their strings in their own table, but a screen may
 // legitimately show a project string next to a generic one, so both hooks
 // consult both tables. The projects table wins when both have the string.
-const ALL_AR = { ...UI_AR, ...PROJECTS_AR };
-const ALL_EN = { ...PROJECTS_EN };
+// That table is keyed by id, but L() looks up the English phrase, so index its
+// rows by English text. A row with an empty Arabic value is skipped, so the
+// English phrase shows instead of a blank.
+const PROJECTS_AR_BY_EN = Object.fromEntries(PROJECTS_ROWS.filter(([, , ar]) => ar).map(([, en, ar]) => [en, ar]));
+const ALL_AR = { ...UI_AR, ...PROJECTS_AR_BY_EN };
 
 // Buttons carry a trailing glyph ("Browse All →"). The table holds the words
 // without it, so split the glyph off, translate the words, and put it back —
@@ -35,6 +38,8 @@ function fill(text, vars) {
 
 export function uiText(lang, en, vars) {
   if (lang !== "ar") return fill(en, vars);
+  // A row that already carries its own glyph ("View Roadmap →") wins as is.
+  if (ALL_AR[en] != null) return fill(ALL_AR[en], vars);
   const m = SUFFIX_RE.exec(en);
   if (m) {
     const core = ALL_AR[m[1]] ?? m[1];

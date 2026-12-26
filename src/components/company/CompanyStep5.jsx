@@ -86,7 +86,7 @@ function CompanyStep5({ onNavigateToLanding, onNavigateToLogin, email }) {
               </button>
 
               <p className="c5-login-text">
-                Already Have a company account? <span className="c5-login-link" onClick={onNavigateToLogin}>log in</span>
+                Already Have a company account? <button type="button" className="c5-login-link a11y-reset-btn" onClick={onNavigateToLogin}>log in</button>
               </p>
             </div>
           </div>

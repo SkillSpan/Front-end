@@ -121,7 +121,7 @@ function DetailsScreen({ project, onApply, onBack, recState, onRecAction }) {
             onClick={onBack}
             className="flex items-center gap-[5px] text-[12px] font-['Inter:Medium',sans-serif] font-medium text-[#94a3b8] hover:text-[#3b8bff] transition-colors"
           >
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+            <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12" fill="none">
               <path
                 d="M8 2L4 6l4 4"
                 stroke="currentColor"
@@ -162,7 +162,7 @@ function DetailsScreen({ project, onApply, onBack, recState, onRecAction }) {
                     onClick={() => onRecAction("saved")}
                     className="flex items-center gap-[5px] px-[10px] py-[6px] rounded-[8px] bg-[#f1f3fa] hover:bg-[rgba(59,139,255,0.08)] hover:text-[#3b8bff] text-[#64748b] text-[11px] font-['Inter:Medium',sans-serif] font-medium transition-all border border-transparent hover:border-[rgba(59,139,255,0.2)]"
                   >
-                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                    <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12" fill="none">
                       <path d="M2 2h8v9L6 8.5 2 11V2z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
                     </svg>
                     Save
@@ -171,7 +171,7 @@ function DetailsScreen({ project, onApply, onBack, recState, onRecAction }) {
                     onClick={() => onRecAction("hidden")}
                     className="flex items-center gap-[5px] px-[10px] py-[6px] rounded-[8px] bg-[#f1f3fa] hover:bg-[#e8eaf0] text-[#64748b] text-[11px] font-['Inter:Medium',sans-serif] font-medium transition-all"
                   >
-                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                    <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12" fill="none">
                       <path d="M1 6s2-4 5-4 5 4 5 4-2 4-5 4-5-4-5-4z" stroke="currentColor" strokeWidth="1.2" />
                       <path d="M2 2l8 8" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
                     </svg>
@@ -181,7 +181,7 @@ function DetailsScreen({ project, onApply, onBack, recState, onRecAction }) {
                     onClick={() => onRecAction("declined")}
                     className="flex items-center gap-[5px] px-[10px] py-[6px] rounded-[8px] bg-[#f1f3fa] hover:bg-[rgba(239,68,68,0.06)] hover:text-[#ef4444] text-[#64748b] text-[11px] font-['Inter:Medium',sans-serif] font-medium transition-all"
                   >
-                    <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                    <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12" fill="none">
                       <path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
                     </svg>
                     {L("Not relevant")}
@@ -190,7 +190,7 @@ function DetailsScreen({ project, onApply, onBack, recState, onRecAction }) {
               )}
               {recState === "saved" && (
                 <div className="flex items-center gap-[6px] text-[11px] font-['Inter:Medium',sans-serif] font-medium text-[#3b8bff] bg-[rgba(59,139,255,0.08)] border border-[rgba(59,139,255,0.2)] px-[10px] py-[6px] rounded-[8px] shrink-0">
-                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                  <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12" fill="none">
                     <path
                       d="M2 2h8v9L6 8.5 2 11V2z"
                       fill="#3b8bff"
@@ -303,7 +303,7 @@ function DetailsScreen({ project, onApply, onBack, recState, onRecAction }) {
               className="flex items-center justify-between w-full mb-[10px]"
             >
               <SectionLabel>{L("Project objectives")}</SectionLabel>
-              <svg
+              <svg aria-hidden="true" focusable="false"
                 width="12"
                 height="12"
                 viewBox="0 0 12 12"
@@ -442,7 +442,7 @@ function DetailsScreen({ project, onApply, onBack, recState, onRecAction }) {
           {/* Match */}
           <div className="bg-white border border-[#e8eaf0] rounded-[14px] p-[16px] text-center">
             <div className="relative w-[80px] h-[80px] mx-auto mb-[10px]">
-              <svg width="80" height="80" viewBox="0 0 80 80">
+              <svg aria-hidden="true" focusable="false" width="80" height="80" viewBox="0 0 80 80">
                 <circle cx="40" cy="40" r="34" fill="none" stroke="#f1f3fa" strokeWidth="6" />
                 <circle
                   cx="40"
@@ -545,7 +545,7 @@ function ApplyFormScreen({ project, onSubmit, onBack }) {
             onClick={onBack}
             className="flex items-center gap-[5px] text-[12px] font-['Inter:Medium',sans-serif] font-medium text-[#94a3b8] hover:text-[#3b8bff] transition-colors"
           >
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+            <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12" fill="none">
               <path
                 d="M8 2L4 6l4 4"
                 stroke="currentColor"
@@ -705,7 +705,7 @@ function ApplyConfirmScreen({ project, applicationData, onConfirm, onBack }) {
           onClick={onBack}
           className="flex items-center gap-[5px] text-[12px] font-['Inter:Medium',sans-serif] font-medium text-[#94a3b8] hover:text-[#3b8bff] transition-colors mb-[12px]"
         >
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+          <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12" fill="none">
             <path
               d="M8 2L4 6l4 4"
               stroke="currentColor"
@@ -797,7 +797,7 @@ function ApplyConfirmScreen({ project, applicationData, onConfirm, onBack }) {
               L("Application deadline not reached"),
             ].map((c) => (
               <div key={c} className="flex items-center gap-[7px] py-[3px]">
-                <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+                <svg aria-hidden="true" focusable="false" width="11" height="11" viewBox="0 0 11 11" fill="none">
                   <circle cx="5.5" cy="5.5" r="5" fill="#059669" />
                   <path
                     d="M3 5.5l2 2 3-3"
@@ -826,7 +826,7 @@ function ApplyConfirmScreen({ project, applicationData, onConfirm, onBack }) {
               style={{ background: "linear-gradient(135deg,#3b8bff,#7c3aed)" }}
             >
               {submitting && (
-                <svg className="animate-spin" width="13" height="13" viewBox="0 0 13 13" fill="none">
+                <svg aria-hidden="true" focusable="false" className="animate-spin" width="13" height="13" viewBox="0 0 13 13" fill="none">
                   <circle cx="6.5" cy="6.5" r="5" stroke="rgba(255,255,255,0.3)" strokeWidth="2" />
                   <path d="M6.5 1.5C9.8 1.5 12.5 4.2 12.5 7" stroke="white" strokeWidth="2" strokeLinecap="round" />
                 </svg>
@@ -877,7 +877,7 @@ function AppStatusScreen({ project, status, application = null, onWithdraw, onBa
           onClick={onBack}
           className="flex items-center gap-[5px] text-[12px] font-['Inter:Medium',sans-serif] font-medium text-[#94a3b8] hover:text-[#3b8bff] transition-colors mb-[6px]"
         >
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+          <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12" fill="none">
             <path
               d="M8 2L4 6l4 4"
               stroke="currentColor"
@@ -985,7 +985,7 @@ function AppStatusScreen({ project, status, application = null, onWithdraw, onBa
                       className={`w-[20px] h-[20px] rounded-full flex items-center justify-center border-2 ${step.done ? "border-[#059669] bg-[#059669]" : step.active ? "border-[#f59e0b] bg-[rgba(245,158,11,0.1)]" : "border-[#e2e5ef] bg-white"}`}
                     >
                       {step.done ? (
-                        <svg width="9" height="9" viewBox="0 0 9 9" fill="none">
+                        <svg aria-hidden="true" focusable="false" width="9" height="9" viewBox="0 0 9 9" fill="none">
                           <path
                             d="M1.5 4.5l2 2L7.5 2"
                             stroke="white"
@@ -1125,7 +1125,7 @@ function WithdrawConfirmScreen({ project, onConfirm, onCancel }) {
               className="flex-1 flex items-center justify-center gap-[6px] py-[10px] rounded-[10px] text-[13px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-white bg-[#ef4444] hover:bg-[#dc2626] transition-all disabled:opacity-70"
             >
               {confirming && (
-                <svg className="animate-spin" width="11" height="11" viewBox="0 0 11 11" fill="none">
+                <svg aria-hidden="true" focusable="false" className="animate-spin" width="11" height="11" viewBox="0 0 11 11" fill="none">
                   <circle cx="5.5" cy="5.5" r="4" stroke="rgba(255,255,255,0.3)" strokeWidth="2" />
                   <path d="M5.5 1.5C8 1.5 10.5 3.8 10.5 6" stroke="white" strokeWidth="2" strokeLinecap="round" />
                 </svg>

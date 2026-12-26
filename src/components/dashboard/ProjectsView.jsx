@@ -1,5 +1,6 @@
 import "../../skillspan-animations.css";
-import { useState, useMemo } from "react";
+import { useState, useMemo } from "react";
+import { useUiText } from '../../i18n/useUiText';
 // ═══════════════════════════════════════════════════════════════════════════════
 // MOCK DATA
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -163,12 +164,13 @@ function Bar({ pct, color, h = 5 }) {
 }
 // Match score ring
 function MatchRing({ score, size = 56 }) {
+    const { L } = useUiText();
     const r = (size / 2) - 5;
     const C = 2 * Math.PI * r;
     const filled = (score / 100) * C;
     const col = score >= 80 ? "#059669" : score >= 60 ? "#f59e0b" : "#ef4444";
-    return (<div className="relative shrink-0" style={{ width: size, height: size }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+    return (<div className="relative shrink-0" role="img" aria-label={L("Match score {score} out of 100", { score })} style={{ width: size, height: size }}>
+      <svg aria-hidden="true" focusable="false" width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#f1f3fa" strokeWidth="4"/>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={col} strokeWidth="4" strokeDasharray={`${filled} ${C - filled}`} strokeLinecap="round" transform={`rotate(-90 ${size / 2} ${size / 2})`}/>
       </svg>
@@ -190,6 +192,7 @@ function DifficultyDots({ d }) {
 // PROJECT DETAIL PANEL
 // ═══════════════════════════════════════════════════════════════════════════════
 function ProjectDetailPanel({ project, onClose }) {
+  const { L } = useUiText();
     const [activeTab, setActiveTab] = useState("match");
     const tm = TYPE_META[project.type];
     const em = ELIG_META[project.eligibility];
@@ -208,8 +211,8 @@ function ProjectDetailPanel({ project, onClose }) {
               <h3 className="font-bold text-[16px] text-[#0a0b14] leading-tight">{project.title}</h3>
               <div className="flex items-center gap-[8px] shrink-0">
                 <MatchRing score={project.matchScore} size={52}/>
-                <button onClick={onClose} className="w-[28px] h-[28px] rounded-[8px] bg-[#f1f3fa] hover:bg-[#e8eaf0] flex items-center justify-center transition-all">
-                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 2l8 8M10 2l-8 8" stroke="#64748b" strokeWidth="1.5" strokeLinecap="round"/></svg>
+                <button aria-label={L('Close')} onClick={onClose} className="w-[28px] h-[28px] rounded-[8px] bg-[#f1f3fa] hover:bg-[#e8eaf0] flex items-center justify-center transition-all">
+                  <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 2l8 8M10 2l-8 8" stroke="#64748b" strokeWidth="1.5" strokeLinecap="round"/></svg>
                 </button>
               </div>
             </div>
@@ -268,7 +271,7 @@ function ProjectDetailPanel({ project, onClose }) {
                 <p className="text-[12px] font-normal text-[#3b8bff]">This project aligns with your <strong className="font-semibold">Next Best Action</strong> in your active career roadmap</p>
               </div>)}
             {project.roadmapPhase && (<div className="flex items-center gap-[8px] bg-[#f8f9ff] border border-[#eef0f8] rounded-[10px] px-[12px] py-[10px]">
-                <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="5.5" stroke="#3b8bff" strokeWidth="1.2"/><path d="M6.5 5.5v3.5" stroke="#3b8bff" strokeWidth="1.2" strokeLinecap="round"/><circle cx="6.5" cy="4" r=".6" fill="#3b8bff"/></svg>
+                <svg aria-hidden="true" focusable="false" width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="6.5" cy="6.5" r="5.5" stroke="#3b8bff" strokeWidth="1.2"/><path d="M6.5 5.5v3.5" stroke="#3b8bff" strokeWidth="1.2" strokeLinecap="round"/><circle cx="6.5" cy="4" r=".6" fill="#3b8bff"/></svg>
                 <p className="text-[11px] font-normal text-[#64748b]">Counts toward <strong className="font-semibold text-[#0a0b14]">Phase {project.roadmapPhase}</strong> of your Career Roadmap</p>
               </div>)}
             <div className="grid grid-cols-3 gap-[8px]">
@@ -499,7 +502,7 @@ function LoadingState() {
           </div>))}
       </div>
       <div className="flex items-center justify-center gap-[8px] py-[4px]">
-        <svg className="animate-spin" width="13" height="13" viewBox="0 0 13 13" fill="none">
+        <svg aria-hidden="true" focusable="false" className="animate-spin" width="13" height="13" viewBox="0 0 13 13" fill="none">
           <circle cx="6.5" cy="6.5" r="5" stroke="#e2e8f0" strokeWidth="2"/>
           <path d="M6.5 1.5C9.8 1.5 12.5 4.2 12.5 7" stroke="url(#pspin)" strokeWidth="2" strokeLinecap="round"/>
           <defs><linearGradient id="pspin" x1="6.5" y1="1.5" x2="12.5" y2="7" gradientUnits="userSpaceOnUse"><stop stopColor="#3b8bff"/><stop offset="1" stopColor="#7c3aed"/></linearGradient></defs>
@@ -520,7 +523,7 @@ function ErrorState() {
           </div>
           <div className="flex items-center gap-[8px]">
             <button className="flex items-center gap-[6px] px-[18px] py-[9px] rounded-[10px] text-[13px] font-semibold text-white" style={{ background: "linear-gradient(135deg,#3b8bff,#7c3aed)" }}>
-              <svg width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M9 5.5A3.5 3.5 0 1 1 5.5 2c.96 0 1.84.39 2.47 1.03L9 2v3.5H5.5" stroke="white" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+              <svg aria-hidden="true" focusable="false" width="11" height="11" viewBox="0 0 11 11" fill="none"><path d="M9 5.5A3.5 3.5 0 1 1 5.5 2c.96 0 1.84.39 2.47 1.03L9 2v3.5H5.5" stroke="white" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/></svg>
               Try Again
             </button>
             <button className="px-[18px] py-[9px] rounded-[10px] text-[13px] font-medium text-[#64748b] bg-[#f1f3fa]">Contact Support</button>
@@ -600,7 +603,7 @@ export default function ProjectsView({ status = "loaded" }) {
         {isLoaded && (<div className="flex items-center gap-[8px] mt-[14px] flex-wrap">
             {/* Search */}
             <div className="relative flex-1 max-w-[340px] min-w-[200px]">
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="absolute left-[12px] top-[12px] opacity-40">
+              <svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 14 14" fill="none" className="absolute left-[12px] top-[12px] opacity-40">
                 <circle cx="6" cy="6" r="4.5" stroke="#0a0b14" strokeWidth="1.3"/>
                 <path d="M9.5 9.5L12.5 12.5" stroke="#0a0b14" strokeLinecap="round" strokeWidth="1.3"/>
               </svg>

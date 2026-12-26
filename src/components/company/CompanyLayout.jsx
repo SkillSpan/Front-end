@@ -102,6 +102,7 @@ export default function CompanyLayout({
 
   return (
     <div className="cw company-shell" dir={dir}>
+      <a className="a11y-skip-link" href="#main-content">{t('a11y.skipToContent')}</a>
       <div className={`cw-app${menuOpen ? ' is-menu-open' : ''}`}>
         <CompanyTopbar
           orgName={orgName || displayName}
@@ -124,7 +125,7 @@ export default function CompanyLayout({
           onLogout={() => { setMenuOpen(false); setLogoutOpen(true); }}
         />
         <div className="cw-scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" />
-        <main className="cw-main">{children}</main>
+        <main id="main-content" tabIndex={-1} className="cw-main">{children}</main>
       </div>
 
       <LogoutModal

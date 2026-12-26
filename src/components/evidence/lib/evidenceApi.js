@@ -86,6 +86,10 @@ export function mapEvidenceRecord(raw) {
         category: nn(raw.category, raw.skill && raw.skill.category, ''),
         type: nn(TYPE_FROM_API[raw.evidence_type], raw.type, raw.evidence_type, isFile ? 'document' : 'github'),
         url: nn(evidenceUrl, evidenceFile, ''),
+        // The only value the evidence screens put in an href (US-REL-01 task 11):
+        // an https URL, or null. `url` above may be a stored file path, shown
+        // as text only.
+        link: evidenceUrl || null,
         description: nn(raw.description, ''),
         status: STATUS_FROM_API[statusKey] || 'pending',
         submittedAt: toDay(nn(raw.submitted_at, raw.evidence_date, raw.created_at)),

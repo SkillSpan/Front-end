@@ -8,6 +8,7 @@ import CompletenessCard from './CompletenessCard';
 import ReverificationNotice from './ReverificationNotice';
 import AccountNote from './AccountNote';
 import { logoUrl } from './companyProfileApi';
+import { safeExternalUrl } from '../../../utils/safeUrl';
 
 const SECTION_ICONS = { info: Building2, location: MapPin, contact: Phone };
 
@@ -21,7 +22,10 @@ function Value({ field, value }) {
   if (!value) return <span className="cw-pf-empty">{t('company.pf.notProvided')}</span>;
   if (field.control === 'select') return optionLabel(field, value);
   if (field.format === 'url') {
-    return <a href={value} target="_blank" rel="noopener noreferrer" dir="ltr">{value.replace(/^https?:\/\//, '')}</a>;
+    // Only an http(s) URL becomes a link (US-REL-01 AC-05). Anything else is shown as text.
+    const href = safeExternalUrl(value);
+    if (!href) return <span dir="ltr">{value}</span>;
+    return <a href={href} target="_blank" rel="noopener noreferrer" dir="ltr">{value.replace(/^https?:\/\//, '')}</a>;
   }
   if (field.format === 'email') return <a href={`mailto:${value}`} dir="ltr">{value}</a>;
   if (field.format === 'phone') return <a href={`tel:${value.replace(/[^\d+]/g, '')}`} dir="ltr">{value}</a>;

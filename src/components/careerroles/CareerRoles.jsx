@@ -13,51 +13,53 @@ import {
   criticalMetCount,
   gapToCloseLabel,
 } from './rolesData';
-import { loadCareerRolesCatalog, loadCareerRoleDetail } from './careerRolesApi';
+import { loadCareerRolesCatalog, loadCareerRoleDetail } from './careerRolesApi';
+import { clickableProps, meterProps } from '../../utils/a11y';
+import { L } from '../../i18n/useUiText';
 
 const Icon = {
   search: (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
       <circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" />
     </svg>
   ),
   bookmark: (filled) => (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2">
+    <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2">
       <path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z" />
     </svg>
   ),
   clock: (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
       <circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />
     </svg>
   ),
   star: (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+    <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none">
       <path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.7 7-6.3-3.9L5.7 21l1.7-7L2 9.2l7.1-.6L12 2z" />
     </svg>
   ),
   check: (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+    <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
       <path d="M20 6L9 17l-5-5" />
     </svg>
   ),
   cross: (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+    <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
       <path d="M18 6L6 18M6 6l12 12" />
     </svg>
   ),
   chevron: (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
       <path d="M6 9l6 6 6-6" />
     </svg>
   ),
   back: (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <svg aria-hidden="true" focusable="false" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
       <path d="M15 18l-6-6 6-6" />
     </svg>
   ),
   compare: (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
       <rect x="3" y="4" width="7" height="16" rx="1" /><rect x="14" y="4" width="7" height="16" rx="1" />
     </svg>
   ),
@@ -81,8 +83,8 @@ function DashedRing({ value, color, size = 140, label, sublabel }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   return (
-    <div className="ring-wrap" style={{ width: size, height: size }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+    <div className="ring-wrap" style={{ width: size, height: size }} role="img" aria-label={`${label || L("Readiness")}: ${value ?? "—"}/100`}>
+      <svg aria-hidden="true" focusable="false" width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -154,7 +156,7 @@ function RoleCard({ role, saved, onToggleSave, onViewDetails, style }) {
           {pct(role.readiness)}
         </span>
       </div>
-      <div className="rc-bar-track">
+      <div className="rc-bar-track" {...meterProps(role.readiness ?? 0, L("Readiness"))}>
         <div className="rc-bar-fill" style={{ width: `${role.readiness ?? 0}%` }} />
       </div>
 
@@ -246,7 +248,7 @@ function SavedRoleRow({ role, onViewDetails, onRemove }) {
           <div className="sr-stat">
             <div className="rc-stat-label">Readiness Score</div>
             <div className="sr-bar-row">
-              <div className="rc-bar-track" style={{ width: 140, marginBottom: 0 }}>
+              <div className="rc-bar-track" style={{ width: 140, marginBottom: 0 }} {...meterProps(role.readiness ?? 0, L("Readiness"))}>
                 <div className="rc-bar-fill" style={{ width: `${role.readiness ?? 0}%` }} />
               </div>
               <span style={{ color: readinessColor(role.readiness), fontWeight: 800 }}>{pct(role.readiness)}</span>
@@ -278,14 +280,14 @@ function SkillRow({ skill, expanded, onToggle }) {
   const met = skillMet(skill);
   return (
     <div className="skill-row">
-      <div className="skill-row-main" onClick={onToggle}>
+      <div className="skill-row-main" {...clickableProps(onToggle)}>
         <div className="skill-name-col">
           {skill.critical && <span className="skill-dot" />}
           <span className="skill-name">{skill.name}</span>
         </div>
         <div className="skill-cat-col">{skill.category}</div>
         <div className="skill-bar-col">
-          <div className="rc-bar-track" style={{ marginBottom: 0 }}>
+          <div className="rc-bar-track" style={{ marginBottom: 0 }} {...meterProps(skillMatch(skill), L("Skill match"))}>
             <div className="rc-bar-fill" style={{ width: `${skillMatch(skill)}%`, background: color }} />
           </div>
         </div>
@@ -400,7 +402,7 @@ function RoleDetailsPage({ role, loading, error, saved, onToggleSave, onBack, on
               <span>Overall progress toward role readiness</span>
               <span style={{ fontWeight: 800 }}>{pct(role.readiness)}</span>
             </div>
-            <div className="rc-bar-track wide">
+            <div className="rc-bar-track wide" {...meterProps(role.readiness ?? 0, L("Readiness"))}>
               <div className="rc-bar-fill" style={{ width: `${role.readiness ?? 0}%` }} />
             </div>
           </div>
@@ -481,7 +483,7 @@ function ComparePanel({ roles }) {
                 <div className="compare-role-meta">
                   {r.version && <span style={{ color: '#3b5fe0', fontWeight: 700 }}>{r.version}</span>} · <span style={{ color: catStyle.fg }}>{r.categoryLabel}</span>
                 </div>
-                <div className="rc-bar-track" style={{ marginTop: 10 }}>
+                <div className="rc-bar-track" style={{ marginTop: 10 }} {...meterProps(r.readiness ?? 0, L("Readiness"))}>
                   <div className="rc-bar-fill" style={{ width: `${r.readiness ?? 0}%`, background: accent }} />
                 </div>
               </div>
@@ -558,7 +560,6 @@ export default function CareerRoles({ user, onLogout, onNavigate }) {
 
   useEffect(() => {
     loadCatalog();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const toggleSave = (id) => {

@@ -232,7 +232,12 @@ export default function CandidateSummary({ user, onNavigate, demo, previewState 
               {noteError && <InlineAlert error={noteError} onClose={() => setNoteError(null)} />}
               <button type="submit" className="cw-btn sec sm" disabled={noteBusy || !note.trim()}><MessageSquareText size={14} aria-hidden="true" /> {noteBusy ? t('prj.working') : t('tal.notes.add')}</button>
             </form>
-            {notes.status === 'loading' ? <span className="cw-sk" style={{ width: '100%', height: 40, marginTop: 12 }} /> : (notes.data || []).length ? (
+            {notes.status === 'loading' ? <span className="cw-sk" style={{ width: '100%', height: 40, marginTop: 12 }} /> : notes.status === 'error' ? (
+              <div className="cw-tl-notes-err">
+                <InlineAlert error={notes.error} />
+                <button type="button" className="cw-btn sec sm" onClick={() => notes.refetch()}>{t('tal.funnel.retry')}</button>
+              </div>
+            ) : (notes.data || []).length ? (
               <ol className="cw-pj-tl">
                 {notes.data.map((n) => <li key={n.id}>{n.body}<small>{[n.author, n.at ? fmt(n.at) : null].filter(Boolean).join(' · ')}</small></li>)}
               </ol>

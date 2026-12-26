@@ -113,7 +113,7 @@ const ForgotPassword = ({ onBackToLogin, onContinueToVerify }) => {
                 </button>
 
                 <div className="back-link-container fp-back">
-                  <span onClick={onBackToLogin} className="link-action">← Back to Log in</span>
+                  <button type="button" onClick={onBackToLogin} className="link-action a11y-reset-btn">← Back to Log in</button>
                 </div>
               </form>
             </>

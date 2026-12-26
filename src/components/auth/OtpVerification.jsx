@@ -335,13 +335,13 @@ const OtpVerification = ({ userEmail, email: legacyEmail, onVerifySuccess, onBac
                 ) : (
                   <p>
                     Didn't get the code?{' '}
-                    <span
-                      className="resend-action"
+                    <button type="button"
+                      className="resend-action a11y-reset-btn"
                       onClick={isResending ? undefined : handleResendClick}
                       style={{ cursor: isResending ? 'default' : 'pointer', opacity: isResending ? 0.6 : 1 }}
                     >
                       {isResending ? 'Sending...' : 'Resend code'}
-                    </span>
+                    </button>
                   </p>
                 )}
               </div>

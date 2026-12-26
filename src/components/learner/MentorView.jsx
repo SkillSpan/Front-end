@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { getMentorStudents, getConversations, getConversationMessages, sendConversationMessage, createMentorConnection, hideConversation, unwrapApiData } from "../../api";
-import { useAuth } from "../auth/AuthContext";
+import { useAuth } from "../auth/AuthContext";
+import { useUiText } from '../../i18n/useUiText';
 // ── Mock data ─────────────────────────────────────────────────────────────────
 // ── Atoms ─────────────────────────────────────────────────────────────────────
 function Sk({ w, h, r = 6 }) {
@@ -74,7 +75,7 @@ function StudentListPanel({ students, selectedId, onSelect, loading }) {
         </div>
         <div className="relative">
           <div className="absolute left-[9px] top-[8px] opacity-25">
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+            <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12" fill="none">
               <circle cx="5" cy="5" r="3.5" stroke="white" strokeWidth="1.2" />
               <path d="M8 8L10 10" stroke="white" strokeLinecap="round" strokeWidth="1.2" />
             </svg>
@@ -167,7 +168,7 @@ function StudentSummaryPanel({ student, loading, onConnectProject }) {
       <div className="flex-1 flex items-center justify-center">
         <div className="text-center max-w-[220px]">
           <div className="w-[50px] h-[50px] rounded-[14px] bg-[rgba(59,139,255,0.06)] border border-[rgba(59,139,255,0.12)] flex items-center justify-center mx-auto mb-[12px]">
-            <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+            <svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 22 22" fill="none">
               <circle cx="11" cy="7" r="3.5" stroke="#3b8bff" strokeWidth="1.4" />
               <path d="M3.5 19c0-4 3.36-7 7.5-7s7.5 3 7.5 7" stroke="#3b8bff" strokeWidth="1.4" strokeLinecap="round" />
             </svg>
@@ -244,7 +245,7 @@ function StudentSummaryPanel({ student, loading, onConnectProject }) {
               <span className="text-[10px] font-['Inter:Medium',sans-serif] font-medium px-[7px] py-[2px] rounded-full bg-[rgba(239,68,68,0.08)] text-[#ef4444]">
                 {student.skills.filter((s) => s.gap > 0).length} gaps
               </span>
-              <svg
+              <svg aria-hidden="true" focusable="false"
                 width="13"
                 height="13"
                 viewBox="0 0 13 13"
@@ -302,7 +303,7 @@ function StudentSummaryPanel({ student, loading, onConnectProject }) {
             <p className="text-[12px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-[#0a0b14]">
               Matching Projects
             </p>
-            <svg
+            <svg aria-hidden="true" focusable="false"
               width="13"
               height="13"
               viewBox="0 0 13 13"
@@ -360,6 +361,7 @@ function StudentSummaryPanel({ student, loading, onConnectProject }) {
 }
 // ── Project Connection Modal ──────────────────────────────────────────────────
 function ProjectConnectionModal({ student, onClose, scene, setScene }) {
+  const { L } = useUiText();
   const [selectedProject, setSelectedProject] = useState(null);
   const [connecting, setConnecting] = useState(false);
   const isIneligible = scene === "connect-ineligible";
@@ -398,11 +400,11 @@ function ProjectConnectionModal({ student, onClose, scene, setScene }) {
               {student.name} · {student.track}
             </p>
           </div>
-          <button
+          <button aria-label={L('Close')}
             onClick={onClose}
             className="w-[28px] h-[28px] rounded-full hover:bg-[#f1f3fa] flex items-center justify-center transition-colors"
           >
-            <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+            <svg aria-hidden="true" focusable="false" width="13" height="13" viewBox="0 0 13 13" fill="none">
               <path d="M2 2l9 9M11 2L2 11" stroke="#64748b" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
           </button>
@@ -411,7 +413,7 @@ function ProjectConnectionModal({ student, onClose, scene, setScene }) {
         {isSuccess ? (
           <div className="flex-1 flex flex-col items-center justify-center p-[32px] text-center">
             <div className="w-[56px] h-[56px] rounded-full bg-[rgba(5,150,105,0.1)] border border-[rgba(5,150,105,0.2)] flex items-center justify-center mb-[14px]">
-              <svg width="26" height="26" viewBox="0 0 26 26" fill="none">
+              <svg aria-hidden="true" focusable="false" width="26" height="26" viewBox="0 0 26 26" fill="none">
                 <path
                   d="M5 13l5 5 11-11"
                   stroke="#059669"
@@ -482,7 +484,7 @@ function ProjectConnectionModal({ student, onClose, scene, setScene }) {
                           className={`w-[17px] h-[17px] rounded-full border-2 flex items-center justify-center shrink-0 ${selectedProject === p.title ? "border-[#3b8bff] bg-[#3b8bff]" : "border-[#d1d5db]"}`}
                         >
                           {selectedProject === p.title && (
-                            <svg width="9" height="9" viewBox="0 0 9 9" fill="none">
+                            <svg aria-hidden="true" focusable="false" width="9" height="9" viewBox="0 0 9 9" fill="none">
                               <path
                                 d="M1.5 4.5l2 2 4-4"
                                 stroke="white"
@@ -561,6 +563,7 @@ function ProjectConnectionModal({ student, onClose, scene, setScene }) {
 }
 // ── Chat Panel ────────────────────────────────────────────────────────────────
 function ChatPanel({ student, msgs, loading, empty, unauthorized, sending, onSend, onDelete }) {
+  const { L } = useUiText();
   const [input, setInput] = useState("");
   const endRef = useRef(null);
   const taRef = useRef(null);
@@ -586,7 +589,7 @@ function ChatPanel({ student, msgs, loading, empty, unauthorized, sending, onSen
       <div className="w-[340px] shrink-0 bg-[#0d0f24] border-l border-[rgba(255,255,255,0.06)] flex items-center justify-center">
         <div className="text-center px-[20px]">
           <div className="w-[40px] h-[40px] rounded-[12px] bg-[rgba(59,139,255,0.1)] flex items-center justify-center mx-auto mb-[10px]">
-            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+            <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 18 18" fill="none">
               <path
                 d="M9 1.5C5.69 1.5 3 4.19 3 7.5c0 1.4.5 2.7 1.3 3.7L3 16l3.7-1.4c.6.26 1.25.4 1.95.4 3.31 0 6-2.69 6-6s-2.69-6-6-6z"
                 stroke="#3b8bff"
@@ -638,7 +641,7 @@ function ChatPanel({ student, msgs, loading, empty, unauthorized, sending, onSen
             aria-label="Remove this conversation from your list"
             className="shrink-0 w-[24px] h-[24px] rounded-[7px] flex items-center justify-center text-[rgba(255,255,255,0.3)] hover:text-[#ef4444] hover:bg-[rgba(239,68,68,0.1)] transition-all"
           >
-            <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
+            <svg aria-hidden="true" focusable="false" width="13" height="13" viewBox="0 0 14 14" fill="none">
               <path d="M2 3.5h10M5.5 3.5V2.2h3v1.3M3.2 3.5l.5 8a1 1 0 001 .9h4.6a1 1 0 001-.9l.5-8" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
@@ -650,7 +653,7 @@ function ChatPanel({ student, msgs, loading, empty, unauthorized, sending, onSen
         {unauthorized ? (
           <div className="flex-1 flex flex-col items-center justify-center text-center p-[16px]">
             <div className="w-[48px] h-[48px] rounded-full bg-[rgba(239,68,68,0.1)] border border-[rgba(239,68,68,0.2)] flex items-center justify-center mb-[12px]">
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+              <svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 20 20" fill="none">
                 <rect x="3" y="9" width="14" height="9" rx="2" stroke="#ef4444" strokeWidth="1.3" />
                 <path d="M7 9V6.5a3 3 0 016 0V9" stroke="#ef4444" strokeWidth="1.3" strokeLinecap="round" />
               </svg>
@@ -677,7 +680,7 @@ function ChatPanel({ student, msgs, loading, empty, unauthorized, sending, onSen
         ) : isEmpty ? (
           <div className="flex-1 flex flex-col items-center justify-center text-center p-[16px]">
             <div className="w-[44px] h-[44px] rounded-full bg-[rgba(59,139,255,0.1)] border border-[rgba(59,139,255,0.15)] flex items-center justify-center mb-[12px]">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 18 18" fill="none">
                 <path
                   d="M9 1.5C5.69 1.5 3 4.19 3 7.5c0 1.4.5 2.7 1.3 3.7L3 16l3.7-1.4c.6.26 1.25.4 1.95.4 3.31 0 6-2.69 6-6s-2.69-6-6-6z"
                   stroke="#3b8bff"
@@ -780,13 +783,13 @@ function ChatPanel({ student, msgs, loading, empty, unauthorized, sending, onSen
             className="flex-1 bg-[rgba(255,255,255,0.05)] border border-[rgba(255,255,255,0.08)] rounded-[9px] px-[11px] py-[7px] text-[12px] text-[rgba(255,255,255,0.82)] placeholder-[rgba(255,255,255,0.2)] outline-none focus:border-[rgba(59,139,255,0.4)] resize-none leading-[1.5] overflow-hidden"
             style={{ height: "34px" }}
           />
-          <button
+          <button aria-label={L('Send')}
             onClick={handleSend}
             disabled={!input.trim() || sending}
             className="w-[34px] h-[34px] rounded-[9px] flex items-center justify-center shrink-0 transition-all disabled:opacity-30"
             style={{ background: "linear-gradient(135deg,#3b8bff,#7c3aed)" }}
           >
-            <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+            <svg aria-hidden="true" focusable="false" width="13" height="13" viewBox="0 0 13 13" fill="none">
               <path d="M1.5 11.5L11.5 6.5 1.5 1.5v3.5L8.5 6.5l-7 1.5V11.5z" fill="white" />
             </svg>
           </button>
@@ -944,7 +947,7 @@ export default function MentorView() {
             <div className="absolute inset-0 bg-[rgba(241,243,250,0.95)] flex items-center justify-center z-20">
               <div className="text-center">
                 <div className="w-[50px] h-[50px] rounded-[14px] bg-[rgba(239,68,68,0.08)] border border-[rgba(239,68,68,0.14)] flex items-center justify-center mx-auto mb-[12px]">
-                  <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+                  <svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 22 22" fill="none">
                     <circle cx="11" cy="11" r="9" stroke="#ef4444" strokeWidth="1.4" />
                     <path d="M11 7v4.5M11 14.5v.5" stroke="#ef4444" strokeWidth="1.5" strokeLinecap="round" />
                   </svg>

@@ -19,13 +19,13 @@ const STEPS = [
 const TOTAL_DURATION = 3000;
 
 const CheckIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+  <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
     <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 
 const StarIcon = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor">
+  <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor">
     <path d="M12 2.5l2.9 6.5 7.1.7-5.4 4.7 1.7 7-6.3-3.9-6.3 3.9 1.7-7L2 9.7l7.1-.7z" />
   </svg>
 );
@@ -82,7 +82,7 @@ const SkillAssessmentStarting = ({ onDone, onExit }) => {
 
       <div className="assessment-starting-body">
         <div className="assessment-starting-icon-wrap">
-          <svg className="assessment-starting-ring" viewBox="0 0 120 120">
+          <svg aria-hidden="true" focusable="false" className="assessment-starting-ring" viewBox="0 0 120 120">
             <circle className="assessment-starting-ring-track" cx="60" cy="60" r="54" />
             <circle
               className="assessment-starting-ring-fill"

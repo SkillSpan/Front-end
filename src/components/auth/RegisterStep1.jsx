@@ -236,9 +236,9 @@ const RegisterStep1 = ({ onNextSuccess, onNavigateToLogin, initialData, initialE
 
           <p className="login-prompt">
             Already Have a company account?
-            <span className="login-link" onClick={onNavigateToLogin}>
+            <button type="button" className="login-link a11y-reset-btn" onClick={onNavigateToLogin}>
               log in
-            </span>
+            </button>
           </p>
         </div>
       </div>

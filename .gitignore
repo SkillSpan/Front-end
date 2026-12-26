@@ -33,3 +33,9 @@ vitest.config.js.timestamp-*
 # Local scratch: archived dead code and generated lint reports
 _archive/
 lint-report.json
+
+# OpenAPI export from the login-protected backend docs (never commit: repo is public)
+docs/docs.json
+
+# Vitest JSON run reports (test output, not source)
+vitest-*.json

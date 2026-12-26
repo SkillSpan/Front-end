@@ -80,8 +80,7 @@ function RegisterWizard() {
       // save it and go straight into Profile Setup, same as the manual
       // signup path below does once it has a session of its own.
       const { user, organizations, token } = step3Data.response?.data || step3Data.response || {};
-      saveSession({ token, user, organizations });
-      login(user);
+      login(saveSession({ token, user, organizations }) || user);
       navigate('/register/profile');
       return;
     }
@@ -105,8 +104,7 @@ function RegisterWizard() {
       try {
         const res = await loginUser(registerData.email, registerData.password);
         const { user, organizations, token } = res.data || res;
-        saveSession({ token, user, organizations });
-        login(user);
+        login(saveSession({ token, user, organizations }) || user);
         navigate('/register/profile');
         return;
       } catch {

@@ -226,7 +226,7 @@ const CompanyStep2 = ({ onNextSuccess, onBack, onNavigateToLogin, initialData })
               </div>
 
               <div className="c-login-text">
-                Already Have a company account? <span className="c-login-link" onClick={onNavigateToLogin}>log in</span>
+                Already Have a company account? <button type="button" className="c-login-link a11y-reset-btn" onClick={onNavigateToLogin}>log in</button>
               </div>
             </form>
             </div>

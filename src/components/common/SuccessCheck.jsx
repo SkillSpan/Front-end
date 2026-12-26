@@ -19,7 +19,7 @@ export default function SuccessCheck({ size = 88, className = '', label }) {
     >
       <span className="ss-check-ring" />
       <span className="ss-check-disc">
-        <svg viewBox="0 0 52 52" className="ss-check-svg" focusable="false">
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 52 52" className="ss-check-svg" focusable="false">
           <path className="ss-check-path" d="M15 27.5l7.5 7.5L37.5 18.5" />
         </svg>
       </span>

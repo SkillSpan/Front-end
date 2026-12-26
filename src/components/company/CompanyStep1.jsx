@@ -141,9 +141,9 @@ const CompanyStep1 = ({ onNextSuccess, onNavigateToLogin, onBack, initialData })
                     onChange={handleChange}
                     required
                   />
-                  <span className="c-pass-toggle" onClick={() => setShowPassword(!showPassword)}>
+                  <button type="button" className="c-pass-toggle a11y-reset-btn" onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword}>
                     {showPassword ? <EyeIcon /> : <EyeOffIcon />}
-                  </span>
+                  </button>
                 </div>
               </div>
 
@@ -158,9 +158,9 @@ const CompanyStep1 = ({ onNextSuccess, onNavigateToLogin, onBack, initialData })
                     onChange={handleChange}
                     required
                   />
-                  <span className="c-pass-toggle" onClick={() => setShowConfirmPassword(!showConfirmPassword)}>
+                  <button type="button" className="c-pass-toggle a11y-reset-btn" onClick={() => setShowConfirmPassword(!showConfirmPassword)} aria-label={showConfirmPassword ? 'Hide password' : 'Show password'} aria-pressed={showConfirmPassword}>
                     {showConfirmPassword ? <EyeIcon /> : <EyeOffIcon />}
-                  </span>
+                  </button>
                 </div>
               </div>
 
@@ -179,7 +179,7 @@ const CompanyStep1 = ({ onNextSuccess, onNavigateToLogin, onBack, initialData })
               </div>
 
               <div className="c-login-text">
-                Already Have a company account? <span onClick={onNavigateToLogin} style={{ color: '#3b82f6', cursor: 'pointer', fontWeight: '600' }}>log in</span>
+                Already Have a company account? <button type="button" className="a11y-reset-btn" onClick={onNavigateToLogin} style={{ color: '#3b82f6', cursor: 'pointer', fontWeight: '600' }}>log in</button>
               </div>
             </form>
             </div>

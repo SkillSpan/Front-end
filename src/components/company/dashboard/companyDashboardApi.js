@@ -8,6 +8,7 @@ import {
   unwrapApiData,
 } from '../../../api';
 import { apiKey, fetchQuery, invalidateAfterMutation } from '../../../cache/queryCache';
+import { safeRedirect } from '../../../utils/safeRedirect';
 import { SAMPLE_DASHBOARD, SAMPLE_DASHBOARD_EMPTY, SAMPLE_NOTIFICATIONS } from './companyDashboardMock';
 import { QUICK_LINKS, filterQuickLinks, resolveQuickLinkContext } from './quickLinks';
 
@@ -160,7 +161,11 @@ export function normalizeNotification(raw = {}) {
     readAt: raw.read_at ?? null,
     createdAt: created,
     date: created ? String(created).slice(0, 10) : undefined,
-    link: raw.link || data.link || data.url || fallbackLink(type, data),
+    // US-REL-01 gap 4: the link comes from the payload and is followed on click,
+    // so only an in-app path is kept ("/…", or a full URL on this origin).
+    // An external host, `//host`, or a `javascript:` URL falls back to the
+    // screen this notification type normally opens.
+    link: safeRedirect(raw.link || data.link || data.url, null) || fallbackLink(type, data),
   };
 }
 

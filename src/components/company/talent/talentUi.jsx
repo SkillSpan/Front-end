@@ -65,7 +65,7 @@ export function SaveToListDialog({ lists, count, busy, error, onSave, onCreate, 
         <div className="cw-pf-field cw-pj-reason">
           <label htmlFor="tl-save-list">{t('tal.save.list')}</label>
           <select id="tl-save-list" value={listId} onChange={(e) => setListId(e.target.value)}>
-            {lists.map((l) => <option key={l.id} value={l.id}>{t('tal.save.option', { name: l.name, n: l.count })}</option>)}
+            {lists.map((l) => <option key={l.id} value={l.id}>{l.count == null ? l.name : t('tal.save.option', { name: l.name, n: l.count })}</option>)}
           </select>
         </div>
       ) : (
@@ -88,7 +88,8 @@ export function ContactDialog({ name, projects, busy, error, onSend, onClose }) 
   const [message, setMessage] = useState('');
   const [touched, setTouched] = useState(false);
   const missing = !message.trim() || (type === 'invite' && projects.length > 0 && !projectId);
-  const blocked = error && CONTACT_BLOCK_CODES.includes(error.code);
+  const knownBlock = error && CONTACT_BLOCK_CODES.includes(error.code);
+  const blocked = Boolean(error) && (knownBlock || error.status === 403 || error.status === 422 || error.status === 429);
   return (
     <ConfirmDialog
       icon={Send}
@@ -101,7 +102,11 @@ export function ContactDialog({ name, projects, busy, error, onSend, onClose }) 
       onConfirm={() => { setTouched(true); if (!missing) onSend({ type, message: message.trim(), projectId: type === 'invite' ? projectId : null }); }}
     >
       {blocked && (
-        <InlineAlert tone="amber" title={t(`tal.contact.blocked.${error.code}`)} error={{ message: error.message }} />
+        <InlineAlert
+          tone="amber"
+          title={knownBlock ? t(`tal.contact.blocked.${error.code}`) : t('tal.contact.blocked')}
+          error={{ message: error.message }}
+        />
       )}
       <div className="cw-pj-seg cw-tl-seg" role="radiogroup" aria-label={t('tal.contact.type')}>
         <label className={type === 'invite' ? 'on' : ''}><input type="radio" name="tl-ct" checked={type === 'invite'} onChange={() => setType('invite')} />{t('tal.contact.invite')}</label>

@@ -139,7 +139,7 @@ function Bar({ pct, color, h = 5 }) {
 }
 function InfoIcon() {
   return (
-    <svg width="13" height="13" viewBox="0 0 13 13" fill="none" className="shrink-0">
+    <svg aria-hidden="true" focusable="false" width="13" height="13" viewBox="0 0 13 13" fill="none" className="shrink-0">
       <circle cx="6.5" cy="6.5" r="5.5" stroke="#1667e0" strokeWidth="1.2" />
       <path d="M6.5 5.5v3.5" stroke="#1667e0" strokeWidth="1.2" strokeLinecap="round" />
       <circle cx="6.5" cy="4" r=".6" fill="#1667e0" />
@@ -157,7 +157,7 @@ function Gauge({ score, band, size = 180 }) {
   const filled = (Math.min(Math.max(score, 0), 100) / 100) * arc;
   const id = `g-${score}`;
   return (
-    <svg width={size} height={size} viewBox="0 0 180 180">
+    <svg aria-hidden="true" focusable="false" width={size} height={size} viewBox="0 0 180 180">
       <circle
         cx="90"
         cy="90"
@@ -341,7 +341,7 @@ function ReadinessTab({ data }) {
       {data.warning && (
         <div className="flex gap-[14px] items-start bg-[#fff5f5] border border-[rgba(209,59,59,0.3)] rounded-[12px] px-[18px] py-[14px]">
           <div className="w-[36px] h-[36px] rounded-[10px] bg-[rgba(209,59,59,0.12)] flex items-center justify-center shrink-0">
-            <svg width="17" height="17" viewBox="0 0 17 17" fill="none">
+            <svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 17 17" fill="none">
               <path d="M8.5 2L15.5 14H1.5L8.5 2Z" stroke="#d13b3b" strokeWidth="1.4" strokeLinejoin="round" />
               <path d="M8.5 7.5V10" stroke="#d13b3b" strokeWidth="1.4" strokeLinecap="round" />
               <circle cx="8.5" cy="12" r=".7" fill="#d13b3b" />
@@ -809,7 +809,7 @@ function SkillGapTab({ gaps }) {
                           </div>
 
                           {/* Chevron */}
-                          <svg
+                          <svg aria-hidden="true" focusable="false"
                             width="12"
                             height="12"
                             viewBox="0 0 12 12"
@@ -1046,7 +1046,7 @@ function ActionCard({ action, onStart }) {
               </span>
             </div>
           </div>
-          <svg
+          <svg aria-hidden="true" focusable="false"
             width="12"
             height="12"
             viewBox="0 0 12 12"
@@ -1644,7 +1644,7 @@ function LoadingState() {
         ))}
       </div>
       <div className="flex items-center justify-center gap-[10px] py-[4px]">
-        <svg className="animate-spin" width="14" height="14" viewBox="0 0 14 14" fill="none">
+        <svg aria-hidden="true" focusable="false" className="animate-spin" width="14" height="14" viewBox="0 0 14 14" fill="none">
           <circle cx="7" cy="7" r="5.5" stroke="#e2e8f0" strokeWidth="2" />
           <path d="M7 1.5C10.59 1.5 13.5 4.41 13.5 7" stroke="url(#lspin)" strokeWidth="2" strokeLinecap="round" />
           <defs>
@@ -1745,7 +1745,7 @@ function ErrorState({ variant }) {
                 className="flex items-center gap-[6px] px-[20px] py-[10px] rounded-[10px] text-[13px] font-semibold text-white transition-all"
                 style={{ background: "#1667e0" }}
               >
-                <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+                <svg aria-hidden="true" focusable="false" width="11" height="11" viewBox="0 0 11 11" fill="none">
                   <path
                     d="M9 5.5A3.5 3.5 0 1 1 5.5 2c.96 0 1.84.39 2.47 1.03L9 2v3.5H5.5"
                     stroke="white"
@@ -2009,7 +2009,7 @@ function HistoricalState({ readiness = null, onViewLatest }) {
       {/* Viewing banner */}
       <div className="flex items-center gap-[14px] bg-[rgba(100,116,139,0.07)] border border-[rgba(100,116,139,0.2)] rounded-[12px] px-[18px] py-[13px]">
         <div className="w-[36px] h-[36px] rounded-[10px] bg-[rgba(100,116,139,0.12)] flex items-center justify-center shrink-0">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none">
             <circle cx="8" cy="8" r="6.5" stroke="#6b7593" strokeWidth="1.3" />
             <path d="M8 4.5V8.5L10.5 10" stroke="#6b7593" strokeWidth="1.3" strokeLinecap="round" />
           </svg>
@@ -2080,7 +2080,7 @@ function HistoricalState({ readiness = null, onViewLatest }) {
                       <div className="flex items-center gap-[12px]">
                         {/* Mini gauge */}
                         <div className="relative w-[52px] h-[52px] shrink-0">
-                          <svg width="52" height="52" viewBox="0 0 52 52">
+                          <svg aria-hidden="true" focusable="false" width="52" height="52" viewBox="0 0 52 52">
                             <circle
                               cx="26"
                               cy="26"
@@ -2182,7 +2182,7 @@ function HistoricalState({ readiness = null, onViewLatest }) {
           })}
         </div>
         <div className="border-t border-[#f0f6fc] px-[24px] py-[12px] bg-[#f7fafe] flex items-center gap-[7px]">
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+          <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12" fill="none">
             <circle cx="6" cy="6" r="5" stroke="#98a1ba" strokeWidth="1" />
             <path d="M6 4v3l2 1" stroke="#98a1ba" strokeWidth="1" strokeLinecap="round" />
           </svg>
@@ -2276,7 +2276,7 @@ export default function CareerJourneyView({ readiness = null, intelligence = nul
           )}
           {demoState === "historical" && (
             <div className="flex items-center gap-[6px] bg-[rgba(100,116,139,0.08)] border border-[rgba(100,116,139,0.18)] px-[12px] py-[7px] rounded-[10px]">
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+              <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12" fill="none">
                 <circle cx="6" cy="6" r="5" stroke="#98a1ba" strokeWidth="1" />
                 <path d="M6 3.5V6.5l1.5 1" stroke="#98a1ba" strokeWidth="1" strokeLinecap="round" />
               </svg>

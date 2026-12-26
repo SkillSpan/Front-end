@@ -96,8 +96,8 @@ function MatchRing({ score, size = 56, evaluated = true }) {
   const filled = (score / 100) * C;
   const col = score >= 80 ? "#15925a" : score >= 60 ? "#f9a01f" : "#d13b3b";
   return (
-    <div className="relative shrink-0" style={{ width: size, height: size }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+    <div className="relative shrink-0" role="img" aria-label={evaluated === false ? L("Match not evaluated") : L("Match score {score} out of 100", { score })} style={{ width: size, height: size }}>
+      <svg aria-hidden="true" focusable="false" width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#f0f6fc" strokeWidth="4" />
         {evaluated !== false && filled > 0 && <circle
           cx={size / 2}
@@ -159,10 +159,11 @@ function ProjectDetailPanel({ project, onClose, onStart }) {
               <div className="flex items-center gap-[8px] shrink-0">
                 <MatchRing score={project.matchScore} size={52} evaluated={project.eligibility !== "Not evaluated"} />
                 <button
+                  aria-label={L("Close")}
                   onClick={onClose}
                   className="w-[28px] h-[28px] rounded-[8px] bg-[#f0f6fc] hover:bg-[#e4ebf5] flex items-center justify-center transition-all"
                 >
-                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                  <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12" fill="none">
                     <path d="M2 2l8 8M10 2l-8 8" stroke="#6b7593" strokeWidth="1.5" strokeLinecap="round" />
                   </svg>
                 </button>

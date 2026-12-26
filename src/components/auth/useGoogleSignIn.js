@@ -14,7 +14,7 @@ import { GOOGLE_CLIENT_ID } from '../../config';
  * sees) and trigger the normal Google Sign-In popup; our custom button
  * underneath is purely decorative (pointer-events: none).
  *
- * @param {(credential: string) => void} onCredential called with the
+ * @param {(credential: string, setError: (message: string) => void) => void} onCredential called with the
  *   Google ID token once the user completes sign-in
  * @param {boolean} enabled whether Google Sign-In should be wired up at all
  */
@@ -40,7 +40,7 @@ export function useGoogleSignIn(onCredential, enabled) {
         setError('Google did not return a valid credential. Please try again.');
         return;
       }
-      onCredential(response.credential);
+      onCredential(response.credential, setError);
     };
 
     const tryInit = () => {

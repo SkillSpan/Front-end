@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { CircleDashed, Info, Scale, ShieldCheck, X } from 'lucide-react';
+import { CircleDashed, FolderHeart, Info, Scale, ShieldCheck, X } from 'lucide-react';
 import '../workspace/companyWorkspace.css';
 import '../profile/companyProfile.css';
 import '../projects/projects.css';
@@ -8,12 +9,14 @@ import { useCompanyI18n } from '../useCompanyI18n';
 import { formatDate } from '../dashboard/format';
 import EmptyState from '../dashboard/EmptyState';
 import { apiKey } from '../../../cache/queryCache';
-import { PageFailure, PageHeader } from '../projects/common';
+import { useCachedQuery } from '../../../cache/useCachedQuery';
+import { Notice, PageFailure, PageHeader } from '../projects/common';
 import { usePageData } from '../projects/hooks';
+import { newIdempotencyKey } from '../projects/api/shared';
 import { initials } from '../applications/people';
-import { compareCandidates, COMPARE_MAX } from './talentApi';
+import { addToList, compareCandidates, COMPARE_MAX, createList, getLists, talentKeys } from './talentApi';
 import { compareSelection } from './selection';
-import { Readiness } from './talentUi';
+import { Readiness, SaveToListDialog } from './talentUi';
 
 /**
  * Side-by-side comparison (US-COMP-06 Scenario 2–3; AC-05..09) —
@@ -34,8 +37,24 @@ export default function TalentCompare({ user, onNavigate, demo, previewState }) 
   const askIds = previewState === 'hidden' ? [...ids, '90'] : ids;
   const key = apiKey('/api/v1/talent/compare', { ids: askIds.join(',') }, { method: 'POST', variant: preview ? 'preview' : undefined });
   const page = usePageData(ids.length >= 2 ? key : null, () => compareCandidates(askIds, { preview }), { previewState: previewState === 'hidden' ? null : previewState, user });
+  const lists = useCachedQuery(ids.length >= 2 ? talentKeys.lists(preview) : null, () => getLists({ preview }));
+  const [saveOpen, setSaveOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [saveError, setSaveError] = useState(null);
+  const [flash, setFlash] = useState(null);
   const fmt = (iso) => (iso ? formatDate(String(iso).slice(0, 10), lang) : '');
-  const header = <PageHeader back={{ label: t('tal.title'), onClick: () => go('/company/talent') }} title={t('tal.cmp.title')} sub={t('tal.cmp.sub')} />;
+  const header = (
+    <PageHeader
+      back={{ label: t('tal.title'), onClick: () => go('/company/talent') }}
+      title={t('tal.cmp.title')}
+      sub={t('tal.cmp.sub')}
+      actions={page.data?.candidates?.length >= 2 ? (
+        <button type="button" className="cw-btn sec" onClick={() => { setSaveError(null); setSaveOpen(true); }}>
+          <FolderHeart size={15} aria-hidden="true" /> {t('tal.save')}
+        </button>
+      ) : null}
+    />
+  );
 
   if (ids.length < 2) {
     return <div className="cw-pj">{header}<section className="cw-card"><EmptyState icon={Scale} title={t('tal.cmp.pickTitle')} body={t('tal.cmp.pickBody', { max: COMPARE_MAX })} action={<button type="button" className="cw-btn ghost" onClick={() => go('/company/talent')}>{t('tal.cmp.toSearch')}</button>} /></section></div>;
@@ -51,11 +70,30 @@ export default function TalentCompare({ user, onNavigate, demo, previewState }) 
     navigate({ pathname: location.pathname, search: `?ids=${next.join(',')}` }, { replace: true });
   };
   const none = <span className="cw-tl-none"><CircleDashed size={13} aria-hidden="true" /> {t('tal.cmp.noEvidence')}</span>;
+  const saveIds = people.map((c) => c.id);
+
+  async function save(listId) {
+    setBusy(true); setSaveError(null);
+    try {
+      const l = await addToList(listId, saveIds, { preview });
+      setFlash({ title: t('tal.flash.saved', { n: saveIds.length, name: l.name }), body: t('tal.flash.savedBody') });
+      setSaveOpen(false);
+    } catch (err) { if (err?.status !== 401) setSaveError(err); } finally { setBusy(false); }
+  }
+  async function create(name) {
+    setBusy(true); setSaveError(null);
+    try {
+      const l = await createList(name, saveIds, { preview, idempotencyKey: newIdempotencyKey('list') });
+      setFlash({ title: t('tal.flash.saved', { n: saveIds.length, name: l.name }), body: t('tal.flash.savedBody') });
+      setSaveOpen(false);
+    } catch (err) { if (err?.status !== 401) setSaveError(err); } finally { setBusy(false); }
+  }
 
   return (
     <div className="cw-pj cw-tl">
       {preview && <div className="cw-sample">{t('company.ws.sampleBanner')}</div>}
       {header}
+      {flash && <Notice title={flash.title} body={flash.body} onClose={() => setFlash(null)} />}
       <div className="cw-pj-banner is-blue" role="note">
         <span className="cw-pj-banner-ic"><ShieldCheck size={19} strokeWidth={1.9} aria-hidden="true" /></span>
         <div><h3>{t('tal.cmp.humanTitle')}</h3><p>{t('tal.cmp.humanBody')}</p></div>
@@ -129,6 +167,7 @@ export default function TalentCompare({ user, onNavigate, demo, previewState }) 
           </div>
         </section>
       )}
+      {saveOpen && <SaveToListDialog lists={lists.data || []} count={saveIds.length} busy={busy} error={saveError} onClose={() => setSaveOpen(false)} onSave={save} onCreate={create} />}
     </div>
   );
 }

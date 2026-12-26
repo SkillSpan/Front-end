@@ -102,7 +102,7 @@ export default function ProjectsByState({ projectStates = {}, recentProjects = [
                   return (
                     <tr key={p.id} onClick={() => onNavigate?.('/company/projects')}>
                       <td>
-                        <div className="cw-pn">{p.name}</div>
+                        <div className="cw-pn"><button type="button" className="a11y-reset-btn" onClick={(e) => { e.stopPropagation(); onNavigate?.('/company/projects'); }}>{p.name}</button></div>
                         <div className="cw-ps">{t(`company.ws.kind.${p.kind}`)} · {p.track}</div>
                       </td>
                       <td><span className={`cw-pill ${STATE_PILL[p.state]}`}><span className="cw-d" />{t(`company.ws.state.${p.state}`)}</span></td>

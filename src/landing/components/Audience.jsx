@@ -23,13 +23,13 @@ function Panel({ data, variant, delay }) {
 }
 
 const CapIcon = () => (
-  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="url(#ss-g1)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+  <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="url(#ss-g1)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <defs><linearGradient id="ss-g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#29A8FF" /><stop offset="1" stopColor="#9E51FA" /></linearGradient></defs>
     <path d="M2 9.5 12 5l10 4.5-10 4.5L2 9.5Z" /><path d="M6 11.5V16c0 1.3 2.7 3 6 3s6-1.7 6-3v-4.5" /><path d="M22 9.5V15" />
   </svg>
 )
 const BuildingIcon = () => (
-  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#8fc8ff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+  <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#8fc8ff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
     <path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16" /><path d="M15 9h4a1 1 0 0 1 1 1v11" /><path d="M3 21h18" /><path d="M8 8h3M8 12h3M8 16h3" />
   </svg>
 )

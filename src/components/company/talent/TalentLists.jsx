@@ -31,18 +31,52 @@ export default function TalentLists({ user, onNavigate, demo, previewState }) {
   return listId ? <ListDetail listId={listId} user={user} onNavigate={onNavigate} demo={demo} previewState={previewState} /> : <ListsOverview user={user} onNavigate={onNavigate} demo={demo} previewState={previewState} />;
 }
 
-export function TalentFunnel({ preview, empty = false }) {
+/** `titled` shows the heading on screen (dashboard card); the lists page keeps it for screen readers only. */
+export function TalentFunnel({ preview, empty = false, titled = false }) {
   const { t } = useCompanyI18n();
   const funnel = useCachedQuery(empty ? null : talentKeys.funnel(preview), () => getTalentFunnel({ preview }));
-  if (funnel.status === 'error') return null;
+  const loading = !empty && (funnel.status === 'loading' || (funnel.status !== 'error' && !funnel.data));
   const f = empty ? { saved: 0, contacted: 0, responded: 0 } : funnel.data;
+
+  if (!empty && funnel.status === 'error') {
+    return (
+      <section className="cw-card cw-tl-funnel is-error" aria-labelledby="tl-fun-h">
+        <div className="cw-tl-funnel-err">
+          <h2 id="tl-fun-h">{t('tal.funnel.title')}</h2>
+          <p>{funnel.error?.message || t('tal.funnel.error')}</p>
+          <button type="button" className="cw-btn sec sm" onClick={() => funnel.refetch()}>{t('tal.funnel.retry')}</button>
+        </div>
+      </section>
+    );
+  }
+
+  const counts = (
+    <>
+      {['saved', 'contacted', 'responded'].map((k) => (
+        <div key={k}>
+          <b className={!loading && f && f[k] == null ? 'is-na' : undefined}>
+            {loading ? <span className="cw-sk" style={{ width: 28, height: 22 }} /> : (f?.[k] == null ? t('tal.funnel.na') : f[k])}
+          </b>
+          <span>{t(`tal.funnel.${k}`)}</span>
+        </div>
+      ))}
+      <p>{t('tal.funnel.note')}</p>
+    </>
+  );
+
+  if (titled) {
+    return (
+      <section className="cw-card cw-tl-funnel-card" aria-labelledby="tl-fun-h">
+        <div className="cw-ch"><h2 id="tl-fun-h">{t('tal.funnel.title')}</h2></div>
+        <div className="cw-tl-funnel is-bare">{counts}</div>
+      </section>
+    );
+  }
+
   return (
     <section className="cw-card cw-tl-funnel" aria-labelledby="tl-fun-h">
       <h2 id="tl-fun-h" className="cw-vh">{t('tal.funnel.title')}</h2>
-      {['saved', 'contacted', 'responded'].map((k) => (
-        <div key={k}><b>{f ? f[k] : <span className="cw-sk" style={{ width: 28, height: 22 }} />}</b><span>{t(`tal.funnel.${k}`)}</span></div>
-      ))}
-      <p>{t('tal.funnel.note')}</p>
+      {counts}
     </section>
   );
 }
@@ -90,7 +124,7 @@ function ListsOverview({ user, onNavigate, demo, previewState }) {
                 <button type="button" className="cw-pj-row cw-tl-lrow" onClick={() => go(`/company/talent/lists/${l.id}`)}>
                   <span className="cw-tl-licon" aria-hidden="true"><FolderHeart size={17} /></span>
                   <span className="cw-pj-row-main"><span className="cw-pj-row-t">{l.name}</span><span className="cw-pj-row-s">{[l.createdBy, l.updatedAt ? t('prj.updated', { date: formatDate(String(l.updatedAt).slice(0, 10), lang) }) : null].filter(Boolean).join(' · ')}</span></span>
-                  <span className="cw-tl-lcount"><Users size={14} aria-hidden="true" /> {t('tal.lists.count', { n: l.count })}</span>
+                  <span className="cw-tl-lcount"><Users size={14} aria-hidden="true" /> {l.count == null ? t('tal.funnel.na') : t('tal.lists.count', { n: l.count })}</span>
                   <ChevronRight className="cw-flip cw-pj-row-go" size={18} aria-hidden="true" />
                 </button>
                 <div className="cw-tl-lacts">
@@ -129,7 +163,7 @@ function ListDetail({ listId, user, onNavigate, demo, previewState }) {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(null);
   const l = page.data;
-  const header = <PageHeader back={{ label: t('tal.lists.title'), onClick: () => go('/company/talent/lists') }} title={l?.name || t('tal.lists.title')} sub={l ? t('tal.lists.count', { n: l.count }) : null} />;
+  const header = <PageHeader back={{ label: t('tal.lists.title'), onClick: () => go('/company/talent/lists') }} title={l?.name || t('tal.lists.title')} sub={l ? (l.count == null ? t('tal.funnel.na') : t('tal.lists.count', { n: l.count })) : null} />;
   if (page.failure || page.status === 'error') return <>{header}<PageFailure page={page} title={t('tal.lists.title')} onNavigate={go} backTo={{ route: '/company/talent/lists', label: t('tal.lists.title') }} variant="detail" notFound={{ title: t('tal.lists.nfTitle'), body: t('tal.lists.nfBody') }} /></>;
 
   async function remove(c) {

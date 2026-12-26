@@ -16,7 +16,9 @@ import {
 } from '../../api';
 import { isLearnerEvidence } from '../evidence/lib/evidenceApi';
 import { getTypedRecommendations } from '../learner/recommendationsApi';
-import './Dashboard.css';
+import './Dashboard.css';
+import { clickableProps, meterProps } from '../../utils/a11y';
+import { useUiText } from '../../i18n/useUiText';
 
 // Roadmap actions carry the phase as a number or as the phase key the
 // backend uses ("foundations", "core_skills", …); either way the dashboard
@@ -42,6 +44,7 @@ function hasCachedDashboard() {
 }
 
 function ReadinessRing({ value = 0 }) {
+  const { L } = useUiText();
   const size = 130;
   const stroke = 10;
   const r = (size - stroke) / 2;
@@ -49,8 +52,8 @@ function ReadinessRing({ value = 0 }) {
   const filled = (Math.max(0, Math.min(100, value)) / 100) * c;
 
   return (
-    <div className="readiness-ring" aria-label={`Readiness score: ${value} out of 100`}>
-      <svg width={size} height={size}>
+    <div className="readiness-ring" role="img" aria-label={L("Readiness score: {value} out of 100", { value })}>
+      <svg aria-hidden="true" focusable="false" width={size} height={size}>
         <circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(255,255,255,0.08)" strokeWidth={stroke} fill="none" />
         <circle
           cx={size / 2}
@@ -79,27 +82,27 @@ function ReadinessRing({ value = 0 }) {
 
 const StatIcon = {
   folder: (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
       <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" />
     </svg>
   ),
   star: (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
       <path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.7 7-6.3-3.9L5.7 21l1.7-7L2 9.2l7.1-.6L12 2z" />
     </svg>
   ),
   map: (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
       <path d="M9 3 3 6v15l6-3 6 3 6-3V3l-6 3-6-3z" /><path d="M9 3v15M15 6v15" />
     </svg>
   ),
   file: (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
       <path d="M6 2h9l3 3v17H6z" /><path d="M9 9h6M9 13h6M9 17h4" />
     </svg>
   ),
   support: (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
       <path d="M21 12a8 8 0 1 1-3.2-6.4" /><circle cx="12" cy="12" r="3" />
       <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
     </svg>
@@ -217,7 +220,6 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
       const skillsAssessedCount = skillsMatrix.length > 0
         ? skillsMatrix.length
         : Number(readiness?.met_skills ?? 0);
-      const skillsAssessedNote = `of ${totalRequiredSkills} required`;
 
       // 4. Evidence / Record Items
       const totalEvidence = evidence.length;
@@ -434,7 +436,7 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
       <div className="dash-top-row motion-stagger">
         <div
           className="dash-card dash-readiness-card motion-scale-in"
-          onClick={() => handleNavigate('career-journey')}
+          {...clickableProps((() => handleNavigate('career-journey')))}
           title="Click to view detailed career roadmap"
         >
           <ReadinessRing value={d.readinessScore} />
@@ -478,7 +480,7 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
       <div className="dash-stats-row motion-stagger">
         <div
           className="dash-stat-card"
-          onClick={() => handleNavigate('projects')}
+          {...clickableProps((() => handleNavigate('projects')))}
           title="View active project applications"
         >
           <div className="dash-stat-top">
@@ -491,7 +493,7 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
 
         <div
           className="dash-stat-card"
-          onClick={() => handleNavigate('skill-matrix')}
+          {...clickableProps((() => handleNavigate('skill-matrix')))}
           title="Open My Skill Matrix"
         >
           <div className="dash-stat-top">
@@ -504,7 +506,7 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
 
         <div
           className="dash-stat-card"
-          onClick={() => handleNavigate('career-journey')}
+          {...clickableProps((() => handleNavigate('career-journey')))}
           title="View roadmap progress"
         >
           <div className="dash-stat-top">
@@ -517,7 +519,7 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
 
         <div
           className="dash-stat-card"
-          onClick={() => handleNavigate('record')}
+          {...clickableProps((() => handleNavigate('record')))}
           title="View verified evidence and records"
         >
           <div className="dash-stat-top">
@@ -544,7 +546,7 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
               <div
                 className="gap-row"
                 key={g.name}
-                onClick={() => handleNavigate('skill-matrix')}
+                {...clickableProps((() => handleNavigate('skill-matrix')))}
                 title={`Open ${g.name} in Skill Matrix`}
               >
                 <div className="gap-row-top">
@@ -558,7 +560,7 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
                   </span>
                   <span className="lv">{L("Lv")} {g.level}</span>
                 </div>
-                <div className="gap-bar-track">
+                <div className="gap-bar-track" {...meterProps(g.pct, L("Skill gap progress: {name}", { name: g.name }))}>
                   <div
                     className="gap-bar-fill"
                     style={{
@@ -596,7 +598,7 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
               <div
                 className="proj-row"
                 key={`${p.title}-${p.id}`}
-                onClick={() => handleNavigate('recommendations')}
+                {...clickableProps((() => handleNavigate('recommendations')))}
                 title={`Explore project: ${p.title}`}
               >
                 <span className="proj-avatar" style={{ background: p.color }}>
