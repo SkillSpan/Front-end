@@ -917,7 +917,7 @@
 
 .gap-table { width: 100%; }
 
-.gap-row {
+.gap-table .gap-row {
   display: grid;
   grid-template-columns: 220px repeat(var(--cols), minmax(110px, 1fr));
   align-items: center;
@@ -926,7 +926,7 @@
   border-top: 1px solid #f0f1f7;
 }
 
-.gap-row:first-child { border-top: none; }
+.gap-table .gap-row:first-child { border-top: none; }
 
 .gap-head { padding-bottom: 12px; }
 

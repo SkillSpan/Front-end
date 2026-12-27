@@ -649,13 +649,13 @@ table {
 
   .skill-table-head,
   .skill-row-main,
-  .gap-row {
+  .gap-table .gap-row {
     min-width: 680px;
   }
 
   .skill-table-head,
   .skill-row-main,
-  .gap-row {
+  .gap-table .gap-row {
     overflow-wrap: normal;
   }
 

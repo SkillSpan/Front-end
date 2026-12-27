@@ -120,6 +120,7 @@
 .ps-section-head .ps-section-title { margin-bottom: 2px; }
 .ps-section-head--row {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;

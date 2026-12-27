@@ -43,16 +43,16 @@ function hasCachedDashboard() {
   );
 }
 
-function ReadinessRing({ value = 0 }) {
+function ReadinessRing({ value }) {
   const { L } = useUiText();
   const size = 130;
   const stroke = 10;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
-  const filled = (Math.max(0, Math.min(100, value)) / 100) * c;
+  const filled = (Math.max(0, Math.min(100, value ?? 0)) / 100) * c;
 
   return (
-    <div className="readiness-ring" role="img" aria-label={L("Readiness score: {value} out of 100", { value })}>
+    <div className="readiness-ring" role="img" aria-label={value == null ? L("Readiness score not available yet") : L("Readiness score: {value} out of 100", { value })}>
       <svg aria-hidden="true" focusable="false" width={size} height={size}>
         <circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(255,255,255,0.08)" strokeWidth={stroke} fill="none" />
         <circle
@@ -72,9 +72,9 @@ function ReadinessRing({ value = 0 }) {
           </linearGradient>
         </defs>
       </svg>
-      <div className="readiness-ring-value">
-        <span className="num">{value}</span>
-        <span className="den">/ 100</span>
+      <div className="readiness-ring-value" dir="ltr">
+        <span className="num">{value ?? "—"}</span>
+        {value != null && <span className="den">/ 100</span>}
       </div>
     </div>
   );
@@ -116,20 +116,18 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
   const [loading, setLoading] = useState(() => !hasCachedDashboard());
   const [loadError, setLoadError] = useState('');
   const [d, setD] = useState({
-    readinessScore: 0,
+    readinessScore: null,
     roleLabel: '',
     activeProjects: 0,
-    activeProjectsNote: '0 active applications',
-    skillsAssessed: 0,
-    skillsAssessedTotal: 24,
-    roadmapPhase: '0%',
-    roadmapPhaseNote: L("No roadmap yet"),
+        skillsAssessed: 0,
+        roadmapPhase: '0%',
+    roadmapPhaseAt: null,
     recordItems: 0,
-    recordItemsNote: '0 verified',
+    verifiedItems: 0,
     nextAction: {
-      title: L("Complete Baseline Assessment"),
-      description: L("Take the assessment to evaluate your skills, generate your roadmap, and calculate readiness."),
-      tags: [L("Skill Evaluation"), L("Roadmap")],
+      title: "Complete Baseline Assessment",
+      description: "Take the assessment to evaluate your skills, generate your roadmap, and calculate readiness.",
+      tags: ["Skill Evaluation", "Roadmap"],
       target: 'skill-assessment',
       buttonLabel: 'Start Assessment →',
     },
@@ -186,8 +184,8 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
       const notifications = notifsRes.status === 'fulfilled' ? extractList(notifsRes.value) : [];
 
       // 1. Readiness Score & Career Role Title
-      const rawScore = Number(readiness?.score ?? intelligence?.readiness?.score ?? user?.readiness_score ?? 0);
-      const score = Math.max(0, Math.min(100, Math.round(rawScore)));
+      const rawScore = readiness?.score ?? intelligence?.readiness?.score ?? user?.readiness_score;
+      const score = rawScore == null ? null : Math.max(0, Math.min(100, Math.round(Number(rawScore) || 0)));
 
       let roleTitle = readiness?.role_title || user?.career_role?.title || user?.career_role_title || '';
       const careerRoleId = readiness?.career_role_id ?? readiness?.careerRoleId ?? intelligence?.role_id;
@@ -200,7 +198,6 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
           // Keep current roleTitle
         }
       }
-      if (!roleTitle) roleTitle = 'Software Engineer';
 
       // 2. Active Projects / Applications
       const activeApps = apps.filter((item) => {
@@ -209,14 +206,7 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
         return !['completed', 'closed', 'withdrawn', 'rejected', 'cancelled'].includes(status);
       });
       const activeProjectsCount = activeApps.length;
-      const activeProjectsNote = activeProjectsCount === 1
-        ? '1 active application'
-        : activeProjectsCount > 1
-        ? `${activeProjectsCount} active applications`
-        : '0 active applications';
-
       // 3. Skills Assessed
-      const totalRequiredSkills = Number(readiness?.total_skills ?? 24) || 24;
       const skillsAssessedCount = skillsMatrix.length > 0
         ? skillsMatrix.length
         : Number(readiness?.met_skills ?? 0);
@@ -226,7 +216,6 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
       const verifiedCount = evidence.filter((item) =>
         String(item.verification_status ?? item.status ?? '').toLowerCase() === 'verified'
       ).length;
-      const recordItemsNote = `${verifiedCount} verified`;
 
       // 5. Intelligence / Roadmap / Next Best Action
       const roadmap = intelligence?.roadmap ?? null;
@@ -242,9 +231,9 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
       }
 
       let nextAction = {
-        title: L("Complete Baseline Assessment"),
-        description: L("Take the assessment to evaluate your skills, generate your personalized roadmap, and calculate readiness."),
-        tags: [L("Skill Evaluation"), L("Roadmap")],
+        title: "Complete Baseline Assessment",
+        description: "Take the assessment to evaluate your skills, generate your personalized roadmap, and calculate readiness.",
+        tags: ["Skill Evaluation", "Roadmap"],
         target: 'skill-assessment',
         buttonLabel: 'Start Assessment →',
       };
@@ -268,14 +257,14 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
           tags = nextActionItem.completion_criteria.slice(0, 3);
         } else {
           if (nextActionItem.type) tags.push(nextActionItem.type.replace(/_/g, ' '));
-          if (phaseNumber(nextActionItem.phase)) tags.push(`Phase ${phaseNumber(nextActionItem.phase)}`);
-          if (nextActionItem.estimated_hours) tags.push(`${nextActionItem.estimated_hours}h estimated`);
+          if (phaseNumber(nextActionItem.phase)) tags.push(['Phase {n}', { n: phaseNumber(nextActionItem.phase) }]);
+          if (nextActionItem.estimated_hours) tags.push(['{n}h estimated', { n: nextActionItem.estimated_hours }]);
         }
 
         nextAction = {
-          title: nextActionItem.title || L("Next Milestone Action"),
-          description: nextActionItem.description || nextActionItem.objective || L("Complete this task to advance your roadmap progress."),
-          tags: tags.length > 0 ? tags : [L("Skill Growth"), L("Roadmap Milestone")],
+          title: nextActionItem.title || "Next Milestone Action",
+          description: nextActionItem.description || nextActionItem.objective || "Complete this task to advance your roadmap progress.",
+          tags: tags.length > 0 ? tags : ["Skill Growth", "Roadmap Milestone"],
           target,
           buttonLabel,
         };
@@ -283,21 +272,23 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
 
       // Roadmap phase & progress
       let roadmapPhaseDisplay = '0%';
-      let roadmapPhaseNote = L("No roadmap yet");
+      let roadmapPhaseAt = null;
       if (actions.length > 0) {
         const completedActions = actions.filter((a) => a.status === 'completed').length;
         const pct = Math.round((completedActions / actions.length) * 100);
         const curPhase = phaseNumber(nextActionItem?.phase) || (completedActions > 0 ? phaseNumber(actions[Math.min(completedActions, actions.length - 1)]?.phase) : 1) || 1;
         const maxPhase = Math.max(...actions.map((a) => phaseNumber(a.phase) || 1), 4);
         roadmapPhaseDisplay = `${pct}%`;
-        roadmapPhaseNote = `Phase ${curPhase} of ${maxPhase}`;
+        roadmapPhaseAt = { n: curPhase, m: maxPhase };
       }
 
       // 6. Skill Gaps (from Intelligence)
       const rawGaps = Array.isArray(intelligence?.skill_gaps) ? intelligence.skill_gaps : [];
       let mappedGaps = [];
-      if (rawGaps.length > 0) {
-        mappedGaps = rawGaps.slice(0, 4).map((gap) => {
+      // The list includes skills already at or above the required level; those are not gaps.
+      const openGaps = rawGaps.filter((gap) => Number(gap.current_level ?? 0) < Number(gap.required_level ?? 0));
+      if (openGaps.length > 0) {
+        mappedGaps = openGaps.slice(0, 4).map((gap) => {
           const cur = Number(gap.current_level ?? 0);
           const req = Number(gap.required_level ?? 0);
           const pct = gap.match_score !== null && gap.match_score !== undefined
@@ -346,13 +337,11 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
         readinessScore: score,
         roleLabel: roleTitle,
         activeProjects: activeProjectsCount,
-        activeProjectsNote,
         skillsAssessed: skillsAssessedCount,
-        skillsAssessedTotal: totalRequiredSkills,
         roadmapPhase: roadmapPhaseDisplay,
-        roadmapPhaseNote,
+        roadmapPhaseAt,
         recordItems: totalEvidence,
-        recordItemsNote,
+        verifiedItems: verifiedCount,
         nextAction,
         skillGaps: mappedGaps,
         recommendedProjects: mappedProjects,
@@ -428,7 +417,7 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
           <span>{supportWaiting ? t('dashboard.supportWaitingHint') : t('dashboard.supportHint')}</span>
         </div>
         <button type="button" className="btn-pill" onClick={() => handleNavigate('support')}>
-          {t('dashboard.supportCta')} →
+          {t('dashboard.supportCta')} <span aria-hidden="true" className="inline-block ms-1 rtl:-scale-x-100">→</span>
         </button>
       </div>
 
@@ -437,7 +426,7 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
         <div
           className="dash-card dash-readiness-card motion-scale-in"
           {...clickableProps((() => handleNavigate('career-journey')))}
-          title="Click to view detailed career roadmap"
+          title={L("View Roadmap")}
         >
           <ReadinessRing value={d.readinessScore} />
           <div className="r-label">{L("Readiness Score")}</div>
@@ -450,18 +439,18 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
               handleNavigate('career-journey');
             }}
           >
-            View Roadmap →
+            {L("View Roadmap")} <span aria-hidden="true" className="inline-block ms-1 rtl:-scale-x-100">→</span>
           </button>
         </div>
 
         <div className="dash-card dash-action-card motion-scale-in">
-          <span className="dash-action-tag">⚡ Next Best Action</span>
-          <h3>{d.nextAction.title}</h3>
-          <p>{d.nextAction.description}</p>
+          <span className="dash-action-tag">⚡ {L("Next Best Action")}</span>
+          <h3 dir="auto">{L(d.nextAction.title)}</h3>
+          <p dir="auto">{L(d.nextAction.description)}</p>
           <div className="dash-chip-row">
-            {d.nextAction.tags.map((t, idx) => (
-              <span key={`${t}-${idx}`} className="dash-chip">
-                {t}
+            {d.nextAction.tags.map((tag, idx) => (
+              <span key={`${tag}-${idx}`} className="dash-chip">
+                {Array.isArray(tag) ? L(...tag) : L(tag)}
               </span>
             ))}
           </div>
@@ -471,7 +460,7 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
             style={{ alignSelf: 'flex-start' }}
             onClick={() => handleNavigate(d.nextAction.target)}
           >
-            {d.nextAction.buttonLabel}
+            {L(d.nextAction.buttonLabel)}
           </button>
         </div>
       </div>
@@ -481,11 +470,11 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
         <div
           className="dash-stat-card"
           {...clickableProps((() => handleNavigate('projects')))}
-          title="View active project applications"
+          title={L("Active Projects")}
         >
           <div className="dash-stat-top">
             <span className="dash-stat-icon">{StatIcon.folder}</span>
-            <span className="dash-stat-pill pill-blue">{d.activeProjectsNote}</span>
+            <span className="dash-stat-pill pill-blue">{d.activeProjects === 1 ? L("1 active application") : L("{n} active applications", { n: d.activeProjects })}</span>
           </div>
           <div className="dash-stat-num">{d.activeProjects}</div>
           <div className="dash-stat-label">{L("Active Projects")}</div>
@@ -494,11 +483,10 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
         <div
           className="dash-stat-card"
           {...clickableProps((() => handleNavigate('skill-matrix')))}
-          title="Open My Skill Matrix"
+          title={L("Skills Assessed")}
         >
           <div className="dash-stat-top">
             <span className="dash-stat-icon">{StatIcon.star}</span>
-            <span className="dash-stat-pill pill-blue">{d.skillsAssessedNote}</span>
           </div>
           <div className="dash-stat-num">{d.skillsAssessed}</div>
           <div className="dash-stat-label">{L("Skills Assessed")}</div>
@@ -507,11 +495,11 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
         <div
           className="dash-stat-card"
           {...clickableProps((() => handleNavigate('career-journey')))}
-          title="View roadmap progress"
+          title={L("Roadmap Progress")}
         >
           <div className="dash-stat-top">
             <span className="dash-stat-icon">{StatIcon.map}</span>
-            <span className="dash-stat-pill pill-green">{d.roadmapPhaseNote}</span>
+            <span className="dash-stat-pill pill-green">{d.roadmapPhaseAt ? L("Phase {n} of {m}", d.roadmapPhaseAt) : L("No roadmap yet")}</span>
           </div>
           <div className="dash-stat-num">{d.roadmapPhase}</div>
           <div className="dash-stat-label">{L("Roadmap Progress")}</div>
@@ -520,11 +508,11 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
         <div
           className="dash-stat-card"
           {...clickableProps((() => handleNavigate('record')))}
-          title="View verified evidence and records"
+          title={L("Record Items")}
         >
           <div className="dash-stat-top">
             <span className="dash-stat-icon">{StatIcon.file}</span>
-            <span className="dash-stat-pill pill-orange">{d.recordItemsNote}</span>
+            <span className="dash-stat-pill pill-orange">{L("{n} verified", { n: d.verifiedItems })}</span>
           </div>
           <div className="dash-stat-num">{d.recordItems}</div>
           <div className="dash-stat-label">{L("Record Items")}</div>
@@ -537,7 +525,7 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
           <div className="dash-panel-head">
             <h3>{L("Top Skill Gaps")}</h3>
             <a role="button" tabIndex={0} onClick={() => handleNavigate('skill-matrix')}>
-              View All →
+              {L("View All")} <span aria-hidden="true" className="inline-block ms-1 rtl:-scale-x-100">→</span>
             </a>
           </div>
 
@@ -547,18 +535,18 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
                 className="gap-row"
                 key={g.name}
                 {...clickableProps((() => handleNavigate('skill-matrix')))}
-                title={`Open ${g.name} in Skill Matrix`}
+                title={g.name}
               >
                 <div className="gap-row-top">
                   <span className="name">
                     {g.name}
                     {g.isCritical && (
                       <span style={{ color: '#ef4444', fontSize: '0.72rem', marginLeft: '6px', fontWeight: 'bold' }}>
-                        *Critical
+                        {L("Critical")}
                       </span>
                     )}
                   </span>
-                  <span className="lv">{L("Lv")} {g.level}</span>
+                  <span className="lv">{L("Lv")} <bdi dir="ltr">{g.level}</bdi></span>
                 </div>
                 <div className="gap-bar-track" {...meterProps(g.pct, L("Skill gap progress: {name}", { name: g.name }))}>
                   <div
@@ -579,7 +567,7 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
                 className="dash-empty-btn"
                 onClick={() => handleNavigate('skill-matrix')}
               >
-                Update Skill Matrix →
+                {L("Update Skill Matrix")} <span aria-hidden="true" className="inline-block ms-1 rtl:-scale-x-100">→</span>
               </button>
             </div>
           )}
@@ -589,7 +577,7 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
           <div className="dash-panel-head">
             <h3>{L("Recommended Projects")}</h3>
             <a role="button" tabIndex={0} onClick={() => handleNavigate('recommendations')}>
-              {L("Browse All")} →
+              {L("Browse All")} <span aria-hidden="true" className="inline-block ms-1 rtl:-scale-x-100">→</span>
             </a>
           </div>
 
@@ -599,7 +587,7 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
                 className="proj-row"
                 key={`${p.title}-${p.id}`}
                 {...clickableProps((() => handleNavigate('recommendations')))}
-                title={`Explore project: ${p.title}`}
+                title={p.title}
               >
                 <span className="proj-avatar" style={{ background: p.color }}>
                   {p.code}
