@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Dashboard.css';
 import './learnerShell.css';
@@ -13,6 +13,7 @@ import { Bell, LogOut, Mail, Menu, Settings, User, X } from 'lucide-react';
 import LogoutModal from './LogoutModal';
 import UserMenu from '../common/UserMenu';
 import { useI18n } from '../../i18n/useI18n';
+import { usePreferences } from '../../preferences/PreferencesContext';
 import { clickableProps } from '../../utils/a11y';
 
 const Icon = {
@@ -65,13 +66,36 @@ function messagesSeenKey(user) {
   return `${MESSAGES_SEEN_PREFIX}.${user?.id ?? user?.user_id ?? user?.email ?? 'me'}`;
 }
 
-function readMessagesSeenAt(user) {
+// The marker lives in localStorage and is read through useSyncExternalStore.
+// The map covers private mode, where writing fails and the badge would
+// otherwise never clear.
+const seenFallback = new Map();
+const seenListeners = new Set();
+
+function subscribeMessagesSeen(listener) {
+  seenListeners.add(listener);
+  return () => seenListeners.delete(listener);
+}
+
+function readMessagesSeenAt(key) {
+  let stored = 0;
   try {
-    const n = Number(window.localStorage.getItem(messagesSeenKey(user)));
-    return Number.isFinite(n) && n > 0 ? n : 0;
+    stored = Number(window.localStorage.getItem(key)) || 0;
   } catch {
-    return 0;
+    // Storage blocked: the in-memory value below still works.
   }
+  return Math.max(stored, seenFallback.get(key) || 0);
+}
+
+function writeMessagesSeen(key) {
+  const now = Date.now();
+  seenFallback.set(key, now);
+  try {
+    window.localStorage.setItem(key, String(now));
+  } catch {
+    // Private mode: the marker lasts until the next full page load.
+  }
+  seenListeners.forEach((listener) => listener());
 }
 
 function messageRows(payload) {
@@ -112,6 +136,9 @@ export default function AppLayout({
   onRefreshNotifications,
 }) {
   const { t } = useI18n();
+  const { lang, setLang } = usePreferences();
+  // The button names the language it switches to, written in that language.
+  const otherLang = lang === 'ar' ? { code: 'en', name: 'English', short: 'EN' } : { code: 'ar', name: 'العربية', short: 'ع' };
   const navigate = useNavigate();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [localNotifications, setLocalNotifications] = useState(notifications);
@@ -121,7 +148,8 @@ export default function AppLayout({
   // Company messages, shown in the top bar next to the notifications bell.
   const [messages, setMessages] = useState([]);
   const [messagesOpen, setMessagesOpen] = useState(false);
-  const [messagesSeenAt, setMessagesSeenAt] = useState(0);
+  const seenKey = messagesSeenKey(user);
+  const messagesSeenAt = useSyncExternalStore(subscribeMessagesSeen, () => readMessagesSeenAt(seenKey));
 
   useEffect(() => {
     let alive = true;
@@ -139,35 +167,19 @@ export default function AppLayout({
     };
   }, []);
 
-  // Child effects run first, so opening /messages (which stamps the seen
-  // marker on mount) clears the badge in the same pass instead of one render
-  // later.
-  useEffect(() => {
-    setMessagesSeenAt(readMessagesSeenAt(user));
-  }, [user?.id, user?.user_id, user?.email]);
-
   const unseenMessages = messages.filter((m) => {
     const at = Date.parse(m?.created_at || '');
     return Number.isFinite(at) && at > messagesSeenAt;
   }).length;
 
-  const markMessagesSeen = () => {
-    const now = Date.now();
-    try {
-      window.localStorage.setItem(messagesSeenKey(user), String(now));
-    } catch {
-      // Private mode: the badge just stays until the next full page load.
-    }
-    setMessagesSeenAt(now);
-  };
+  const markMessagesSeen = () => writeMessagesSeen(seenKey);
 
   // Reading the inbox is the thing that clears the badge. Doing it here rather
   // than inside MessagesView keeps one owner for the marker, and `active` is
   // already the prop that says which page is open.
   useEffect(() => {
-    if (active === 'messages') markMessagesSeen();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active]);
+    if (active === 'messages') writeMessagesSeen(seenKey);
+  }, [active, seenKey]);
 
   // Logging out is destructive enough to deserve a confirmation: the button
   // sits right next to the user avatar in the top bar, and one stray click used
@@ -420,6 +432,10 @@ export default function AppLayout({
             />
           </div>
           <div className="app-topbar-right">
+            <button type="button" className="app-lang-top" lang={otherLang.code} aria-label={otherLang.name} title={otherLang.name} onClick={() => setLang(otherLang.code)}>
+              <span className="app-lang-long">{otherLang.name}</span>
+              <span className="app-lang-short">{otherLang.short}</span>
+            </button>
             <button type="button" className="app-assistant-top" onClick={() => go('assistant')}>
               <span>{t('topbar.assistant')}</span>
             </button>

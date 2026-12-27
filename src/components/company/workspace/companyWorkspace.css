@@ -56,6 +56,8 @@
 .cw-iconbtn .cw-dot { position: absolute; top: 6px; inset-inline-end: 6px; min-width: 16px; height: 16px; border-radius: 8px; background: var(--cw-amber); color: var(--cw-navy-950); font-size: 10px; font-weight: 700; display: grid; place-items: center; padding: 0 4px; border: 2px solid var(--cw-navy-950); line-height: 1; }
 .cw-menu-btn { display: none !important; }
 .cw-me { display: flex; align-items: center; gap: 10px; padding-inline-start: 6px; color: #8E9AC0; }
+.cw-iconbtn.cw-lang { width: auto; min-width: 38px; padding: 0 12px; font-size: 13px; font-weight: 600; }
+.cw-lang-short { display: none; }
 .cw-um { margin-inline-start: 2px; }
 .cw-av { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg,#2C7BF2,#5B5BD6); color: #fff; font-weight: 600; font-size: 13px; display: grid; place-items: center; flex: none; }
 .cw-me .cw-n { color: #fff; font-size: 13px; font-weight: 500; line-height: 1.2; }
@@ -328,6 +330,9 @@
   .cw-app { grid-template-columns: minmax(0, 1fr); grid-template-rows: 60px auto; }
   .cw-top { height: 60px; padding-inline: 12px; gap: 10px; }
   .cw-menu-btn { display: grid !important; }
+  .cw-iconbtn.cw-lang { padding: 0 8px; }
+  .cw-lang-long { display: none; }
+  .cw-lang-short { display: inline; }
   .cw-word { font-size: 17px; }
   .cw-logo-tile { width: 34px; height: 34px; }
   .cw-me > div:not(.cw-av), .cw-me > .cw-ic { display: none; }

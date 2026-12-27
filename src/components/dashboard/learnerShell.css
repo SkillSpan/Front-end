@@ -232,6 +232,20 @@
   font-weight: 600;
   gap: 8px;
 }
+.app-shell.ls .app-lang-top {
+  height: 38px;
+  min-width: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: transparent;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.app-shell.ls .app-lang-top:hover { background: rgba(255, 255, 255, 0.08); }
+.app-shell.ls .app-lang-short { display: none; }
 .app-shell.ls .app-assistant-top:hover { background: var(--ls-blue-700); }
 .app-shell.ls .app-assistant-top svg { width: 16px; height: 16px; }
 .app-shell.ls .app-user { gap: 10px; padding-inline-start: 6px; }
@@ -370,6 +384,9 @@
   .app-shell.ls .app-search { display: none; }
   .app-shell.ls .app-topbar-right { margin-left: 0; margin-inline-start: auto; gap: 6px; }
   .app-shell.ls .app-bell, .app-shell.ls .app-icon-btn, .app-shell.ls .app-assistant-top { width: 36px; height: 36px; }
+  .app-shell.ls .app-lang-top { height: 36px; min-width: 36px; padding: 0 8px; }
+  .app-shell.ls .app-lang-long { display: none; }
+  .app-shell.ls .app-lang-short { display: inline; }
   .app-shell.ls .app-user { padding-inline-start: 2px; }
   .app-shell.ls .app-user-avatar { width: 34px; height: 34px; }
   .app-shell.ls .app-content { padding: 14px; }
