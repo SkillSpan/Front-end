@@ -54,7 +54,7 @@ function normalizeProject(raw) {
     // GET /projects/{id} sends eligibility: { eligible, reasons[], skill_failures[] }.
     isEligible: p.eligibility?.eligible ?? null,
     eligibilityNote: (Array.isArray(p.eligibility?.reasons) && p.eligibility.reasons.filter(Boolean).join(" "))
-      || p.eligibility?.message || p.eligibility_reason || "Eligibility details were not provided by the server.",
+      || p.eligibility?.message || p.eligibility_reason || L("Eligibility details were not provided by the server."),
     phase: p.roadmap_phase ?? p.phase ?? "—",
     phaseName: p.roadmap_phase_name ?? p.phase_name ?? "",
     tags: p.tags ?? [],
@@ -1220,7 +1220,7 @@ function DuplicateScreen({ project, onViewStatus, onBack }) {
           <div className="bg-[rgba(245,158,11,0.05)] border border-[rgba(245,158,11,0.15)] rounded-[10px] p-[14px] flex items-center justify-between">
             <div>
               <p className="text-[12px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-[#0a0b14] mb-[1px]">
-                {project.application_id ? `Application #${project.application_id}` : "Active application"}
+                {project.application_id ? L("Application #{id}", { id: project.application_id }) : L("Active application")}
               </p>
               <p className="text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">
                 {L("Under Review")}
@@ -1286,7 +1286,7 @@ function ExpiredFullScreen({ project, variant, onBack }) {
               {L("Browse other projects")}
             </button>
             <p className="text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8] text-center">
-              Similar projects may be available — check the projects list
+              {L("Similar projects may be available — check the projects list")}
             </p>
           </div>
         </div>

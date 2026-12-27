@@ -636,8 +636,8 @@ function NoProjectsState({ hasFilters, onClear }) {
         </h3>
         <p className="text-[13px] font-normal text-[#6b7593] max-w-[420px] leading-[1.65]">
           {hasFilters
-            ? "Try removing some filters, eligible projects may be hidden by the current filter combination."
-            : "Your current skill levels do not yet meet the entry requirements for any available project. Complete the assessments on your career roadmap to unlock projects."}
+            ? L("Try removing some filters, eligible projects may be hidden by the current filter combination.")
+            : L("Your current skill levels do not yet meet the entry requirements for any available project. Complete the assessments on your career roadmap to unlock projects.")}
         </p>
       </div>
       {hasFilters ? (

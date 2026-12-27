@@ -93,4 +93,12 @@ export default [
   ["The role could not be updated. Please try again.", "تعذّر تحديث الدور. حاول مرة أخرى."],
   ["Role saved.", "تم حفظ الدور."],
   ["Role removed from saved roles.", "تمت إزالة الدور من المحفوظات."],
+  ["1 role found", "دور واحد"],
+  ["{n} roles found", "عدد الأدوار: {n}"],
+  ["Based on your skills, education & interests — you choose, we explain", "بناءً على مهاراتك وتعليمك واهتماماتك. القرار لك، ونحن نشرح"],
+  ["Suggestions are generated from your skill matrix, learning history, and interests. They are explanations, not decisions — you remain in control of your career path.", "الاقتراحات مبنية على مصفوفة مهاراتك وسجل تعلمك واهتماماتك. هي توضيحات وليست قرارات، ومسارك المهني بيدك."],
+  ["Unsave {role}", "إلغاء حفظ {role}"],
+  ["Save {role}", "حفظ {role}"],
+  ["Skill requirements", "متطلبات المهارات"],
+  ["{level} Demand", "الطلب: {level}"],
 ];

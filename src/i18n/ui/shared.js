@@ -68,4 +68,10 @@ export default [
   ["Match score {score} out of 100", "درجة التطابق {score} من 100"],
   ["Match not evaluated", "لم يُقيَّم التطابق"],
   ["Skill level {level} of 5", "مستوى المهارة {level} من 5"],
+  ["Try removing some filters, eligible projects may be hidden by the current filter combination.", "جرّب إزالة بعض عوامل التصفية، فقد تكون المشاريع المؤهلة مخفية بسببها."],
+  ["Your current skill levels do not yet meet the entry requirements for any available project. Complete the assessments on your career roadmap to unlock projects.", "مستويات مهاراتك الحالية لا تحقق بعد شروط الدخول لأي مشروع متاح. أكمل التقييمات في خارطتك المهنية لفتح المشاريع."],
+  ["Eligibility details were not provided by the server.", "لم يرسل الخادم تفاصيل الأهلية."],
+  ["Application #{id}", "طلب رقم {id}"],
+  ["Active application", "طلب قيد المتابعة"],
+  ["Similar projects may be available — check the projects list", "قد تتوفر مشاريع مشابهة. راجع قائمة المشاريع"],
 ];

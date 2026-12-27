@@ -3,7 +3,7 @@ import { askAssistant, reportAssistantInteraction, createSupportRequest, unwrapA
 import { useAuth } from "../auth/AuthContext";
 import { clearAssistantChat, loadAssistantChat, saveAssistantChat } from "./assistantChatStorage";
 import { getTextDirection, getTextLanguage } from "../../utils/textDirection";
-import { SafeBoldText } from "../../utils/safeContent";
+import { SafeBoldText, SafeMarkdown } from "../../utils/safeContent";
 import { useUiText } from "../../i18n/useUiText";
 // ═══════════════════════════════════════════════════════════════════════════════
 // Sample context is shown only when explicitly enabled for development.
@@ -670,10 +670,10 @@ function MessageBubble({ msg, onReport, onHandoff, onOpenSupport }) {
           }`}
         >
           {msg.text && (
-            <p
+            <div
               dir={textDirection}
               lang={textLanguage}
-              className="assistant-message-content whitespace-pre-wrap break-words"
+              className={`assistant-message-content break-words${isUser ? " whitespace-pre-wrap" : " is-markdown"}`}
               style={{
                 direction: textDirection,
                 textAlign: textDirection === "rtl" ? "right" : "left",
@@ -681,11 +681,12 @@ function MessageBubble({ msg, onReport, onHandoff, onOpenSupport }) {
                 overflowWrap: "anywhere",
               }}
             >
-              <SafeBoldText
-                text={msg.text}
-                strongStyle={{ fontWeight: 700, color: "white", unicodeBidi: "isolate" }}
-              />
-            </p>
+              {isUser ? (
+                <SafeBoldText text={msg.text} strongStyle={{ fontWeight: 700, color: "white", unicodeBidi: "isolate" }} />
+              ) : (
+                <SafeMarkdown text={msg.text} strongStyle={{ fontWeight: 700, color: "white", unicodeBidi: "isolate" }} />
+              )}
+            </div>
           )}
           {msg.role === "assistant" && msg.handoffAvailable && !msg.handoffCreated && (
             <button type="button" onClick={() => onHandoff(msg.id)} className="mt-[10px] rounded-[8px] border border-[rgba(59,139,255,0.35)] bg-[rgba(59,139,255,0.12)] px-[10px] py-[7px] text-[11px] text-[#a9c8ff] hover:bg-[rgba(59,139,255,0.2)]">{L("Contact human support")}</button>

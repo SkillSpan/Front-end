@@ -170,6 +170,35 @@ a:focus-visible,
   unicode-bidi: isolate;
 }
 
+/* Formatted assistant replies (SafeMarkdown). */
+.assistant-message-content.is-markdown { white-space: normal; min-width: 0; }
+/* Keeps the bubble inside the chat so a wide table scrolls on its own. */
+div:has(> .assistant-message-content.is-markdown) { max-width: 100%; }
+.is-markdown > * { margin: 0; }
+.is-markdown > * + * { margin-top: 8px; }
+.is-markdown p, .is-markdown li { white-space: pre-wrap; }
+.is-markdown h3 { font-size: 1.08em; font-weight: 700; color: #fff; }
+.is-markdown > * + h3 { margin-top: 14px; }
+.is-markdown ul { list-style: disc; }
+.is-markdown ol { list-style: decimal; }
+.is-markdown ul, .is-markdown ol { padding-inline-start: 1.5em; }
+.is-markdown li + li { margin-top: 3px; }
+.is-markdown hr { border: 0; border-top: 1px solid rgba(255, 255, 255, .12); }
+.is-markdown code { background: rgba(255, 255, 255, .08); border-radius: 4px; padding: 0 4px; }
+.is-markdown pre { overflow-x: auto; text-align: left; }
+.is-markdown .md-table { overflow-x: auto; }
+.is-markdown table { border-collapse: collapse; width: 100%; }
+.is-markdown th, .is-markdown td {
+  border: 1px solid rgba(255, 255, 255, .14);
+  padding: 4px 8px;
+  text-align: start;
+  overflow-wrap: break-word;
+  min-width: 4.5em;
+}
+/* A wide last column scrolls sideways instead of stacking one word per line. */
+.is-markdown th:last-child:nth-child(n + 3), .is-markdown td:last-child:nth-child(n + 3) { min-width: 11em; }
+.is-markdown th { color: #fff; font-weight: 700; background: rgba(255, 255, 255, .06); }
+
 /* =========================================================
    Support "someone is waiting for you" toast
    Slides down from the top centre, Facebook-style, and is
