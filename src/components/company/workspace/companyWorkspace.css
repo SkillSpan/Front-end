@@ -500,3 +500,13 @@ html:has(.company-shell), body:has(.company-shell) { scrollbar-width: thin; -ms-
 html:has(.company-shell)::-webkit-scrollbar, body:has(.company-shell)::-webkit-scrollbar { display: block; width: 10px; }
 html:has(.company-shell)::-webkit-scrollbar-thumb, body:has(.company-shell)::-webkit-scrollbar-thumb { background: #B8C7E0; border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
 html:has(.company-shell)::-webkit-scrollbar-track { background: transparent; }
+
+/* Phones: the logo takes only its own width so the account menu stays on screen. */
+@media (max-width: 760px) {
+  .cw-brand { width: auto; }
+}
+
+@media (max-width: 400px) {
+  .cw-brand .cw-word { display: none; }
+  .cw-top { gap: 8px; }
+}

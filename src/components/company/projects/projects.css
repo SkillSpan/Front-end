@@ -476,3 +476,9 @@
 @media (max-width: 340px) { .cw .cw-inv-facts { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .cw .cw-inv-card .cw-card { padding: 20px; } .cw-inv-main { padding-top: 20px; } }
 @media (max-width: 1000px) { .cw .cw-tm-grid > aside { order: -1; } }
+
+/* Phones: the step name gets the full row instead of being cut. */
+@media (max-width: 400px) {
+  .cw .cw-pj-mstep .cw-pj-sort { flex-wrap: wrap; }
+  .cw .cw-pj-mstep .cw-pj-sort select { flex: 1 0 100%; min-width: 0; }
+}

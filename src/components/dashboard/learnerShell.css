@@ -506,6 +506,11 @@
   .app-shell.ls .dash-stats-row { grid-template-columns: 1fr 1fr; gap: 12px; }
   .app-shell.ls .dash-stat-card { padding: 16px; }
   .app-shell.ls .dash-stat-top { flex-direction: column; }
+}
+
+/* Same breakpoint as the full-width button in Dashboard.css: a row that keeps
+   that button squeezes the text to one letter per line. */
+@media (max-width: 640px) {
   .app-shell.ls .dash-support-banner { flex-direction: column; align-items: stretch; text-align: start; }
   .app-shell.ls .dash-support-banner .btn-pill { width: 100%; }
 }
