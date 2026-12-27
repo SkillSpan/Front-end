@@ -834,12 +834,12 @@ function BrowseRoles({
       )}
 
       {/* Suggested Roles Section */}
-      <SuggestedRolesSection roles={roles} onSelect={onSelect} onSaveToggle={onSaveToggle} />
+      <SuggestedRolesSection roles={roles} onSelect={onSelect} />
     </div>
   );
 }
 // ── SuggestedRolesSection ─────────────────────────────────────────────────────
-function SuggestedRolesSection({ roles, onSelect, onSaveToggle }) {
+function SuggestedRolesSection({ roles, onSelect }) {
   const { L } = useUiText();
   const suggested = roles.filter((r) => r.isSuggested);
   return (
@@ -1051,7 +1051,7 @@ function SavedRolesView({ roles, onSelect, onSaveToggle, onCompare }) {
   );
 }
 // ── CompareView ────────────────────────────────────────────────────────────────
-function CompareView({ roles, onSelect }) {
+function CompareView({ roles }) {
   const { L } = useUiText();
   const saved = roles.filter((r) => r.isSaved);
   const [selected, setSelected] = useState(saved.slice(0, 2).map((r) => r.id));
@@ -1565,7 +1565,7 @@ export default function CareerRolesView({ initialRoles = null, onSearch, searchD
             onCompare={() => setActiveTab("compare")}
           />
         ) : (
-          <CompareView roles={savedRolesWithMetrics} onSelect={selectRole} />
+          <CompareView roles={savedRolesWithMetrics} />
         )}
       </div>
     </div>

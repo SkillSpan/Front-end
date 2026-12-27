@@ -356,11 +356,7 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
   };
 
   useEffect(() => {
-    let alive = true;
     loadDashboardData();
-    return () => {
-      alive = false;
-    };
   }, []);
 
   const { t } = useI18n();

@@ -6,7 +6,6 @@ import ProjectsView from './ProjectsView';
 import ProjectDetailsView from './ProjectDetailsView';
 import AssistantView from './AssistantView';
 import MessagesView from './MessagesView';
-import MentorView from './MentorView';
 import SupportView from './SupportView';
 import ProfileView from './ProfileView';
 import SettingsView from './SettingsView';
@@ -55,7 +54,7 @@ export default function LearnerWorkspace({ initialView='career-journey', onNavig
   const [apiError, setApiError] = useState('');
   const [roles, setRoles] = useState(() => collection(cachedWorkspaceAnswer('/api/v1/career-roles?page=1&per_page=15')));
   const [projects, setProjects] = useState(() => collection(cachedWorkspaceAnswer('/api/v1/projects')));
-  const [recommendations, setRecommendations] = useState(() => collection(cachedWorkspaceAnswer('/api/v1/recommendations?page=1&per_page=15')));
+  const [, setRecommendations] = useState(() => collection(cachedWorkspaceAnswer('/api/v1/recommendations?page=1&per_page=15')));
   const [readiness, setReadiness] = useState(() => cachedDecision('/api/v1/readiness/latest'));
   const [activeCareerRole, setActiveCareerRole] = useState(null);
   const [intelligence, setIntelligence] = useState(() => cachedDecision('/api/v1/intelligence/latest'));
@@ -186,7 +185,6 @@ export default function LearnerWorkspace({ initialView='career-journey', onNavig
   const readinessScore = Number(readiness?.score ?? readiness?.readiness_score ?? 0) || 0;
   const rolePayload = activeCareerRole?.career_role ?? activeCareerRole?.role ?? activeCareerRole;
   const roleLabel = rolePayload?.title || readiness?.role_title || readiness?.roleTitle || '';
-  const title = useMemo(() => user?.name || user?.full_name || 'Learner', [user]);
 
   useEffect(() => {
     setView(initialView);

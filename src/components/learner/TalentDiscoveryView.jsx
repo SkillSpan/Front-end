@@ -82,7 +82,7 @@ function HiddenField({ label }) {
   );
 }
 // ── Student Talent Card ───────────────────────────────────────────────────────
-function TalentCard({ student, selected, onClick, scene }) {
+function TalentCard({ student, selected, onClick }) {
   const isLocked = student.visibility === "locked";
   const isPartial = student.visibility === "partial";
   return (
@@ -725,6 +725,7 @@ export default function TalentDiscoveryView() {
   const [students, setStudents] = useState([]);
   const [loadingStudents, setLoadingStudents] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [reload, setReload] = useState(0);
   const [contactError, setContactError] = useState("");
   const [contactSubmitting, setContactSubmitting] = useState(false);
   useEffect(() => {
@@ -757,7 +758,7 @@ export default function TalentDiscoveryView() {
       }).filter((row) => row.id));
     }).catch((error) => { if (active) setLoadError(error?.message || "Unable to load talent recommendations."); }).finally(() => { if (active) setLoadingStudents(false); });
     return () => { active = false; };
-  }, []);
+  }, [reload]);
   const [scene, setScene] = useState("normal");
   const [selectedStudentId, setSelectedStudentId] = useState(null);
   const [contactSent, setContactSent] = useState(false);
@@ -800,7 +801,7 @@ export default function TalentDiscoveryView() {
     if (sortBy === "match") list.sort((a, b) => b.matchScore - a.matchScore);
     else if (sortBy === "readiness") list.sort((a, b) => b.readiness - a.readiness);
     return list;
-  }, [students, scene, searchQ, trackFilter, minReadiness, sortBy, loadingStudents]);
+  }, [students, searchQ, trackFilter, minReadiness, sortBy, loadingStudents]);
   return (
     <div className="flex flex-col flex-1 min-h-0 min-w-0 overflow-hidden bg-[#f1f3fa]">
       {/* Header */}
@@ -941,7 +942,7 @@ export default function TalentDiscoveryView() {
 
         {/* Main content */}
         <div className="flex-1 overflow-y-auto bg-[#f1f3fa] p-[20px]">
-          {scene === "error" ? (
+          {scene === "error" || loadError ? (
             <div className="flex items-center justify-center h-full">
               <div className="text-center">
                 <div className="w-[52px] h-[52px] rounded-[14px] bg-[rgba(239,68,68,0.08)] border border-[rgba(239,68,68,0.14)] flex items-center justify-center mx-auto mb-[12px]">
@@ -954,10 +955,15 @@ export default function TalentDiscoveryView() {
                   Failed to load talent discovery
                 </p>
                 <p className="text-[12px] font-['Inter:Regular',sans-serif] text-[#94a3b8] mb-[14px]">
-                  There was a problem retrieving the student list.
+                  {loadError || "There was a problem retrieving the student list."}
                 </p>
                 <button
-                  onClick={() => setScene("normal")}
+                  onClick={() => {
+                    setScene("normal");
+                    setLoadError("");
+                    setLoadingStudents(true);
+                    setReload((n) => n + 1);
+                  }}
                   className="px-[16px] py-[8px] rounded-[9px] text-[12px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-white"
                   style={{ background: "linear-gradient(135deg,#3b8bff,#7c3aed)" }}
                 >
@@ -1027,7 +1033,6 @@ export default function TalentDiscoveryView() {
                     setSelectedStudentId(selectedStudentId === s.id ? null : s.id);
                     if (scene !== "contact-dialog" && scene !== "contact-sent") setScene("normal");
                   }}
-                  scene={scene}
                 />
               ))}
             </div>
