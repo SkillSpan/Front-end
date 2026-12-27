@@ -780,7 +780,7 @@ function Typing() {
 function ContextPanel() {
   const { L } = useUiText();
   return (
-    <div className="w-[220px] shrink-0 border-l border-[rgba(255,255,255,0.07)] flex flex-col overflow-y-auto py-[18px] px-[14px] gap-[18px]">
+    <div className="assistant-context w-[220px] shrink-0 border-l border-[rgba(255,255,255,0.07)] flex flex-col overflow-y-auto py-[18px] px-[14px] gap-[18px]">
       {/* Live context */}
       <div>
         <p className="text-[9px] font-['Inter:Semi_Bold',sans-serif] text-[rgba(255,255,255,0.3)] uppercase tracking-wide mb-[8px]">
@@ -977,10 +977,10 @@ export default function AssistantView({ onNavigate }) {
     }
   }
   return (
-    <div className="flex flex-col h-full overflow-hidden" style={{ background: "#0d0f24" }}>
+    <div className="assistant-view flex flex-col h-full overflow-hidden" style={{ background: "#0d0f24" }}>
       {/* Header */}
       <div className="shrink-0 border-b border-[rgba(255,255,255,0.07)] px-[20px] py-[14px]">
-        <div className="flex items-center justify-between">
+        <div className="assistant-header flex items-center justify-between">
           <div className="flex items-center gap-[12px]">
             <div
               className="w-[38px] h-[38px] rounded-[11px] flex items-center justify-center text-[16px]"
@@ -1075,7 +1075,7 @@ export default function AssistantView({ onNavigate }) {
                   </p>
                 </div>
                 {/* Suggested question cards */}
-                <div className="grid grid-cols-2 gap-[8px] w-full max-w-[500px]">
+                <div className="assistant-suggestions grid grid-cols-2 gap-[8px] w-full max-w-[500px]">
                   {SUGGESTED.map((s) => (
                     <button
                       key={s.label}

@@ -157,7 +157,7 @@ function Gauge({ score, band, size = 180 }) {
   const filled = (Math.min(Math.max(score, 0), 100) / 100) * arc;
   const id = `g-${score}`;
   return (
-    <svg aria-hidden="true" focusable="false" width={size} height={size} viewBox="0 0 180 180">
+    <svg aria-hidden="true" focusable="false" width={size} height={size} viewBox="0 0 180 180" style={{ direction: "ltr" }}>
       <circle
         cx="90"
         cy="90"
@@ -219,7 +219,7 @@ function NBABanner({ action, onStart }) {
   // `phase_name` is what normaliseRoadmapActions() produces; `phaseName` was the
   // mock-model spelling this banner was originally written against. Accept both
   // so the banner cannot render "Phase 1 · undefined" against a real payload.
-  const phaseName = action.phase_name ?? action.phaseName ?? `Phase ${action.phase}`;
+  const phaseName = action.phase_name ?? action.phaseName ?? L("Phase {n}", { n: action.phase });
   const typeMeta = TM[action.type] ?? { label: action.type ?? L("Action") };
   return (
     <div
@@ -243,7 +243,7 @@ function NBABanner({ action, onStart }) {
             </span>
           </div>
           <span className="text-[11px] font-normal text-[rgba(255,255,255,0.35)]">
-            Phase {action.phase} · {phaseName} · {L(typeMeta.label)}
+            {L("Phase {n}", { n: action.phase })} · {L(phaseName)} · {L(typeMeta.label)}
           </span>
           {action.isCritical && (
             <span className="text-[11px] font-medium text-[#d13b3b] bg-[rgba(209,59,59,0.2)] px-[8px] py-[2px] rounded-full">
@@ -267,10 +267,10 @@ function NBABanner({ action, onStart }) {
                 <p className="text-[12px] font-normal text-[rgba(255,255,255,0.65)]">
                   {[
                     action.priorityScore != null
-                      ? `Priority ${Number(action.priorityScore).toFixed(1)}`
+                      ? L("Priority {n}", { n: Number(action.priorityScore).toFixed(1) })
                       : null,
                     (action.prerequisites ?? []).length > 0
-                      ? `${action.prerequisites.length} prerequisite${action.prerequisites.length > 1 ? "s" : ""}`
+                      ? L("Prerequisites: {n}", { n: action.prerequisites.length })
                       : L("No prerequisites"),
                     action.status,
                   ]
@@ -281,7 +281,7 @@ function NBABanner({ action, onStart }) {
               {action.unlocksWhat ? (
                 <div className="flex-1 min-w-[180px] bg-[rgba(22,103,224,0.1)] border border-[rgba(22,103,224,0.2)] rounded-[10px] px-[14px] py-[10px]">
                   <p className="text-[11px] font-semibold uppercase tracking-widest text-[rgba(124,168,255,0.5)] mb-[5px]">
-                    Next action in your plan
+                    {L("Next action in your plan")}
                   </p>
                   <p className="text-[12px] font-normal text-[#7ca8ff]">{action.unlocksWhat}</p>
                 </div>
@@ -318,7 +318,7 @@ function NBABanner({ action, onStart }) {
               className="w-full mt-[2px] py-[9px] rounded-[8px] text-[13px] font-semibold text-white transition-all"
               style={{ background: "#1667e0" }}
             >
-              Start Now →
+              {L("Start Now")} <span aria-hidden="true" className="inline-block rtl:-scale-x-100">→</span>
             </button>
           </div>
         </div>
@@ -333,7 +333,7 @@ function ReadinessTab({ data }) {
   const { L } = useUiText();
   const [showHow, setShowHow] = useState(false);
   const bt = BAND[data.band];
-  const BANDS = [L("Not Started"), L("Developing"), L("Progressing"), L("Advanced"), L("Ready")];
+  const BANDS = ["Not Started", "Developing", "Progressing", "Advanced", "Ready"];
   const bandIdx = BANDS.indexOf(data.band);
   return (
     <div className="flex flex-col gap-[16px]">
@@ -387,17 +387,17 @@ function ReadinessTab({ data }) {
 
       {/* ── Score hero ── */}
       <div className="bg-white border border-[#e4ebf5] rounded-[16px] overflow-hidden">
-        <div className="grid" style={{ gridTemplateColumns: "230px 1fr" }}>
+        <div className="grid grid-cols-[230px_1fr] max-sm:grid-cols-1">
           {/* Gauge side */}
           <div
-            className="flex flex-col items-center justify-center gap-[10px] border-e border-[#f0f6fc] px-[22px] py-[26px]"
+            className="flex flex-col items-center justify-center gap-[10px] border-e max-sm:border-e-0 max-sm:border-b border-[#f0f6fc] px-[22px] py-[26px]"
             style={{ backgroundImage: `transparent` }}
           >
             <Gauge score={data.score} band={data.band} size={162} />
             <div className={`flex items-center gap-[6px] px-[14px] py-[5px] rounded-full border ${bt.bg} ${bt.border}`}>
               <span className="w-[7px] h-[7px] rounded-full" style={{ background: bt.stop0 }} />
               <span className={`font-semibold text-[12px] ${bt.text}`}>
-                {data.band}
+                {L(data.band)}
               </span>
             </div>
           </div>
@@ -415,7 +415,7 @@ function ReadinessTab({ data }) {
                 </span>
               </div>
               <p className="text-[13px] font-normal text-[#6b7593] leading-[1.65]">
-                {data.explanation}
+                {L(data.explanation)}
               </p>
             </div>
 
@@ -436,9 +436,9 @@ function ReadinessTab({ data }) {
                         style={{ background: isActive || isPast ? bt2.stop0 : "#f0f6fc" }}
                       />
                       <span
-                        className={`text-[11px] font-medium text-center truncate ${isActive ? bt2.text : "text-[#d1d5db]"}`}
+                        className={`text-[11px] font-medium text-center leading-tight break-words ${isActive ? bt2.text : "text-[#d1d5db]"}`}
                       >
-                        {b.split(" ")[0]}
+                        {L(b)}
                       </span>
                     </div>
                   );
@@ -453,7 +453,7 @@ function ReadinessTab({ data }) {
                   {L("Score composition")}
                 </p>
                 <span className="text-[12px] font-bold text-[#05103d]">
-                  {data.score} pts total
+                  {L("{n} pts total", { n: data.score })}
                 </span>
               </div>
               <div className="flex h-[9px] rounded-full overflow-hidden gap-[2px]">
@@ -496,7 +496,7 @@ function ReadinessTab({ data }) {
                     {L(c.label)}
                   </p>
                   <p className="text-[11px] font-normal text-[#98a1ba]">
-                    {L("Weight:")} {Math.round(c.weight * 100)}% of score
+                    {L("Weight:")} {Math.round(c.weight * 100)}% {L("of score")}
                   </p>
                 </div>
               </div>
@@ -558,19 +558,18 @@ function ReadinessTab({ data }) {
           onClick={() => setShowHow(!showHow)}
           className="ms-auto text-[11px] font-medium text-[#1667e0] hover:underline whitespace-nowrap"
         >
-          {showHow ? "Hide explanation" : "How is this calculated?"}
+          {showHow ? L("Hide explanation") : L("How is this calculated?")}
         </button>
       </div>
 
       {showHow && (
         <div className="bg-[#f8f9ff] border border-[#eef0f8] rounded-[12px] p-[18px]">
           <p className="font-semibold text-[13px] text-[#05103d] mb-[10px]">
-            Readiness formula (BR-12)
+            {L("Readiness formula")}
           </p>
           <p className="text-[12px] font-normal text-[#6b7593] leading-[1.7] mb-[12px]">
-            <strong className="font-semibold text-[#05103d]">Score = </strong>
-            (Skill Match × 65%) + (Practical Experience × 20%) + (Assessment Reliability × 10%) + (Profile Completeness
-            × 5%)
+            <strong className="font-semibold text-[#05103d]">{L("Score")} = </strong>
+            {L("(Skill Match × 65%) + (Practical Experience × 20%) + (Assessment Reliability × 10%) + (Profile Completeness × 5%)")}
           </p>
           <div className="grid grid-cols-2 gap-[8px]">
             {data.components.map((c) => (
@@ -590,8 +589,7 @@ function ReadinessTab({ data }) {
             ))}
           </div>
           <p className="text-[11px] font-normal text-[#98a1ba] mt-[10px] italic leading-[1.6]">
-            Critical skill deficiencies apply a configured cap (BR-08). Weights and thresholds are versioned — every
-            result is reproducible and auditable (BR-10, BR-13).
+            {L("Critical skill deficiencies apply a configured cap. Weights and thresholds are versioned, so every result can be reproduced and audited.")}
           </p>
         </div>
       )}
@@ -649,7 +647,7 @@ function SkillGapTab({ gaps }) {
           {
             l: L("Critical Unmet"),
             v: `${gaps.filter((g) => g.isCritical && g.gap > 0).length}`,
-            s: `of ${gaps.filter((g) => g.isCritical).length} critical skills`,
+            s: L("of {n} critical skills", { n: gaps.filter((g) => g.isCritical).length }),
             c: gaps.some((g) => g.isCritical && g.gap > 0) ? "text-[#d13b3b]" : "text-[#15925a]",
           },
           { l: L("Strengths"), v: `${buckets[2].items.length}`, s: L("requirements met"), c: "text-[#15925a]" },
@@ -667,12 +665,9 @@ function SkillGapTab({ gaps }) {
         <InfoIcon />
         <p className="text-[12px] font-normal text-[#6b7593] leading-[1.6]">
           <strong className="font-semibold text-[#05103d]">
-            Confidence depends on the evaluation source.
+            {L("Confidence depends on the evaluation source.")}
           </strong>{" "}
-          Legacy baseline results may report answer coverage, including incorrect answers.
-          Evidence-based evaluations measure source support, verification and recency separately from answer coverage.
-          Their confidence bands are Low (below 30%), Moderate (30–59%), Good (60–79%) and High (80–100%).
-          Confidence does not establish professional mastery.
+          {L("Legacy baseline results may report answer coverage, including incorrect answers. Evidence-based evaluations measure source support, verification and recency separately from answer coverage. Their confidence bands are Low (below 30%), Moderate (30–59%), Good (60–79%) and High (80–100%). Confidence does not establish professional mastery.")}
         </p>
       </div>
 
@@ -741,7 +736,7 @@ function SkillGapTab({ gaps }) {
                               {gap.skillName}
                             </p>
                             <p className="text-[11px] font-normal text-[#98a1ba]">
-                              {gap.category}
+                              {L(gap.category)}
                             </p>
                           </div>
 
@@ -790,7 +785,7 @@ function SkillGapTab({ gaps }) {
                           <p
                             className={`text-[11px] font-semibold ${gap.isCritical ? "text-[#d13b3b]" : "text-[#98a1ba]"}`}
                           >
-                            {gap.isCritical ? "⚑ Critical" : L("Standard")}
+                            {gap.isCritical ? `⚑ ${L("Critical")}` : L("Standard")}
                           </p>
 
                           {/* Confidence */}
@@ -800,7 +795,7 @@ function SkillGapTab({ gaps }) {
                               <p
                                 className={`text-[11px] font-semibold leading-tight ${ct.text}`}
                               >
-                                {gap.confidenceLabel}
+                                {L(gap.confidenceLabel)}
                               </p>
                               <p className="text-[11px] font-normal text-[#d1d5db]">
                                 {gap.confidence == null ? "—" : `${Math.round(gap.confidence * 100)}%`}
@@ -830,12 +825,14 @@ function SkillGapTab({ gaps }) {
                       {/* Expanded detail */}
                       {isExp && (
                         <div
-                          className="px-[26px] pb-[16px] pt-[10px] border-t border-[#f0f6fc] grid gap-[16px]"
-                          style={{ gridTemplateColumns: "1fr 260px" }}
+                          className="px-[26px] max-sm:px-[14px] pb-[16px] pt-[10px] border-t border-[#f0f6fc] grid grid-cols-[1fr_260px] max-sm:grid-cols-1 gap-[16px]"
                         >
                           <div>
                             <p className="text-[11px] font-semibold text-[#98a1ba] uppercase tracking-wide mb-[5px]">
                               {L("Why this matters")}
+                            </p>
+                            <p className="sm:hidden text-[12px] font-medium text-[#6b7593] mb-[6px]">
+                              {L("Match %")}: {gap.match}% · {L("Importance")}: {Math.round(gap.importance * 100)}%
                             </p>
                             <p className="text-[12px] font-normal text-[#6b7593] leading-[1.65]">
                               {gap.explanation}
@@ -844,8 +841,7 @@ function SkillGapTab({ gaps }) {
                               <div className="flex items-start gap-[6px] mt-[8px] bg-[rgba(209,59,59,0.05)] border border-[rgba(209,59,59,0.15)] rounded-[8px] px-[10px] py-[8px]">
                                 <span className="text-[11px] text-[#d13b3b]">⚑</span>
                                 <p className="text-[11px] font-normal text-[#d13b3b]">
-                                  Critical skill — a severe deficiency can cap the overall readiness score.
-                                  The applied cap, when there is one, is shown on the Readiness tab.
+                                  {L("Critical skill — a severe deficiency can cap the overall readiness score. The applied cap, when there is one, is shown on the Readiness tab.")}
                                 </p>
                               </div>
                             )}
@@ -860,13 +856,13 @@ function SkillGapTab({ gaps }) {
                             <div className="flex items-center gap-[5px] mb-[6px]">
                               <span className={`w-[6px] h-[6px] rounded-full ${ct.dot}`} />
                               <p className={`text-[11px] font-semibold ${ct.text}`}>
-                                {gap.confidenceLabel} ({gap.confidence == null ? "—" : `${Math.round(gap.confidence * 100)}%`})
+                                {L(gap.confidenceLabel)} ({gap.confidence == null ? "—" : `${Math.round(gap.confidence * 100)}%`})
                               </p>
                             </div>
                             {gap.confidence != null && <Bar pct={gap.confidence * 100} color={ct.bar} h={4} />}
                             {gap.confidence != null && gap.confidence < 0.65 && (
                               <p className="text-[11px] font-normal text-[#98a1ba] mt-[6px] italic leading-[1.5]">
-                                Review the evaluation source and answer coverage before interpreting this skill level.
+                                {L("Review the evaluation source and answer coverage before interpreting this skill level.")}
                               </p>
                             )}
                           </div>
@@ -889,7 +885,7 @@ function SkillGapTab({ gaps }) {
 // ── Milestone card ────────────────────────────────────────────────────────────
 function MilestoneCard({ m }) {
   const { L } = useUiText();
-  const ms = MS[m.status] ?? MS[L("Not Started")];
+  const ms = MS[m.status] ?? MS["Not Started"];
   return (
     <div
       className={`rounded-[12px] border-2 ${ms.border} p-[18px] flex gap-[14px]`}
@@ -966,7 +962,7 @@ function MilestoneCard({ m }) {
 function ActionCard({ action, onStart }) {
   const { L } = useUiText();
   const [open, setOpen] = useState(action.isNBA ?? false);
-  const st = ST[action.status] ?? ST[L("Not Started")];
+  const st = ST[action.status] ?? ST["Not Started"];
   const tm = TM[action.type] ?? { emoji: "📌", label: L("Action") };
   const isBlocked = action.status === "Blocked";
   const isDone = action.status === "Completed";
@@ -1107,7 +1103,7 @@ function ActionCard({ action, onStart }) {
           {action.unlocksWhat && (
             <div className="bg-[rgba(22,103,224,0.05)] border border-[rgba(22,103,224,0.15)] rounded-[10px] px-[14px] py-[10px]">
               <p className="text-[11px] font-semibold text-[rgba(22,103,224,0.6)] uppercase tracking-wide mb-[3px]">
-                Next action in your plan
+                {L("Next action in your plan")}
               </p>
               <p className="text-[12px] font-normal text-[#1667e0]">{action.unlocksWhat}</p>
             </div>
@@ -1497,7 +1493,7 @@ function RoadmapTab({ actions, milestones = [], roadmap = null, onStart }) {
                     : undefined
                 }
               >
-                {f === "all" ? L("All actions") : `Phase ${f} — ${phases.find((p) => String(p.id) === String(f))?.name}`}
+                {f === "all" ? L("All actions") : `${L("Phase {n}", { n: f })} — ${L(phases.find((p) => String(p.id) === String(f))?.name)}`}
               </button>
             );
           })}
@@ -1517,7 +1513,7 @@ function RoadmapTab({ actions, milestones = [], roadmap = null, onStart }) {
       {showMilestones && milestones.length > 0 && (
         <div>
           <p className="text-[11px] font-semibold text-[#98a1ba] uppercase tracking-wide mb-[10px]">
-            Phase milestones — completion gates
+            {L("Phase milestones — completion gates")}
           </p>
           <div className="flex flex-col gap-[10px]">
             {filteredMilestones.map((m) => (
@@ -1552,17 +1548,13 @@ function RoadmapTab({ actions, milestones = [], roadmap = null, onStart }) {
           </>
         ) : null}
         {roadmap?.estimated_total_hours != null
-          ? `${Number(roadmap.estimated_total_hours)} h of work`
+          ? L("{n} h of work", { n: Number(roadmap.estimated_total_hours) })
           : L("Effort not estimated")}
         {roadmap?.estimated_duration_weeks != null
-          ? ` over ${Number(roadmap.estimated_duration_weeks)} weeks`
+          ? ` · ${L("{n} weeks", { n: Number(roadmap.estimated_duration_weeks) })}`
           : ""}
         {roadmap?.generated_at
-          ? ` · Generated ${new Date(roadmap.generated_at).toLocaleDateString("en-GB", {
-              day: "2-digit",
-              month: "short",
-              year: "numeric",
-            })}`
+          ? ` · ${L("Generated {d}", { d: new Date(roadmap.generated_at).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) })}`
           : ""}
       </p>
       {Array.isArray(roadmap?.limitations) && roadmap.limitations.length > 0 && (
@@ -1598,7 +1590,7 @@ function LoadingState() {
       </div>
       {/* Score hero */}
       <div className="bg-white border border-[#e4ebf5] rounded-[16px] overflow-hidden">
-        <div className="grid" style={{ gridTemplateColumns: "230px 1fr" }}>
+        <div className="grid grid-cols-[230px_1fr] max-sm:grid-cols-1">
           <div className="flex flex-col items-center justify-center gap-[14px] border-e border-[#f0f6fc] px-[22px] py-[28px]">
             <Sk w={162} h={162} r={81} />
             <Sk w={100} h={26} r={13} />
@@ -2242,7 +2234,7 @@ export default function CareerJourneyView({ readiness = null, intelligence = nul
     <div className="flex flex-col h-full overflow-hidden bg-[#f0f6fc]">
       {/* Page header */}
       <div className="bg-[#f0f6fc] px-[16px] md:px-[32px] pt-[24px] pb-[14px] shrink-0 border-b border-[#e4ebf5]">
-        <div className="flex items-start justify-between">
+        <div className="flex flex-wrap items-start justify-between gap-[10px]">
           <div>
             <h1 className="font-bold text-[26px] text-[#05103d] leading-tight">
               {L("Career Journey")}
@@ -2262,14 +2254,14 @@ export default function CareerJourneyView({ readiness = null, intelligence = nul
                   <span className="font-semibold text-[#05103d]">{L("No career role selected")}</span>
                 </>
               )}
-              {roleVersion ? <span className="text-[#98a1ba]">v{roleVersion}</span> : null}
+              {roleVersion ? <span className="text-[#98a1ba]"> <bdi>v{roleVersion}</bdi></span> : null}
             </p>
           </div>
           {onOpenRecommendations && (
             <button
               type="button"
               onClick={onOpenRecommendations}
-              className="px-[12px] py-[7px] rounded-[10px] text-[12px] font-semibold text-[#1667e0] bg-[#e2eefc] border border-[#d0e3fa]"
+              className="shrink-0 whitespace-nowrap px-[12px] py-[7px] rounded-[10px] text-[12px] font-semibold text-[#1667e0] bg-[#e2eefc] border border-[#d0e3fa]"
             >
               {L("View recommendations")}
             </button>

@@ -418,7 +418,7 @@ function RoleDetailPanel({ role, onBack, onSaveToggle, currentGoalId, onGoalSele
 
       {/* Role Summary Card */}
       <div className="rounded-[16px] border border-[#e8eaf0] bg-white p-[24px] mb-[16px]">
-        <div className="flex items-start justify-between gap-[16px]">
+        <div className="role-detail-head flex items-start justify-between gap-[16px]">
           <div className="flex-1">
             <div className="flex items-center gap-[8px] mb-[8px] flex-wrap">
               <span
@@ -728,7 +728,7 @@ function BrowseRoles({
   requirementsById = {},
 }) {
   const { L } = useUiText();
-  const categories = [L("All"), ...Array.from(new Set(roles.map((r) => r.category)))];
+  const categories = ["All", ...Array.from(new Set(roles.map((r) => r.category)))];
   // The text term is NOT filtered here any more — the server already did it over
   // the whole catalog. Filtering again in memory was the original bug: it could
   // only ever see the rows that had been fetched.
@@ -768,7 +768,7 @@ function BrowseRoles({
                   : "bg-white border border-[#e8eaf0] text-[#64748b] hover:border-[#c7d2e8]"
               }`}
             >
-              {cat}
+              {cat === "All" ? L("All") : cat}
             </button>
           ))}
         </div>
@@ -1110,7 +1110,7 @@ function CompareView({ roles, onSelect }) {
                 {new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
               </span>
             </div>
-            <div className={`grid gap-[16px]`} style={{ gridTemplateColumns: `repeat(${compareRoles.length}, 1fr)` }}>
+            <div className="role-compare-grid grid gap-[16px]" style={{ gridTemplateColumns: `repeat(${compareRoles.length}, 1fr)` }}>
               {compareRoles.map((role, i) => {
                 const colors = [
                   "from-[#3b8bff] to-[#7c3aed]",
@@ -1260,7 +1260,7 @@ export default function CareerRolesView({ initialRoles = null, onSearch, searchD
   const roles = (initialRoles ?? []).map(normalizeRole);
   const [activeTab, setActiveTab] = useState("browse");
   const [selectedRoleId, setSelectedRoleId] = useState(null);
-  const [filter, setFilter] = useState(L("All"));
+  const [filter, setFilter] = useState("All");
   const [search, setSearch] = useState("");
   // Which page the list currently shows, and how many results the last query
   // matched across the WHOLE catalog (not just the page on screen).

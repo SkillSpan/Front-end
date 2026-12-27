@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
+import { useUiText } from '../../i18n/useUiText';
 
 export default function CareerGoalControl({ role, currentGoalId, onSelect, onCalculate, busy = false }) {
+  const { L } = useUiText();
   const [working, setWorking] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
@@ -31,16 +33,16 @@ export default function CareerGoalControl({ role, currentGoalId, onSelect, onCal
   }
 
   return (
-    <section aria-label="Career goal" className="my-4 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm">
-      <p className="mb-3 text-slate-700">Your career goal is used for Career Journey and project matching.</p>
+    <section aria-label={L("Career goal")} className="my-4 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm">
+      <p className="mb-3 text-slate-700">{L("Your career goal is used for Career Journey and project matching.")}</p>
       <div className="flex flex-wrap gap-3">
         {onSelect && <button type="button" disabled={busy || working || isCurrent} onClick={() => act(false)} className="rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white disabled:opacity-50">
-          {isCurrent ? 'Current Career Goal' : working ? 'Saving career goal…' : 'Set as Career Goal'}
+          {L(isCurrent ? 'Current Career Goal' : working ? 'Saving career goal…' : 'Set as Career Goal')}
         </button>}
-        {isCurrent && onCalculate && <button type="button" disabled={busy || working} onClick={() => act(true)} className="rounded-lg border border-blue-200 bg-white px-4 py-2 font-semibold text-blue-700 disabled:opacity-50">Calculate Career Analysis</button>}
+        {isCurrent && onCalculate && <button type="button" disabled={busy || working} onClick={() => act(true)} className="rounded-lg border border-blue-200 bg-white px-4 py-2 font-semibold text-blue-700 disabled:opacity-50">{L("Calculate Career Analysis")}</button>}
       </div>
-      {notice && <p role="status" className="mt-3 text-green-800">{notice}</p>}
-      {error && <p role="alert" className="mt-3 text-red-700">{error}</p>}
+      {notice && <p role="status" className="mt-3 text-green-800">{L(notice)}</p>}
+      {error && <p role="alert" className="mt-3 text-red-700">{L(error)}</p>}
     </section>
   );
 }

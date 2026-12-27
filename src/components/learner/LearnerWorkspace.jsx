@@ -261,8 +261,8 @@ export default function LearnerWorkspace({ initialView='career-journey', onNavig
   // `/readiness` and `/intelligence` carry no role title, so the header label
   // comes from the role payload the workspace already resolved.
   const journey = <div className="flex h-full flex-col">
-    <div className="mx-8 mt-5 rounded-xl border border-slate-200 bg-white p-4 text-sm">
-      <p>{profile?.primary_career_role_id == null ? L('Choose a career goal to start your career journey.') : L('Current career goal: {role}', { role: roleLabel || L('Selected role') })}</p>
+    <div className="mx-4 md:mx-8 mt-4 md:mt-5 rounded-xl border border-slate-200 bg-white p-4 text-sm">
+      <p className="text-slate-700">{profile?.primary_career_role_id == null ? L('Choose a career goal to start your career journey.') : L('Current career goal: {role}', { role: roleLabel || L('Selected role') })}</p>
       <button type="button" onClick={() => go('roles')} className="mt-2 font-semibold text-blue-700">{profile?.primary_career_role_id == null ? L('Choose Career Goal') : L('Change Career Goal')}</button>
       {profile?.primary_career_role_id != null && rolePayload?.id != null && <CareerGoalControl key={profile.primary_career_role_id} role={rolePayload} currentGoalId={profile.primary_career_role_id} onCalculate={calculateGoalAnalysis} busy={goalBusy} />}
     </div>

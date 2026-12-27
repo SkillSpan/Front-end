@@ -54,7 +54,31 @@
   }
 }
 
+/* "/ 100" must not flip to "100 /" in Arabic. */
+.learner-content .role-readiness-grid span.block {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
 @container learner-workspace (max-width: 620px) {
+  /* Skill gaps: keep skill, current, required and gap on screen; the rest is
+     in the row that opens. */
+  .learner-content .roadmap-table-row {
+    min-inline-size: 0;
+    gap: 6px;
+    padding-inline: 12px;
+    grid-template-columns: 8px minmax(0, 1fr) 44px 44px 32px 12px;
+  }
+
+  .learner-content .roadmap-table-row > :nth-child(n + 6):nth-child(-n + 9) {
+    display: none;
+  }
+
+  .learner-content .roadmap-table-row > * {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
   .learner-content .role-card-grid,
   .learner-content .role-readiness-grid,
   .learner-content .grid-cols-3 {
@@ -81,6 +105,43 @@
 
   .learner-content .saved-role-layout {
     flex-direction: column;
+  }
+
+  /* Role details: the title gets the full width, Save drops under it. */
+  .learner-content .role-detail-head {
+    flex-wrap: wrap;
+  }
+
+  .learner-content .role-detail-head > :first-child {
+    flex-basis: 100%;
+  }
+
+  .learner-content .role-compare-grid {
+    grid-template-columns: minmax(0, 1fr) !important; /* beats the inline column count */
+  }
+
+  /* Skill requirements: name on its own line instead of a sideways scroll. */
+  .learner-content .role-requirements > :first-child,
+  .learner-content .role-requirements > div:not(:first-child) {
+    min-inline-size: 0;
+  }
+
+  .learner-content .role-requirements > :first-child > :last-child {
+    display: none; /* column captions no longer line up */
+  }
+
+  .learner-content .role-requirements > div > button {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    padding-inline: 14px;
+  }
+
+  .learner-content .role-requirements > div > button > :first-child {
+    inline-size: 100%;
+  }
+
+  .learner-content .role-requirements > div > button > :nth-child(2) {
+    inline-size: auto;
   }
 
   .learner-content .support-panes {
@@ -118,7 +179,7 @@
 @keyframes learnerLoadingBar{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
 @media (prefers-reduced-motion:reduce){.learner-loading::before{width:100%;opacity:.6;animation:none}}
 .learner-api-note{position:fixed;inset-inline-end:20px;bottom:16px;z-index:150;max-width:460px;background:#fff8e6;border:1px solid #f2d38b;color:#8a6500;border-radius:10px;padding:10px 12px;font-size:11px;box-shadow:0 8px 24px rgba(0,0,0,.08)}
-@media(max-width:700px){.learner-api-note{inset-inline:84px 10px;max-width:none}}
+@media(max-width:700px){.learner-api-note{inset-inline:10px 84px;max-width:none}}
 
 /* Dark theme. */
 :root[data-theme="dark"] .learner-loading { background: rgba(255, 255, 255, 0.06); }
@@ -128,4 +189,70 @@
   border-color: rgba(245, 158, 11, 0.3);
   color: #fcd34d;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+/* ---------- Assistant ---------- */
+/* Nothing in the chat is set smaller than 11px. */
+.learner-content .assistant-view :is([class*="text-[7px]"], [class*="text-[8px]"], [class*="text-[9px]"], [class*="text-[10px]"]) {
+  font-size: 11px;
+}
+
+/* Touch screens have no hover, so the message actions stay visible. */
+@media (hover: none) {
+  .learner-content .assistant-view [class*="group-hover:opacity-100"] {
+    opacity: 1;
+  }
+}
+
+/* The fixed context column leaves no room for the chat below this width. */
+@container learner-workspace (max-width: 800px) {
+  .learner-content .assistant-context {
+    display: none;
+  }
+}
+
+@container learner-workspace (max-width: 620px) {
+  /* A short header leaves the height to the conversation. */
+  .learner-content .assistant-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .learner-content .assistant-header p,
+  .learner-content .assistant-header > :last-child > .rounded-full {
+    display: none;
+  }
+
+  .learner-content .assistant-suggestions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The empty state scrolls from its top instead of being cut off. */
+  .learner-content .assistant-suggestions:not(:empty) {
+    flex-shrink: 0;
+  }
+}
+
+/* The chat fills the screen: only the messages scroll, not the whole page. */
+.app-shell:has(.assistant-view) {
+  height: 100dvh;
+  min-height: 0;
+}
+
+.app-shell:has(.assistant-view) > .app-main,
+.app-shell:has(.assistant-view) .workspace-assistant-content {
+  min-height: 0;
+}
+
+/* The floating support button would sit on the send button on narrow screens. */
+@media (max-width: 1100px) {
+  body:has(.assistant-view) .ss-support-fab {
+    display: none;
+  }
+}
+
+.learner-content .assistant-view textarea::placeholder {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

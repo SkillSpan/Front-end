@@ -347,3 +347,16 @@
 :root[data-theme="dark"] .evidence-scope .text-\[\#f2f4f7\] {
     color: #e8ecf8 !important;
 }
+
+/* The five status filters on My Record: an even 3-column grid on phones. */
+@media (max-width: 420px) {
+    .evidence-scope [role="tablist"]:has(> [role="tab"]:nth-child(5)) {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .evidence-scope [role="tablist"]:has(> [role="tab"]:nth-child(5)) > [role="tab"] {
+        justify-content: center;
+        padding-inline: 4px;
+        white-space: normal;
+    }
+}

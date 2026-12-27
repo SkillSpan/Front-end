@@ -69,13 +69,14 @@ function MessageCard({ row }) {
             {company}
           </p>
           <p className="text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8] mt-[1px]">
-            {sender ? `${sender} · ` : ""}
+            {sender ? <><bdi>{sender}</bdi> · </> : ""}
             <span data-testid="learner-message-when">{formatWhen(row?.created_at)}</span>
           </p>
         </div>
       </header>
       <p
         data-testid="learner-message-body"
+        dir="auto"
         className="text-[12.5px] leading-[1.65] text-[#334155] whitespace-pre-wrap break-words"
       >
         {row?.message}

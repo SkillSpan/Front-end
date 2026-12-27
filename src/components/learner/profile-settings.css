@@ -541,6 +541,9 @@
 
 :root[dir="rtl"] .ps-theme-card,
 :root[dir="rtl"] .ps-lang { text-align: right; }
+
+/* Server messages can be English inside the Arabic page. */
+.ps-banner { unicode-bidi: plaintext; }
 :root[dir="rtl"] .ps-theme-check { inset-inline-end: 8px; }
 
 /* =========================================================

@@ -740,7 +740,7 @@ table {
   }
 
   .learner-api-note {
-    inset-inline: 8px !important;
+    inset-inline: 8px 84px !important; /* the support button sits on the end side */
     max-width: none !important;
   }
 }
