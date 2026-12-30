@@ -43,3 +43,25 @@
   outline: 2px solid #fff;
   outline-offset: 2px;
 }
+
+/* One Arabic typeface across the whole site. Screens declare their own Latin
+   stacks, which have no Arabic glyphs and fall back to the device font, so this
+   has to outrank them. English (ltr) is untouched; code/monospace keeps its own. */
+:root[dir='rtl'] body,
+:root[dir='rtl'] body *:not(code, pre, kbd, samp, .cw-pj-code, [class*='_vSim_'], [class*='_vSim_'] *, [class*='_mark_']) {
+  font-family: 'IBM Plex Sans Arabic', 'Inter', system-ui, sans-serif !important;
+}
+
+/* Arabic weights on the learner screens: titles and the selected item must read
+   as bold. The `Inter:*` classes come from the design export and name the
+   intended weight, which some elements never set. */
+:root[dir='rtl'] .app-shell.ls .app-content :is(h1, h2, h3),
+:root[dir='rtl'] .app-shell.ls [class*='Inter:Bold'] { font-weight: 700 !important; }
+:root[dir='rtl'] .app-shell.ls .app-content h4,
+:root[dir='rtl'] .app-shell.ls [class*='Inter:Semi_Bold'] { font-weight: 600 !important; }
+:root[dir='rtl'] .app-shell.ls :is(.app-nav-item.active, [role='tab'][aria-selected='true']) { font-weight: 700; }
+
+/* Same for the assessment screens. The question prompt keeps its own weight. */
+:root[dir='rtl'] :is(.assessment-intro-page, .assessment-resume-page, .assessment-starting-page,
+  .skill-assessment-page, .assessment-submitting-page, .assessment-completion-page,
+  .assessment-results-page) :is(h1, h2, h3):not(.sa-question-prompt) { font-weight: 700 !important; }

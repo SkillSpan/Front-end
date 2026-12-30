@@ -214,6 +214,7 @@ html body .login-wrapper .role-switch { border-radius: 10px !important; backgrou
 html body .login-wrapper .role-switch button { border-radius: 8px !important; font-size: 14px !important; font-weight: 600 !important; color: var(--ap-muted) !important; }
 html body .login-wrapper .role-switch button[aria-pressed='true'],
 html body .login-wrapper .role-switch button.active { background: #ffffff !important; color: var(--ap-ink) !important; box-shadow: 0 1px 2px rgba(5, 16, 61, 0.08) !important; }
+html body .login-wrapper .role-switch button.is-active { background: #ffffff !important; color: var(--ap-ink) !important; font-weight: 700 !important; box-shadow: 0 1px 2px rgba(5, 16, 61, 0.08) !important; }
 
 /* text links in one blue */
 html body :is(.login-wrapper, .register-wrapper, .forgot-wrapper, .verify-wrapper, .reset-password-wrapper)
