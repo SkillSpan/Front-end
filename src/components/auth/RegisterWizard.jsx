@@ -11,6 +11,8 @@ import AssessmentWizard from '../assessment/AssessmentWizard';
 import { decodeJwtPayloadUnsafe } from '../../utils/jwt';
 import { saveSession, loginUser, resendOtp } from '../../api';
 import { useAuth } from './AuthContext';
+import { useI18n } from "../../i18n/useI18n";
+import { L } from "../../i18n/useUiText";
 
 // Each step has its own real URL (/register/account, /register/status,
 // /register/terms, /register/check-email, /register/verify) so browser back/forward and refresh
@@ -29,6 +31,7 @@ import { useAuth } from './AuthContext';
 // Terms/Privacy (step 3, which already has that UI) - step 3 is what
 // actually finalizes the account for a Google sign-up (see RegisterStep3).
 function RegisterWizard() {
+  useI18n(); // re-render when the language changes
   const location = useLocation();
   const [registerData, setRegisterData] = useState({});
   // Errors to display in Step 1 (for example, an email already in use may only be detected in the final step)
@@ -135,7 +138,7 @@ function RegisterWizard() {
             onBack={() => navigate(googleCredential ? '/login' : '/register/account')}
             introText={
               googleProfile?.email
-                ? `Continuing setup for ${googleProfile.email}`
+                ? L("Continuing setup for {a}", { a: googleProfile.email })
                 : undefined
             }
           />
@@ -160,7 +163,7 @@ function RegisterWizard() {
             onContinueToSetup={() => navigate('/register/verify')}
             onResendEmail={() => {
               if (!registerData.email) {
-                return Promise.reject(new Error('Please go back and enter your email again.'));
+                return Promise.reject(new Error(L("Please go back and enter your email again.")));
               }
               return resendOtp(registerData.email);
             }}

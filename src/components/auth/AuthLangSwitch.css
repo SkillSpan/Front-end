@@ -1,0 +1,40 @@
+.auth-lang {
+  position: absolute;
+  top: 12px;
+  inset-inline-end: 12px;
+  z-index: 1000;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid #d0e3fa;
+  border-radius: 999px;
+  background: #fff;
+  color: #05103d;
+  font-family: 'IBM Plex Sans Arabic', 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(5, 16, 61, 0.14);
+}
+
+/* The auth screens have their own class names; these rules only keep the
+   button clear of their wordmarks and header links. */
+html[dir='rtl'] body :is(.sidebar-brand, .reset-brand) { justify-content: flex-end; }
+html[dir='rtl'] body .rc-brand { left: auto; right: 32px; }
+html[dir='rtl'] body .rc-signin { right: auto; left: 36px; }
+html[dir='rtl'] body .rc-points li { padding-left: 0; padding-right: 16px; }
+html[dir='rtl'] body .rc-points li::before { left: auto; right: 0; }
+@media (min-width: 901px) {
+  html body .rc-signin { right: 120px; }
+  html[dir='rtl'] body .rc-signin { right: auto; left: 120px; }
+}
+/* Phones and small tablets: the button gets its own strip above the content. */
+@media (max-width: 900px) {
+  html body :is(.sidebar-left, .reset-sidebar, .cl-sidebar, .cfp-sidebar, .profile-setup-sidebar, [class^='company-step'][class$='-sidebar']) { padding-top: 56px !important; }
+  html body .rc-brand { top: 58px; }
+  html body .rc-signin { top: 64px; }
+  html body .rc-half:first-of-type { padding-top: 128px; }
+}
+@media (max-width: 560px) {
+  html[dir='rtl'] body .rc-brand { left: auto; right: 20px; }
+  html[dir='rtl'] body .rc-signin { right: auto; left: 20px; }
+}

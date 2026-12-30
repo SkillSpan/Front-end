@@ -178,7 +178,7 @@ export default function RecommendationsView({ onNavigate }) {
     }
     if (itemType === "assessment") {
       if (onNavigate) onNavigate("skill-assessment");
-      else navigate("/skill-matrix?tab=assessment");
+      else navigate("/register/assessment");
       return;
     }
     const href = safeExternalUrl(item.actionUrl);

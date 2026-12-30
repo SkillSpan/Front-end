@@ -2,6 +2,8 @@ import { useState } from 'react';
 import './RegisterStep3.css';
 import { registerUser, loginWithGoogle, wakeUpApi } from '../../api';
 import { buildRegisterPayload } from '../../utils/payloadMapping';
+import { useI18n } from "../../i18n/useI18n";
+import { L } from "../../i18n/useUiText";
 
 // If the backend error means the email is already in use or invalid, return its message
 // so it can be displayed in Step 1 under the email field, not here.
@@ -15,6 +17,7 @@ const getEmailError = (err) => {
 };
 
 const RegisterStep3 = ({ onNextSuccess, onBack, onEmailError, registerData, googleCredential }) => {
+  useI18n(); // re-render when the language changes
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [agreePrivacy, setAgreePrivacy] = useState(false);
   const [error, setError] = useState('');
@@ -35,7 +38,7 @@ const RegisterStep3 = ({ onNextSuccess, onBack, onEmailError, registerData, goog
     e.preventDefault();
 
     if (!agreeTerms || !agreePrivacy) {
-      setError('Both agreements are required to continue');
+      setError(L("Both agreements are required to continue"));
       return;
     }
 
@@ -84,7 +87,7 @@ const RegisterStep3 = ({ onNextSuccess, onBack, onEmailError, registerData, goog
         const messages = err.errors[firstField];
         setError(Array.isArray(messages) ? messages[0] : messages);
       } else {
-        setError(err.message || 'Something went wrong while creating your account.');
+        setError(err.message || L("Something went wrong while creating your account."));
       }
     }
   };
@@ -96,27 +99,27 @@ const RegisterStep3 = ({ onNextSuccess, onBack, onEmailError, registerData, goog
         <div className="sidebar-left">
           <div className="sidebar-brand">SkillSpan</div>
           <div className="sidebar-content">
-            <h2>Start Your<br />Career&nbsp;Journey</h2>
+            <h2>{L("Start Your")}<br />{L("Career Journey")}</h2>
             <p className="sidebar-desc">
-              From education to your first opportunity in clear, verified steps
+              {L("From education to your first opportunity in clear, verified steps")}
             </p>
 
             <ul className="features-list">
               <li>
-                <span className="icon"><img src="/image/icon-readiness.png" alt="Readiness" /></span>
-                <span>Assess your real readiness</span>
+                <span className="icon"><img src="/image/icon-readiness.png" alt={L("Readiness")} /></span>
+                <span>{L("Assess your real readiness")}</span>
               </li>
               <li>
-                <span className="icon"><img src="/image/icon-roadmap.png" alt="Roadmap" /></span>
-                <span>A roadmap built for you</span>
+                <span className="icon"><img src="/image/icon-roadmap.png" alt={L("Roadmap")} /></span>
+                <span>{L("A roadmap built for you")}</span>
               </li>
               <li>
-                <span className="icon"><img src="/image/icon-projects.png" alt="Projects" /></span>
-                <span>Real projects from companies</span>
+                <span className="icon"><img src="/image/icon-projects.png" alt={L("Projects")} /></span>
+                <span>{L("Real projects from companies")}</span>
               </li>
               <li>
-                <span className="icon"><img src="/image/icon-record.png" alt="Record" /></span>
-                <span>A verified professional record</span>
+                <span className="icon"><img src="/image/icon-record.png" alt={L("Record")} /></span>
+                <span>{L("A verified professional record")}</span>
               </li>
             </ul>
           </div>
@@ -125,7 +128,7 @@ const RegisterStep3 = ({ onNextSuccess, onBack, onEmailError, registerData, goog
         {/* Form Container */}
         <div className="form-right">
           <div className="step-header">
-            <span className="step-title">STEP 3 OF 3</span>
+            <span className="step-title">{L("STEP 3 OF 3")}</span>
             <span className="step-percent">100%</span>
           </div>
 
@@ -136,8 +139,8 @@ const RegisterStep3 = ({ onNextSuccess, onBack, onEmailError, registerData, goog
           </div>
 
           <div className="form-heading">
-            <h1>Terms &amp; Privacy</h1>
-            <p>Please review and accept our terms to continue.</p>
+            <h1>{L("Terms & Privacy")}</h1>
+            <p>{L("Please review and accept our terms to continue.")}</p>
           </div>
 
           {/* Terms of Service box */}
@@ -147,43 +150,37 @@ const RegisterStep3 = ({ onNextSuccess, onBack, onEmailError, registerData, goog
                 <rect x="4" y="3" width="16" height="18" rx="2" />
                 <path d="M8 8h8M8 12h8M8 16h5" />
               </svg>
-              <span>SkillSpan Terms of Service</span>
+              <span>{L("SkillSpan Terms of Service")}</span>
             </div>
             <div className="terms-box-body">
               <section className="terms-section">
-                <h4>1. Acceptance of Terms</h4>
+                <h4>{L("1. Acceptance of Terms")}</h4>
                 <p>
-                  By accessing and using SkillSpan, you agree to be bound by these Terms of
-                  Service and all applicable laws and regulations.
+                  {L("By accessing and using SkillSpan, you agree to be bound by these Terms of Service and all applicable laws and regulations.")}
                 </p>
               </section>
               <section className="terms-section">
-                <h4>2. Use of Service</h4>
+                <h4>{L("2. Use of Service")}</h4>
                 <p>
-                  SkillSpan grants you a personal, non-transferable license to use the platform
-                  for educational and professional development purposes only.
+                  {L("SkillSpan grants you a personal, non-transferable license to use the platform for educational and professional development purposes only.")}
                 </p>
               </section>
               <section className="terms-section">
-                <h4>3. Privacy Policy</h4>
+                <h4>{L("3. Privacy Policy")}</h4>
                 <p>
-                  Your use of SkillSpan is also governed by our Privacy Policy, which is
-                  incorporated into these terms by reference. We collect and process your data to
-                  personalize your learning experience.
+                  {L("Your use of SkillSpan is also governed by our Privacy Policy, which is incorporated into these terms by reference. We collect and process your data to personalize your learning experience.")}
                 </p>
               </section>
               <section className="terms-section">
-                <h4>4. User Content</h4>
+                <h4>{L("4. User Content")}</h4>
                 <p>
-                  You retain ownership of content you submit. By uploading, you grant SkillSpan a
-                  license to use, display, and distribute your content within the platform.
+                  {L("You retain ownership of content you submit. By uploading, you grant SkillSpan a license to use, display, and distribute your content within the platform.")}
                 </p>
               </section>
               <section className="terms-section">
-                <h4>5. Account Security</h4>
+                <h4>{L("5. Account Security")}</h4>
                 <p>
-                  You are responsible for maintaining the confidentiality of your account
-                  credentials and for all activities under your account.
+                  {L("You are responsible for maintaining the confidentiality of your account credentials and for all activities under your account.")}
                 </p>
               </section>
             </div>
@@ -212,9 +209,9 @@ const RegisterStep3 = ({ onNextSuccess, onBack, onEmailError, registerData, goog
                 )}
               </span>
               <span className="terms-check-text">
-                I have read and agree to SkillSpan&apos;s{' '}
-                <span className="terms-link">Terms of Service</span> and{' '}
-                <span className="terms-link">Privacy Policy</span>
+                {L("I have read and agree to SkillSpan's")}{' '}
+                <span className="terms-link">{L("Terms of Service")}</span>{" "}{L("and")}{' '}
+                <span className="terms-link">{L("Privacy Policy")}</span>
               </span>
             </div>
 
@@ -230,7 +227,7 @@ const RegisterStep3 = ({ onNextSuccess, onBack, onEmailError, registerData, goog
           <div className="action-buttons">
             <button type="button" className="btn-back" onClick={onBack}>
               <svg className="btn-arrow" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12H3M10 5l-7 7 7 7" /></svg>
-              Back
+              {L("Back")}
             </button>
             <button
               type="button"
@@ -240,10 +237,10 @@ const RegisterStep3 = ({ onNextSuccess, onBack, onEmailError, registerData, goog
               style={isSubmitting ? { fontSize: '0.9rem', whiteSpace: 'nowrap', padding: '0 16px', width: 'auto', minWidth: 168, maxWidth: 'none' } : undefined}
             >
               {isSubmitting ? (
-                'Creating account...'
+                L("Creating account...")
               ) : (
                 <>
-                  Next
+                  {L("Next")}
                   <svg className="btn-arrow" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12h18M14 5l7 7-7 7" /></svg>
                 </>
               )}

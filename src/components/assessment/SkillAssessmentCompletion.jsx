@@ -4,6 +4,8 @@ import { getQuestionBank, computeProgress } from './assessmentQuestions';
 import { loadSavedAnswers } from './assessmentStorage';
 import { getAssessmentResult } from './assessmentResult';
 import './SkillAssessmentCompletion.css';
+import { useI18n } from "../../i18n/useI18n";
+import { L } from "../../i18n/useUiText";
 
 // ---------------------------------------------------------------------------
 // "10. Completion" - shown right after SkillAssessmentSubmitting.jsx
@@ -98,8 +100,9 @@ const UNLOCKS = [
 
 /** `onViewProfile` moves on to the Results screen. */
 const SkillAssessmentCompletion = ({ onViewProfile }) => {
+  useI18n(); // re-render when the language changes
   const { authUser } = useAuth();
-  const firstName = authUser?.name?.trim().split(/\s+/)[0] || 'there';
+  const firstName = authUser?.name?.trim().split(/\s+/)[0] || L('there');
 
   // Everything below comes from what the learner actually answered / what the
   // server scored - same helpers the quiz and Results screens use.
@@ -121,13 +124,12 @@ const SkillAssessmentCompletion = ({ onViewProfile }) => {
 
           <span className="assessment-completion-badge">
             <span className="assessment-completion-badge-dot" />
-            Assessment Complete
+            {L("Assessment Complete")}
           </span>
 
-          <h1 className="assessment-completion-title">Great work, {firstName}!</h1>
+          <h1 className="assessment-completion-title">{L("Great work,")}{" "}{firstName}!</h1>
           <p className="assessment-completion-desc">
-            Your baseline skill assessment is complete. We're now initializing your personalized
-            Skill Matrix and building your career roadmap.
+            {L("Your baseline skill assessment is complete. We're now initializing your personalized Skill Matrix and building your career roadmap.")}
           </p>
 
           <div className="assessment-completion-stats">
@@ -138,21 +140,21 @@ const SkillAssessmentCompletion = ({ onViewProfile }) => {
               <strong>
                 {answered}/{total}
               </strong>
-              <span>Questions</span>
+              <span>{L("Questions")}</span>
             </div>
             <div className="assessment-completion-stat">
               <span className="assessment-completion-stat-icon">
                 <StarIcon />
               </span>
               <strong>{skillsMapped}</strong>
-              <span>Skills Mapped</span>
+              <span>{L("Skills Mapped")}</span>
             </div>
             <div className="assessment-completion-stat">
               <span className="assessment-completion-stat-icon">
                 <FlagIcon />
               </span>
               <strong>{sectionsComplete}</strong>
-              <span>Sections</span>
+              <span>{L("Sections")}</span>
             </div>
             {result?.score != null && (
               <div className="assessment-completion-stat">
@@ -160,23 +162,23 @@ const SkillAssessmentCompletion = ({ onViewProfile }) => {
                   <ChartIcon />
                 </span>
                 <strong>{result.score}%</strong>
-                <span>Assessment score</span>
+                <span>{L("Assessment score")}</span>
               </div>
             )}
           </div>
 
           <button type="button" className="assessment-completion-cta" onClick={onViewProfile}>
-            View My Skill Profile
-            <span aria-hidden="true">→</span>
+            {L("View My Skill Profile")}
+            <span aria-hidden="true" className="dir-icon">→</span>
           </button>
         </section>
 
         <section className="assessment-completion-card">
           <h2 className="assessment-completion-unlock-title">
-            What's now unlocked <LockIcon />
+            {L("What's now unlocked")}{" "}<LockIcon />
           </h2>
           <p className="assessment-completion-unlock-desc">
-            Completing this assessment unlocks the full platform experience.
+            {L("Completing this assessment unlocks the full platform experience.")}
           </p>
 
           <ul className="assessment-completion-unlock-list">
@@ -184,20 +186,12 @@ const SkillAssessmentCompletion = ({ onViewProfile }) => {
               <li key={item.title}>
                 <span className={`assessment-completion-unlock-icon ${item.color}`}>{item.icon}</span>
                 <div>
-                  <strong>{item.title}</strong>
-                  <span>{item.desc}</span>
+                  <strong>{L(item.title)}</strong>
+                  <span>{L(item.desc)}</span>
                 </div>
               </li>
             ))}
           </ul>
-
-          <div className="assessment-completion-note">
-            <strong>⚡ AC-10 · Module Unlocking</strong>
-            <p>
-              As per business rule BR-09, all subsequent platform modules are now unlocked following
-              successful assessment completion.
-            </p>
-          </div>
         </section>
       </div>
     </div>

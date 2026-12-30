@@ -160,7 +160,7 @@
 .company-step5-step-item:not(:last-child)::before {
   content: '';
   position: absolute;
-  left: 13px;
+  inset-inline-start: 13px;
   top: 28px;
   width: 2px;
   height: calc(100% - 4px);

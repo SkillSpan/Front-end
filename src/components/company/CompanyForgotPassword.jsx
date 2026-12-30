@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import './CompanyForgotPassword.css';
 import { forgotPassword, resendForgotPassword, resetPassword, verifyForgotPasswordOtp } from '../../api';
 import { ShieldCheckIcon, LockKeyIcon, MailCheckIcon, MailOpenIcon, CheckCircleBigIcon, EyeIcon, EyeOffIcon } from './CompanyIcons';
+import { useI18n } from "../../i18n/useI18n";
+import { L } from "../../i18n/useUiText";
 
 // Masks an email address for display, e.g. ahmad@example.com -> a***d@example.com
 function maskEmail(email) {
@@ -14,24 +16,24 @@ function maskEmail(email) {
 const Sidebar = () => (
   <div className="cfp-sidebar">
     <div>
-      <div className="cfp-brand" aria-label="SkillSpan brand name">
+      <div className="cfp-brand" aria-label={L("SkillSpan brand name")}>
         <span className="brand-wordmark"><span className="brand-skill">Skill</span><span className="brand-span">Span</span></span>
       </div>
       <div className="cfp-sidebar-content">
-        <h2>Welcome Back!</h2>
-        <p>Log in to your company account to continue your journey.</p>
+        <h2>{L("Welcome Back!")}</h2>
+        <p>{L("Log in to your company account to continue your journey.")}</p>
         <ul className="cfp-features">
           <li>
-            <strong>Access top talent</strong>
-            <span>Connect with skilled graduates and future leaders.</span>
+            <strong>{L("Access top talent")}</strong>
+            <span>{L("Connect with skilled graduates and future leaders.")}</span>
           </li>
           <li>
-            <strong>Post real projects</strong>
-            <span>Share your projects and get quality work.</span>
+            <strong>{L("Post real projects")}</strong>
+            <span>{L("Share your projects and get quality work.")}</span>
           </li>
           <li>
-            <strong>Track progress</strong>
-            <span>Monitor projects and evaluate performance.</span>
+            <strong>{L("Track progress")}</strong>
+            <span>{L("Monitor projects and evaluate performance.")}</span>
           </li>
         </ul>
       </div>
@@ -39,8 +41,8 @@ const Sidebar = () => (
     <div className="cfp-security">
       <ShieldCheckIcon size={30} />
       <div>
-        <p className="cfp-security-title">Your information is secure</p>
-        <p className="cfp-security-desc">We protect your data and never share it with anyone.</p>
+        <p className="cfp-security-title">{L("Your information is secure")}</p>
+        <p className="cfp-security-desc">{L("We protect your data and never share it with anyone.")}</p>
       </div>
     </div>
   </div>
@@ -70,6 +72,7 @@ function useCountdown(targetIso) {
 }
 
 const CompanyForgotPassword = ({ onBackToLogin }) => {
+  useI18n(); // re-render when the language changes
   // request -> checkEmail -> verify -> reset -> success
   const [stage, setStage] = useState('request');
   const [email, setEmail] = useState('');
@@ -90,11 +93,11 @@ const CompanyForgotPassword = ({ onBackToLogin }) => {
   const handleRequestSubmit = async (e) => {
     e.preventDefault();
     if (!email.trim()) {
-      setErrors({ email: 'Email address is required' });
+      setErrors({ email: L("Email address is required") });
       return;
     }
     if (!/\S+@\S+\.\S+/.test(email)) {
-      setErrors({ email: 'Please enter a valid email address' });
+      setErrors({ email: L("Please enter a valid email address") });
       return;
     }
 
@@ -107,7 +110,7 @@ const CompanyForgotPassword = ({ onBackToLogin }) => {
       setStage('checkEmail');
     } catch (err) {
       setIsSubmitting(false);
-      setErrors({ email: err.message || 'Unable to send the reset code. Please try again.' });
+      setErrors({ email: err.message || L("Unable to send the reset code. Please try again.") });
     }
   };
 
@@ -120,7 +123,7 @@ const CompanyForgotPassword = ({ onBackToLogin }) => {
       const res = await resendForgotPassword(email.trim());
       setResendAvailableAt(res?.data?.resend_available_at || null);
     } catch (err) {
-      setErrors((prev) => ({ ...prev, otp: err.message || 'Unable to resend the code right now.' }));
+      setErrors((prev) => ({ ...prev, otp: err.message || L("Unable to resend the code right now.") }));
     } finally {
       setResending(false);
     }
@@ -163,7 +166,7 @@ const CompanyForgotPassword = ({ onBackToLogin }) => {
     const code = otp.join('');
 
     if (code.length !== 6) {
-      setErrors({ otp: 'Please enter the complete 6-digit code' });
+      setErrors({ otp: L("Please enter the complete 6-digit code") });
       return;
     }
 
@@ -177,7 +180,7 @@ const CompanyForgotPassword = ({ onBackToLogin }) => {
         err.errors?.otp?.[0] ||
         err.errors?.code?.[0] ||
         err.message ||
-        'The verification code is invalid or has expired.';
+        L("The verification code is invalid or has expired.");
 
       setErrors({ otp: backendOtpError });
       setStage('verify');
@@ -193,18 +196,18 @@ const CompanyForgotPassword = ({ onBackToLogin }) => {
     const newErrors = {};
 
     if (code.length !== 6) {
-      setErrors({ otp: 'Please enter the complete 6-digit code' });
+      setErrors({ otp: L("Please enter the complete 6-digit code") });
       setStage('verify');
       return;
     }
 
     if (!password) {
-      newErrors.password = 'Password is required';
+      newErrors.password = L("Password is required");
     } else if (password.length < 8) {
-      newErrors.password = 'Password must be at least 8 characters';
+      newErrors.password = L("Password must be at least 8 characters");
     }
     if (confirmPassword !== password) {
-      newErrors.confirmPassword = 'Passwords do not match';
+      newErrors.confirmPassword = L("Passwords do not match");
     }
 
     if (Object.keys(newErrors).length > 0) {
@@ -229,13 +232,13 @@ const CompanyForgotPassword = ({ onBackToLogin }) => {
 
       if (hasOtpError) {
         setErrors({
-          otp: otpMessage || err.message || 'The reset code is invalid or has expired.',
+          otp: otpMessage || err.message || L("The reset code is invalid or has expired."),
         });
         // Return to the dedicated OTP page so the user can correct the code.
         setStage('verify');
       } else {
         setErrors({
-          password: err.errors?.password?.[0] || err.message || 'Unable to reset your password. Please try again.',
+          password: err.errors?.password?.[0] || err.message || L("Unable to reset your password. Please try again."),
           confirmPassword: err.errors?.password_confirmation?.[0] || '',
         });
       }
@@ -258,9 +261,9 @@ const CompanyForgotPassword = ({ onBackToLogin }) => {
                 <div className="cfp-icon-badge">
                   <LockKeyIcon />
                 </div>
-                <h1 className="cfp-heading">Reset Your Password</h1>
+                <h1 className="cfp-heading">{L("Reset Your Password")}</h1>
                 <p className="cfp-subtext">
-                  Please enter the email address associated with your account, and we will send you a password reset link.
+                  {L("Please enter the email address associated with your account, and we will send you a password reset link.")}
                 </p>
 
                 <form onSubmit={handleRequestSubmit} noValidate>
@@ -268,7 +271,7 @@ const CompanyForgotPassword = ({ onBackToLogin }) => {
                     <input
                       type="email"
                       className={`cfp-input ${errors.email ? 'cfp-input-error' : ''}`}
-                      placeholder="Email Address"
+                      placeholder={L("Email Address")}
                       value={email}
                       onChange={(e) => {
                         setEmail(e.target.value);
@@ -280,13 +283,13 @@ const CompanyForgotPassword = ({ onBackToLogin }) => {
                   </div>
 
                   <button type="submit" className="cfp-submit-btn" disabled={isSubmitting}>
-                    {isSubmitting ? 'Sending...' : 'Send Reset Link'}
+                    {isSubmitting ? L("Sending...") : L("Send Reset Link")}
                   </button>
                 </form>
 
                 {onBackToLogin && (
                   <p className="cfp-switch-text">
-                    <button type="button" className="cfp-link a11y-reset-btn" onClick={onBackToLogin}>← Back to Log in</button>
+                    <button type="button" className="cfp-link a11y-reset-btn" onClick={onBackToLogin}>{L("← Back to Log in")}</button>
                   </p>
                 )}
               </div>
@@ -299,20 +302,19 @@ const CompanyForgotPassword = ({ onBackToLogin }) => {
                   <MailCheckIcon />
                 </div>
 
-                <h1 className="cfp-heading">Check your email</h1>
+                <h1 className="cfp-heading">{L("Check your email")}</h1>
                 <p className="cfp-subtext">
-                  A reset code has been sent to your email address <strong>{email}</strong>.
-                  Please check your inbox (and spam folder) to reset your password. The code will expire in 15 minutes.
+                  {L("A reset code has been sent to your email address")}{" "}<strong>{email}</strong>{L(". Please check your inbox (and spam folder) to reset your password. The code will expire in 15 minutes.")}
                 </p>
 
                 <button type="button" className="cfp-submit-btn" onClick={() => setStage('verify')}>
-                  Continue to Verify
+                  {L("Continue to Verify")}
                 </button>
 
                 <p className="cfp-switch-text">
-                  Didn't get an email?{' '}
+                  {L("Didn't get an email?")}{' '}
                   <span className={`cfp-link ${secondsLeft > 0 ? 'cfp-link-disabled' : ''}`} onClick={handleResend}>
-                    {resending ? 'Resending...' : secondsLeft > 0 ? `Resend in ${secondsLeft}s` : 'Resend code'}
+                    {resending ? L("Resending...") : secondsLeft > 0 ? L("Resend in {a}s", { a: secondsLeft }) : L("Resend code")}
                   </span>
                 </p>
               </div>
@@ -325,10 +327,9 @@ const CompanyForgotPassword = ({ onBackToLogin }) => {
                   <MailOpenIcon />
                 </div>
 
-                <h1 className="cfp-heading">Verify Your Identity</h1>
+                <h1 className="cfp-heading">{L("Verify Your Identity")}</h1>
                 <p className="cfp-subtext">
-                  We've sent a 6-digit verification code to <strong>{maskEmail(email)}</strong>.
-                  Please enter it below to proceed.
+                  {L("We've sent a 6-digit verification code to")}{" "}<strong>{maskEmail(email)}</strong>{L(". Please enter it below to proceed.")}
                 </p>
 
                 <form onSubmit={handleOtpContinue} noValidate>
@@ -344,21 +345,21 @@ const CompanyForgotPassword = ({ onBackToLogin }) => {
                         onChange={(e) => handleOtpChange(e.target.value, index)}
                         onKeyDown={(e) => handleOtpKeyDown(e, index)}
                         className={`cfp-otp-box ${errors.otp ? 'cfp-input-error' : ''}`}
-                        aria-label={`Verification code digit ${index + 1}`}
+                        aria-label={L("Verification code digit {a}", { a: index + 1 })}
                       />
                     ))}
                   </div>
                   {errors.otp && <span className="cfp-error-text cfp-center">{errors.otp}</span>}
 
                   <button type="submit" className="cfp-submit-btn" disabled={isSubmitting}>
-                    {isSubmitting ? 'Verifying...' : 'Verify code'}
+                    {isSubmitting ? L("Verifying...") : L("Verify code")}
                   </button>
                 </form>
 
                 <p className="cfp-switch-text">
-                  Didn't get a code?{' '}
+                  {L("Didn't get a code?")}{' '}
                   <span className={`cfp-link ${secondsLeft > 0 || resending ? 'cfp-link-disabled' : ''}`} onClick={handleResend}>
-                    {resending ? 'Resending...' : secondsLeft > 0 ? `Resend in ${secondsLeft}s` : 'Resend code'}
+                    {resending ? L("Resending...") : secondsLeft > 0 ? L("Resend in {a}s", { a: secondsLeft }) : L("Resend code")}
                   </span>
                 </p>
               </div>
@@ -370,17 +371,17 @@ const CompanyForgotPassword = ({ onBackToLogin }) => {
                 <div className="cfp-icon-badge">
                   <LockKeyIcon />
                 </div>
-                <h1 className="cfp-heading">Reset Your Password</h1>
-                <p className="cfp-subtext">Enter your new Password below</p>
+                <h1 className="cfp-heading">{L("Reset Your Password")}</h1>
+                <p className="cfp-subtext">{L("Enter your new Password below")}</p>
 
                 <form onSubmit={handleResetSubmit} noValidate>
                   <div className="cfp-input-group">
-                    <label>New Password</label>
+                    <label>{L("New Password")}</label>
                     <div className="cfp-pass-wrap">
                       <input
                         type={showNewPassword ? 'text' : 'password'}
                         className={`cfp-input ${errors.password ? 'cfp-input-error' : ''}`}
-                        placeholder="Enter new password"
+                        placeholder={L("Enter new password")}
                         value={password}
                         onChange={(e) => {
                           setPassword(e.target.value);
@@ -388,7 +389,7 @@ const CompanyForgotPassword = ({ onBackToLogin }) => {
                         }}
                         autoComplete="new-password"
                       />
-                      <button type="button" className="cfp-pass-toggle a11y-reset-btn" onClick={() => setShowNewPassword((v) => !v)} aria-label={showNewPassword ? 'Hide password' : 'Show password'} aria-pressed={showNewPassword}>
+                      <button type="button" className="cfp-pass-toggle a11y-reset-btn" onClick={() => setShowNewPassword((v) => !v)} aria-label={showNewPassword ? L("Hide password") : L("Show password")} aria-pressed={showNewPassword}>
                         {showNewPassword ? <EyeIcon /> : <EyeOffIcon />}
                       </button>
                     </div>
@@ -396,12 +397,12 @@ const CompanyForgotPassword = ({ onBackToLogin }) => {
                   </div>
 
                   <div className="cfp-input-group">
-                    <label>Confirm New Password</label>
+                    <label>{L("Confirm New Password")}</label>
                     <div className="cfp-pass-wrap">
                       <input
                         type={showConfirmNewPassword ? 'text' : 'password'}
                         className={`cfp-input ${errors.confirmPassword ? 'cfp-input-error' : ''}`}
-                        placeholder="Re-enter new password"
+                        placeholder={L("Re-enter new password")}
                         value={confirmPassword}
                         onChange={(e) => {
                           setConfirmPassword(e.target.value);
@@ -409,7 +410,7 @@ const CompanyForgotPassword = ({ onBackToLogin }) => {
                         }}
                         autoComplete="new-password"
                       />
-                      <button type="button" className="cfp-pass-toggle a11y-reset-btn" onClick={() => setShowConfirmNewPassword((v) => !v)} aria-label={showConfirmNewPassword ? 'Hide password' : 'Show password'} aria-pressed={showConfirmNewPassword}>
+                      <button type="button" className="cfp-pass-toggle a11y-reset-btn" onClick={() => setShowConfirmNewPassword((v) => !v)} aria-label={showConfirmNewPassword ? L("Hide password") : L("Show password")} aria-pressed={showConfirmNewPassword}>
                         {showConfirmNewPassword ? <EyeIcon /> : <EyeOffIcon />}
                       </button>
                     </div>
@@ -417,7 +418,7 @@ const CompanyForgotPassword = ({ onBackToLogin }) => {
                   </div>
 
                   <button type="submit" className="cfp-submit-btn" disabled={isSubmitting}>
-                    {isSubmitting ? 'Resetting...' : 'Reset Password'}
+                    {isSubmitting ? L("Resetting...") : L("Reset Password")}
                   </button>
                 </form>
 
@@ -429,7 +430,7 @@ const CompanyForgotPassword = ({ onBackToLogin }) => {
                       setStage('verify');
                     }}
                   >
-                    ← Back to verification code
+                    {L("← Back to verification code")}
                   </button>
                 </p>
               </div>
@@ -441,12 +442,12 @@ const CompanyForgotPassword = ({ onBackToLogin }) => {
                 <div className="cfp-icon-badge cfp-icon-badge-plain">
                   <CheckCircleBigIcon size={72} />
                 </div>
-                <h1 className="cfp-heading">Password Reset Successful!</h1>
+                <h1 className="cfp-heading">{L("Password Reset Successful!")}</h1>
                 <p className="cfp-subtext">
-                  Your password has been updated successfully. You can now login with your new password.
+                  {L("Your password has been updated successfully. You can now login with your new password.")}
                 </p>
                 <button type="button" className="cfp-submit-btn" onClick={onBackToLogin}>
-                  Go to log in
+                  {L("Go to log in")}
                 </button>
               </div>
             )}

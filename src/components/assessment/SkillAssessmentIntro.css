@@ -686,3 +686,14 @@
 .assessment-auth-actions .assessment-auth-primary { background: #4338ca; border: 1px solid #4338ca; color: white; }
 .assessment-auth-actions .assessment-auth-secondary { background: white; border: 1px solid #4338ca; color: #4338ca; }
 .assessment-auth-actions button:focus-visible { outline: 3px solid #818cf8; outline-offset: 3px; }
+
+/* Why the start button is still faded. */
+.assessment-intro-wait {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #eef2ff;
+  color: #3730a3;
+  font-size: 0.82rem;
+  text-align: center;
+}

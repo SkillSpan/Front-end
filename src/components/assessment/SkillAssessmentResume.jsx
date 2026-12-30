@@ -2,6 +2,9 @@ import { useMemo } from 'react';
 import { loadSavedAnswers } from './assessmentStorage';
 import { getQuestionBank, computeProgress, firstUnansweredIndex, countAnsweredInSection } from './assessmentQuestions';
 import './SkillAssessmentResume.css';
+import { useI18n } from "../../i18n/useI18n";
+import { L } from "../../i18n/useUiText";
+import LangButton from '../auth/LangButton';
 
 // ---------------------------------------------------------------------------
 // "8. Resume state" - "Continue Assessment". Shown at the assessment's
@@ -21,12 +24,13 @@ const ClockIcon = () => (
 );
 
 const ChevronRightIcon = () => (
-  <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+  <svg className="dir-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
     <path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 
 const SkillAssessmentResume = ({ onContinue, onStartOver }) => {
+  useI18n(); // re-render when the language changes
   const answers = useMemo(() => loadSavedAnswers(), []);
 
   const bank = useMemo(() => getQuestionBank(), []);
@@ -55,11 +59,12 @@ const SkillAssessmentResume = ({ onContinue, onStartOver }) => {
           </span>
           SkillSpan
           <span className="assessment-topbar-divider" />
-          <span className="assessment-topbar-title">Skill Assessment</span>
+          <span className="assessment-topbar-title">{L("Skill Assessment")}</span>
         </div>
         <span className="assessment-topbar-meta assessment-resume-topbar-meta">
-          Step 3 of 4: Assessment
+          {L("Step 3 of 4: Assessment")}
         </span>
+        <LangButton />
       </header>
 
       <div className="assessment-resume-body">
@@ -70,37 +75,36 @@ const SkillAssessmentResume = ({ onContinue, onStartOver }) => {
 
           <span className="assessment-resume-badge">
             <span className="assessment-resume-badge-dot" />
-            Assessment In Progress
+            {L("Assessment In Progress")}
           </span>
 
-          <h1 className="assessment-resume-title">Pick up where you left off</h1>
+          <h1 className="assessment-resume-title">{L("Pick up where you left off")}</h1>
           <p className="assessment-resume-desc">
-            You completed {answeredCount} of {TOTAL_QUESTIONS} questions. Your progress has been saved
-            and is ready to continue.
+            {L("You completed")}{" "}{answeredCount}{" "}{L("of")}{" "}{TOTAL_QUESTIONS}{" "}{L("questions. Your progress has been saved and is ready to continue.")}
           </p>
 
           <div className="assessment-resume-progress-row">
-            <span>Progress saved</span>
-            <strong>{percent}% complete</strong>
+            <span>{L("Progress saved")}</span>
+            <strong>{percent}{L("% complete")}</strong>
           </div>
           <div className="assessment-resume-progress-track">
             <div className="assessment-resume-progress-fill" style={{ width: `${percent}%` }} />
           </div>
           <div className="assessment-resume-progress-meta">
-            <span>{answeredCount} answered</span>
-            <span>{remaining} remaining</span>
+            <span>{answeredCount}{" "}{L("answered")}</span>
+            <span>{remaining}{" "}{L("remaining")}</span>
           </div>
 
           <button type="button" className="assessment-resume-continue" onClick={onContinue}>
-            Continue Assessment <ChevronRightIcon />
+            {L("Continue Assessment")}{" "}<ChevronRightIcon />
           </button>
           <button type="button" className="assessment-resume-restart" onClick={onStartOver}>
-            Start Over from the Beginning
+            {L("Start Over from the Beginning")}
           </button>
         </section>
 
         <section className="assessment-resume-card assessment-resume-sections">
-          <div className="assessment-resume-card-title">Section Progress</div>
+          <div className="assessment-resume-card-title">{L("Section Progress")}</div>
 
           <div className="assessment-resume-section-list">
             {sectionsWithProgress.map((s) => (
@@ -126,8 +130,8 @@ const SkillAssessmentResume = ({ onContinue, onStartOver }) => {
 
           {nextQuestion && (
             <div className="assessment-resume-next">
-              <div className="assessment-resume-next-eyebrow">Next Question</div>
-              <p>{nextQuestion.prompt}</p>
+              <div className="assessment-resume-next-eyebrow">{L("Next Question")}</div>
+              <p dir="auto">{nextQuestion.prompt}</p>
               <span className="assessment-resume-next-tag">{nextQuestion.skill}</span>
             </div>
           )}

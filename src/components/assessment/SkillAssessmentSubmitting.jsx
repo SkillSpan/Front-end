@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import AssessmentCompleteTopbar from './AssessmentCompleteTopbar';
 import './SkillAssessmentSubmitting.css';
+import { useI18n } from "../../i18n/useI18n";
+import { L } from "../../i18n/useUiText";
 
 // ---------------------------------------------------------------------------
 // "9. Submitting" - runs right after the last question is answered (see
@@ -36,6 +38,7 @@ const DocumentIcon = () => (
 
 /** `onDone` fires once automatically, ~3s after mount. */
 const SkillAssessmentSubmitting = ({ onDone, status = 'done', error = '', onRetry, onBack }) => {
+  useI18n(); // re-render when the language changes
   const [completedCount, setCompletedCount] = useState(0);
   const [progress, setProgress] = useState(0);
 
@@ -90,16 +93,16 @@ const SkillAssessmentSubmitting = ({ onDone, status = 'done', error = '', onRetr
           </div>
         </div>
 
-        <h1 className="assessment-submitting-title">Submitting Assessment</h1>
+        <h1 className="assessment-submitting-title">{L("Submitting Assessment")}</h1>
         <p className="assessment-submitting-subtitle">
-          {status === 'error' ? 'We could not score your assessment.' : 'Processing your responses...'}
+          {status === 'error' ? L("We could not score your assessment.") : L("Processing your responses...")}
         </p>
         {status === 'error' && (
           <div role="alert" style={{ margin: '12px 0 20px', textAlign: 'center' }}>
             <p style={{ color: '#fca5a5', margin: '0 0 14px' }}>{error}</p>
             <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-              <button type="button" className="assessment-completion-cta" style={{ width: 'auto', padding: '10px 22px' }} onClick={onRetry}>Try again</button>
-              <button type="button" className="assessment-resume-restart" style={{ width: 'auto', padding: '10px 22px' }} onClick={onBack}>Back to questions</button>
+              <button type="button" className="assessment-completion-cta" style={{ width: 'auto', padding: '10px 22px' }} onClick={onRetry}>{L("Try again")}</button>
+              <button type="button" className="assessment-resume-restart" style={{ width: 'auto', padding: '10px 22px' }} onClick={onBack}>{L("Back to questions")}</button>
             </div>
           </div>
         )}
@@ -116,7 +119,7 @@ const SkillAssessmentSubmitting = ({ onDone, status = 'done', error = '', onRetr
                 <span className="assessment-submitting-item-marker">
                   {done ? <CheckIcon /> : <span className="assessment-submitting-dot" />}
                 </span>
-                <span>{step.label}</span>
+                <span>{L(step.label)}</span>
               </div>
             );
           })}

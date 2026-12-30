@@ -19,6 +19,7 @@ import { getTypedRecommendations } from '../learner/recommendationsApi';
 import './Dashboard.css';
 import { clickableProps, meterProps } from '../../utils/a11y';
 import { useUiText } from '../../i18n/useUiText';
+import { hasAssessmentInProgress } from '../assessment/assessmentStorage';
 
 // Roadmap actions carry the phase as a number or as the phase key the
 // backend uses ("foundations", "core_skills", …); either way the dashboard
@@ -456,7 +457,7 @@ export default function Dashboard({ user, onLogout, onNavigate }) {
             style={{ alignSelf: 'flex-start' }}
             onClick={() => handleNavigate(d.nextAction.target)}
           >
-            {L(d.nextAction.buttonLabel)}
+            {L(d.nextAction.target === 'skill-assessment' && hasAssessmentInProgress() ? 'Continue Assessment →' : d.nextAction.buttonLabel)}
           </button>
         </div>
       </div>

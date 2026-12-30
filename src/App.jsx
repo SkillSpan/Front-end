@@ -5,6 +5,7 @@ import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-
 import './App.css'
 import Landing from './landing/LandingPage'
 import RouteScrollReset from './components/RouteScrollReset'
+import AuthLangSwitch from './components/auth/AuthLangSwitch'
 import { AuthProvider, useAuth } from './components/auth/AuthContext'
 import { signOutToLanding, isDeliberateSignOut, clearDeliberateSignOut } from './components/auth/signOut'
 import { EvidenceProvider } from './components/evidence/EvidenceContext'
@@ -381,6 +382,7 @@ function AppRoutes() {
     >
       <Suspense fallback={<RouteFallback />}>
       <RouteScrollReset />
+      <AuthLangSwitch />
       <Routes>
       <Route path="/" element={<HomeRoute />} />
       <Route path="/login" element={<LoginPage />} />

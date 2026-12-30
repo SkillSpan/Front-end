@@ -1,5 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import './RoleChoice.css';
+import { useI18n } from "../../i18n/useI18n";
+import { L } from "../../i18n/useUiText";
 
 // Entry point for BOTH sign-up flows.
 //
@@ -46,6 +48,7 @@ const ROLES = [
 ];
 
 export default function RoleChoice() {
+  useI18n(); // re-render when the language changes
   const navigate = useNavigate();
 
   return (
@@ -58,8 +61,8 @@ export default function RoleChoice() {
       </div>
 
       <button type="button" className="rc-signin" onClick={() => navigate('/login')}>
-        <span className="rc-signin__label">Already have an account? </span>
-        <span>Log in</span>
+        <span className="rc-signin__label">{L("Already have an account?")}{" "}</span>
+        <span>{L("Log in")}</span>
       </button>
 
       <div className="rc-halves">
@@ -70,17 +73,17 @@ export default function RoleChoice() {
                 <Icon />
               </span>
 
-              <h1 className="rc-title">{title}</h1>
-              <p className="rc-desc">{desc}</p>
+              <h1 className="rc-title">{L(title)}</h1>
+              <p className="rc-desc">{L(desc)}</p>
 
               <ul className="rc-points">
                 {points.map((point) => (
-                  <li key={point}>{point}</li>
+                  <li key={point}>{L(point)}</li>
                 ))}
               </ul>
 
               <button type="button" className="rc-cta" onClick={() => navigate(to)}>
-                {cta}
+                {L(cta)}
               </button>
             </div>
           </section>

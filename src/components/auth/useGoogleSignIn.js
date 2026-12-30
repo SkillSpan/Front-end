@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { GOOGLE_CLIENT_ID } from '../../config';
+import { L } from "../../i18n/useUiText";
 
 /**
  * Wires a real, working Google Sign-In to our own custom-styled button.
@@ -28,7 +29,7 @@ export function useGoogleSignIn(onCredential, enabled) {
     if (!enabled) return undefined;
 
     if (!GOOGLE_CLIENT_ID) {
-      setError('Google sign-in is not configured (missing VITE_GOOGLE_CLIENT_ID).');
+      setError(L("Google sign-in is not configured (missing VITE_GOOGLE_CLIENT_ID)."));
       return undefined;
     }
 
@@ -37,7 +38,7 @@ export function useGoogleSignIn(onCredential, enabled) {
 
     const handleResponse = (response) => {
       if (!response || !response.credential) {
-        setError('Google did not return a valid credential. Please try again.');
+        setError(L("Google did not return a valid credential. Please try again."));
         return;
       }
       onCredential(response.credential, setError);
@@ -69,7 +70,7 @@ export function useGoogleSignIn(onCredential, enabled) {
       if (attempts < 40) {
         setTimeout(tryInit, 150);
       } else {
-        setError('Unable to load Google sign-in. Please refresh the page.');
+        setError(L("Unable to load Google sign-in. Please refresh the page."));
       }
     };
 

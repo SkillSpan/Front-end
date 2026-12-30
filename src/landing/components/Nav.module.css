@@ -57,13 +57,13 @@
   .links {
     position: absolute; top: var(--nav-h); inset-inline: 0; margin: 0;
     flex-direction: column; align-items: stretch; gap: 0.15rem;
-    padding: 0.75rem 1.25rem 1.25rem; background: rgba(11, 20, 64, 0.97);
+    padding: 0.75rem 1.25rem 1.25rem; background: rgb(11, 20, 64);
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     opacity: 0; visibility: hidden; transform: translateY(-8px);
     transition: opacity 0.25s ease, transform 0.25s var(--ease-out), visibility 0.25s;
   }
   .links.open { opacity: 1; visibility: visible; transform: none; }
-  .links a { padding: 0.8rem 0.75rem; font-size: 1rem; }
+  .links a { padding: 0.8rem 0.75rem; font-size: 1rem; text-align: center; }
   .mobileOnly { display: block; }
   .actions { margin-inline-start: auto; }
 }
@@ -79,9 +79,6 @@
   .loginBtn { padding: 0 0.7rem; }
   .actions { gap: 0.45rem; }
 }
-@media (max-width: 380px) {
-  .lang { display: none; }
-}
 
 @media (max-width: 520px) {
   .inner { gap: 0.5rem; }
@@ -94,4 +91,14 @@
 }
 @media (max-width: 400px) {
   .brand :global(svg), .brand img { max-width: 112px; }
+}
+
+/* Smallest phones: the logo keeps only its mark so the menu button stays on screen. */
+@media (max-width: 380px) {
+  .brand > span > span:last-child { display: none; }
+  /* Arabic labels are longer: tighter spacing keeps all four controls in view. */
+  .inner { padding-inline: 12px; gap: 0.35rem; }
+  .actions { gap: 0.25rem; }
+  .actions .cta { padding: 0 0.45rem; font-size: 0.75rem; white-space: nowrap; }
+  .actions .lang { padding: 0 0.4rem; }
 }

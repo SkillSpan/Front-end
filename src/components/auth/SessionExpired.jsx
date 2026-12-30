@@ -1,4 +1,5 @@
 import './SessionExpired.css';
+import { L } from "../../i18n/useUiText";
 
 const ClockIcon = () => (
   <svg aria-hidden="true" focusable="false" width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -20,26 +21,26 @@ const SessionExpired = ({ onLoginAgain, onGoToLanding, supportEmail = 'support@s
 
       <div className="se-badge">
         <span className="se-badge-dot" />
-        Secured Session
+        {L("Secured Session")}
       </div>
 
-      <h1 className="se-heading">Your session has expired</h1>
+      <h1 className="se-heading">{L("Your session has expired")}</h1>
       <p className="se-subtext">
-        For your security, your session has ended. Please log in again to continue using SkillSpan.
+        {L("For your security, your session has ended. Please log in again to continue using SkillSpan.")}
       </p>
 
       <button type="button" className="se-btn-primary" onClick={onLoginAgain}>
-        Log in again <span aria-hidden="true">→</span>
+        {L("Log in again")}{" "}<span aria-hidden="true" className="dir-icon">→</span>
       </button>
 
       <button type="button" className="se-btn-secondary" onClick={onGoToLanding}>
-        ← Go to Landing Page
+        {L("← Go to Landing Page")}
       </button>
 
       <p className="se-support-text">
-        Having trouble?{' '}
+        {L("Having trouble?")}{' '}
         <a className="se-support-link" href={`mailto:${supportEmail}`}>
-          Contact support
+          {L("Contact support")}
         </a>
       </p>
     </div>

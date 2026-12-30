@@ -1,4 +1,7 @@
 import './SkillAssessmentIntro.css';
+import { useI18n } from "../../i18n/useI18n";
+import { L } from "../../i18n/useUiText";
+import LangButton from '../auth/LangButton';
 
 // Mirrors the question set in SkillAssessment.jsx - kept as a small summary
 // here so the intro screen and the actual quiz never drift apart on counts.
@@ -37,7 +40,7 @@ const LockIcon = () => (
 );
 
 const ChevronRightIcon = () => (
-  <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+  <svg className="dir-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
     <path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
@@ -64,6 +67,7 @@ const SkillAssessmentIntro = ({
   startError = '',
   starting = false,
 }) => {
+  useI18n(); // re-render when the language changes
   return (
     <div className="assessment-intro-page">
       <header className="assessment-topbar">
@@ -73,33 +77,34 @@ const SkillAssessmentIntro = ({
           </span>
           SkillSpan
           <span className="assessment-topbar-divider" />
-          <span className="assessment-topbar-title">Skill Assessment</span>
+          <span className="assessment-topbar-title">{L("Skill Assessment")}</span>
         </div>
 
-        <span className="assessment-topbar-meta" style={{ marginLeft: 'auto' }}>Step 3 of 4: Assessment</span>
+        <span className="assessment-topbar-meta" style={{ marginInlineStart: 'auto' }}>{L("Step 3 of 4: Assessment")}</span>
+        <LangButton />
       </header>
 
       <div className="assessment-intro-body">
         <aside className="assessment-intro-sidebar">
           <div className="assessment-intro-icon-wrap">
-            <span className="assessment-intro-icon-tag">Role-based</span>
+            <span className="assessment-intro-icon-tag">{L("Role-based")}</span>
             <div className="assessment-intro-icon-box">
               <StarIcon />
             </div>
-            <span className="assessment-intro-icon-time">~10 minutes</span>
+            <span className="assessment-intro-icon-time">{L("~10 minutes")}</span>
           </div>
 
-          <h2 className="assessment-intro-heading">Baseline Skill Assessment</h2>
+          <h2 className="assessment-intro-heading">{L("Baseline Skill Assessment")}</h2>
           <p className="assessment-intro-subtext">
-            Your responses build the foundation of a personalized career roadmap and Skill Matrix.
+            {L("Your responses build the foundation of a personalized career roadmap and Skill Matrix.")}
           </p>
 
           <ul className="assessment-intro-categories">
             {CATEGORY_PREVIEW.map((cat) => (
               <li key={cat.label} className="assessment-intro-category">
                 <div>
-                  <strong>{cat.label}</strong>
-                  <span>{cat.detail}</span>
+                  <strong>{L(cat.label)}</strong>
+                  <span>{L(cat.detail)}</span>
                 </div>
                 <ChevronRightIcon />
               </li>
@@ -110,48 +115,52 @@ const SkillAssessmentIntro = ({
         <main className="assessment-intro-main">
           <span className="assessment-intro-eyebrow">
             <span className="assessment-intro-eyebrow-dot" />
-            US-ASM-01 · Baseline Assessment
+            {L("Baseline Assessment")}
           </span>
 
-          <h1 className="assessment-intro-title">Ready to measure your starting point?</h1>
+          <h1 className="assessment-intro-title">{L("Ready to measure your starting point?")}</h1>
           <p className="assessment-intro-desc">
-            This short assessment helps SkillSpan understand your current skill levels and career
-            goals — so we can build a roadmap that's truly tailored to you.
+            {L("This short assessment helps SkillSpan understand your current skill levels and career goals — so we can build a roadmap that's truly tailored to you.")}
           </p>
 
           <div className="assessment-intro-stats">
             <div className="assessment-intro-stat">
               <ClockIcon />
-              <strong>~10 min</strong>
-              <span>Estimated time</span>
+              <strong>{L("~10 min")}</strong>
+              <span>{L("Estimated time")}</span>
             </div>
             <div className="assessment-intro-stat">
               <ClipboardIcon />
-              <strong>Tailored</strong>
-              <span>Questions for your chosen role</span>
+              <strong>{L("Tailored")}</strong>
+              <span>{L("Questions for your chosen role")}</span>
             </div>
             <div className="assessment-intro-stat">
               <LockIcon />
-              <strong>Private</strong>
-              <span>Only you see results</span>
+              <strong>{L("Private")}</strong>
+              <span>{L("Only you see results")}</span>
             </div>
           </div>
 
           <div className="assessment-intro-expect-card">
-            <h3>What to expect</h3>
+            <h3>{L("What to expect")}</h3>
             <ul>
               {EXPECTATIONS.map((item) => (
                 <li key={item}>
                   <span className="assessment-intro-expect-dot" />
-                  {item}
+                  {L(item)}
                 </li>
               ))}
             </ul>
           </div>
 
+          {profileLoading && (
+            <p role="status" className="assessment-intro-wait">
+              {L("Just a moment — we're loading your profile. The button will be ready shortly.")}
+            </p>
+          )}
           {!profileLoading && !profileReady && (
             <p role="status" className="assessment-career-role-status">
-              Choose a career role in your profile to begin. <button type="button" onClick={onEditProfile}>Complete your profile</button>
+              {L("Choose a career role in your profile to begin.")}{" "}<button type="button" onClick={onEditProfile}>{L("Complete your profile")}</button>
             </p>
           )}
           {startError && <p role="alert" className="assessment-career-role-error">{startError}</p>}
@@ -161,11 +170,11 @@ const SkillAssessmentIntro = ({
             onClick={onStart}
             disabled={starting || profileLoading || !profileReady}
           >
-            {starting ? 'Preparing your questions...' : 'Start Assessment'}
+            {starting ? L("Preparing your questions...") : L("Start Assessment")}
             {!starting && <ChevronRightIcon />}
           </button>
           <p className="assessment-intro-autosave">
-            Your progress is saved automatically — you can exit and resume at any time
+            {L("Your progress is saved automatically — you can exit and resume at any time")}
           </p>
         </main>
       </div>

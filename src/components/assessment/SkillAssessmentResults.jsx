@@ -3,6 +3,8 @@ import AssessmentCompleteTopbar from './AssessmentCompleteTopbar';
 import { getAssessmentResult } from './assessmentResult';
 import { getQuestionBank } from './assessmentQuestions';
 import './SkillAssessmentResults.css';
+import { useI18n } from "../../i18n/useI18n";
+import { L } from "../../i18n/useUiText";
 
 // ---------------------------------------------------------------------------
 // "11. Skill Results" - "Your initial skill profile". Shown after
@@ -24,9 +26,10 @@ const ACCENT_PALETTE = ['#8b5cf6', '#3b82f6', '#14b8a6', '#f59e0b', '#3b82f6', '
 // backend yet (see api.js) - this tries a handful of plausible field names
 // for the skill name and its 0-4 level so the real matrix can be shown as
 // soon as it's reachable, without ever throwing on an unexpected shape.
-const levelLabel = (level) => `Assessment level ${Math.max(0, Math.min(5, Number(level) || 0))}/5`;
+const levelLabel = (level) => L("Assessment level {a}/5", { a: Math.max(0, Math.min(5, Number(level) || 0)) });
 
 const SkillAssessmentResults = ({ onFinish }) => {
+  useI18n(); // re-render when the language changes
   // The scored result saved by AssessmentWizard after the real submit call.
   // It's the same source the Completion screen reads, so the percentage is
   // identical on every page.
@@ -41,7 +44,7 @@ const SkillAssessmentResults = ({ onFinish }) => {
   const hasResult = result?.score != null;
 
   const roleTitle = result?.careerRoleTitle || bank.careerRoleTitle;
-  const track = roleTitle ? `${roleTitle} track` : 'Your career track';
+  const track = roleTitle ? L("{a} track", { a: roleTitle }) : L("Your career track");
 
   const ringCircumference = 2 * Math.PI * 54;
 
@@ -50,23 +53,18 @@ const SkillAssessmentResults = ({ onFinish }) => {
       <AssessmentCompleteTopbar />
 
       <div className="assessment-results-body">
-        <span className="assessment-results-eyebrow">
-          <span className="assessment-results-eyebrow-dot" />
-          Initializing Skill Matrix — BR-11
-        </span>
-
-        <h1 className="assessment-results-title">Your initial skill profile</h1>
+        <h1 className="assessment-results-title">{L("Your initial skill profile")}</h1>
         <p className="assessment-results-subtitle">
-          Based on your baseline assessment responses. These scores describe performance on the assessed questions; they do not certify professional expertise.
+          {L("Based on your baseline assessment responses. These scores describe performance on the assessed questions; they do not certify professional expertise.")}
         </p>
 
         <div className="assessment-results-grid">
           <section className="assessment-results-card">
-            <div className="assessment-results-card-title">Assessed Skills</div>
+            <div className="assessment-results-card-title">{L("Assessed Skills")}</div>
 
             {!hasResult && (
               <p role="status" className="assessment-results-note">
-                We couldn't load your scored results. Please go back and submit the assessment again.
+                {L("We couldn't load your scored results. Please go back and submit the assessment again.")}
               </p>
             )}
             <div className="assessment-results-skill-list">
@@ -98,7 +96,7 @@ const SkillAssessmentResults = ({ onFinish }) => {
           </section>
 
           <section className="assessment-results-card assessment-results-readiness">
-            <div className="assessment-results-card-title">Assessment Score</div>
+            <div className="assessment-results-card-title">{L("Assessment Score")}</div>
 
             <div className="assessment-results-score-row">
               <div className="assessment-results-ring-wrap">
@@ -120,20 +118,19 @@ const SkillAssessmentResults = ({ onFinish }) => {
 
               <div>
                 <div className="assessment-results-score-value">{readinessScore}%</div>
-                <div className="assessment-results-score-label">Initial readiness</div>
+                <div className="assessment-results-score-label">{L("Initial readiness")}</div>
                 <span className="assessment-results-track-pill">{track}</span>
               </div>
             </div>
 
             <p className="assessment-results-note">
-              These levels will be refined as you complete projects and assessments. Your dashboard and
-              roadmap are now unlocked.
+              {L("These levels will be refined as you complete projects and assessments. Your dashboard and roadmap are now unlocked.")}
             </p>
           </section>
         </div>
 
         <button type="button" className="assessment-results-cta" onClick={onFinish}>
-          Dashboard
+          {L("Dashboard")}
         </button>
       </div>
     </div>

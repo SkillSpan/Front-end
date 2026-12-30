@@ -4,7 +4,7 @@ export const NAV_ROUTES = {
   'career-roles': '/career-roles',
   roles: '/career-roles',
   'skill-matrix': '/skill-matrix',
-  'skill-assessment': '/skill-matrix?tab=assessment',
+  'skill-assessment': '/register/assessment',
   projects: '/projects',
   assistant: '/assistant',
   messages: '/messages',

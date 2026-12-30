@@ -13,6 +13,8 @@ import {
   getUniversitiesByCountry,
 } from '../../api';
 import { buildProfilePayload } from '../../utils/payloadMapping';
+import { useI18n } from "../../i18n/useI18n";
+import { L } from "../../i18n/useUiText";
 
 // Fallback lists below are used only if the reference endpoints are
 // unreachable. "Other" always lets someone type their own value.
@@ -119,10 +121,11 @@ const formatApiError = (err) => {
       .flat()
       .join(' ');
   }
-  return err.message || 'Something went wrong while saving your profile.';
+  return err.message || L("Something went wrong while saving your profile.");
 };
 
 const LearnerProfileSetup = ({ onComplete, onSkip }) => {
+  useI18n(); // re-render when the language changes
   const [university, setUniversity] = useState('');
   const [universityOther, setUniversityOther] = useState('');
   // The learner's own university/student ID number (their matriculation
@@ -215,7 +218,7 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
         setRolesError('');
       })
       .catch(() => {
-        if (active) { setCareerRoles([]); setRolesError('Could not load career roles. Please try again.'); }
+        if (active) { setCareerRoles([]); setRolesError(L("Could not load career roles. Please try again.")); }
       })
       .finally(() => { if (active) setRolesLoading(false); });
     return () => { active = false; };
@@ -249,7 +252,7 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
     } catch {
       if (requestId !== universitiesRequest.current) return;
       setUniversities(['Other']);
-      setUniversitiesError('Could not load universities for this country. Choose "Other" to type yours.');
+      setUniversitiesError(L("Could not load universities for this country. Choose \"Other\" to type yours."));
     } finally {
       if (requestId === universitiesRequest.current) setUniversitiesLoading(false);
     }
@@ -324,7 +327,7 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
     e.preventDefault();
     markTouched();
     if (!isComplete) {
-      setError('Please fill in all required fields before continuing.');
+      setError(L("Please fill in all required fields before continuing."));
       return;
     }
 
@@ -372,10 +375,9 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
             </div>
           </div>
 
-          <h2 className="profile-setup-heading">Build Your Professional Profile</h2>
+          <h2 className="profile-setup-heading">{L("Build Your Professional Profile")}</h2>
           <p className="profile-setup-desc">
-            Complete your profile to unlock your personalized learning journey and continue to the
-            assessment.
+            {L("Complete your profile to unlock your personalized learning journey and continue to the assessment.")}
           </p>
 
           <ul className="profile-setup-steps">
@@ -384,20 +386,20 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
                 <span className="profile-setup-step-marker">
                   {step.status === 'done' ? <CheckIcon /> : index + 1}
                 </span>
-                <span className="profile-setup-step-label">{step.label}</span>
+                <span className="profile-setup-step-label">{L(step.label)}</span>
               </li>
             ))}
           </ul>
         </div>
 
         <div className="profile-setup-form-panel">
-          <h1>Complete Your Profile</h1>
-          <p>Tell us about yourself so we can personalize your SkillSpan journey.</p>
+          <h1>{L("Complete Your Profile")}</h1>
+          <p>{L("Tell us about yourself so we can personalize your SkillSpan journey.")}</p>
 
           <div className="profile-setup-completion-box">
             <div className="profile-setup-completion-row">
-              <span className="profile-setup-completion-label">Profile completion</span>
-              <span className="profile-setup-completion-pct">{completionPct}% Complete</span>
+              <span className="profile-setup-completion-label">{L("Profile completion")}</span>
+              <span className="profile-setup-completion-pct">{completionPct}{L("% Complete")}</span>
             </div>
             <div className="profile-setup-progress-track">
               <div className="profile-setup-progress-fill" style={{ width: `${completionPct}%` }} />
@@ -406,22 +408,22 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
 
           <form onSubmit={handleSubmit}>
             <div className="profile-setup-field">
-              <label>Country<span className="required-star">*</span></label>
+              <label>{L("Country")}<span className="required-star">*</span></label>
               <SearchableSelect
                 options={countries}
                 value={country}
                 onChange={handleCountryChange}
-                placeholder="Select your country"
+                placeholder={L("Select your country")}
                 searchPlaceholder="Search countries…"
               />
               <span style={{ fontSize: '12px', color: '#64748b', marginTop: '4px', display: 'block' }}>
-                Choose your country first - the University list shows only universities in that country.
+                {L("Choose your country first - the University list shows only universities in that country.")}
               </span>
             </div>
 
             <div className={`profile-setup-field ${touched && !resolvedUniversity ? 'field-error' : ''}`}>
               <label>
-                University<span className="required-star">*</span>
+                {L("University")}<span className="required-star">*</span>
               </label>
               <SearchableSelect
                 options={universities}
@@ -431,7 +433,7 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
                   setUniversityOther('');
                   markTouched();
                 }}
-                placeholder={country || university ? 'Select your university' : 'Select a country first'}
+                placeholder={country || university ? L("Select your university") : L("Select a country first")}
                 searchPlaceholder="Search universities, or type yours…"
                 disabled={!country && !university}
                 loading={universitiesLoading}
@@ -439,7 +441,7 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
                 // The reference list is not exhaustive: a learner whose
                 // university is missing types its name and picks it.
                 allowCustom
-                customLabel={(text) => `Use "${text}"`}
+                customLabel={(text) => L("Use \"{a}\"", { a: text })}
               />
               {universitiesError && (
                 <span role="alert" style={{ fontSize: '12px', color: '#b91c1c', marginTop: '4px', display: 'block' }}>
@@ -449,7 +451,7 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
               {university === 'Other' && (
                 <input
                   type="text"
-                  placeholder="Enter your university name"
+                  placeholder={L("Enter your university name")}
                   value={universityOther}
                   onChange={(e) => setUniversityOther(e.target.value)}
                   style={{ marginTop: '10px' }}
@@ -459,11 +461,11 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
 
             <div className={`profile-setup-field ${touched && !studentId.trim() ? 'field-error' : ''}`}>
               <label>
-                Student ID<span className="required-star">*</span>
+                {L("Student ID")}<span className="required-star">*</span>
               </label>
               <input
                 type="text"
-                placeholder="Enter your student ID number"
+                placeholder={L("Enter your student ID number")}
                 value={studentId}
                 onChange={(e) => {
                   setStudentId(e.target.value);
@@ -475,7 +477,7 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
             <div className="profile-setup-row">
               <div className={`profile-setup-field ${touched && !resolvedSpecialization ? 'field-error' : ''}`}>
                 <label>
-                  Specialization<span className="required-star">*</span>
+                  {L("Specialization")}<span className="required-star">*</span>
                 </label>
                 <SearchableSelect
                   options={specializations}
@@ -486,14 +488,14 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
                     setCareerRoles([]);
                     markTouched();
                   }}
-                  placeholder="Select your specialization"
+                  placeholder={L("Select your specialization")}
                   searchPlaceholder="Search specializations…"
                   hasError={touched && !resolvedSpecialization}
                 />
                 {specialization === 'Other' && (
                   <input
                     type="text"
-                    placeholder="Enter your specialization"
+                    placeholder={L("Enter your specialization")}
                     value={specializationOther}
                     onChange={(e) => setSpecializationOther(e.target.value)}
                     style={{ marginTop: '10px' }}
@@ -501,7 +503,7 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
                 )}
               </div>
               <div className="profile-setup-field">
-                <label htmlFor="profile-career-role">Career Role</label>
+                <label htmlFor="profile-career-role">{L("Career Role")}</label>
                 <select
                   id="profile-career-role"
                   value={careerRoleId}
@@ -509,7 +511,7 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
                   onChange={(e) => setCareerRoleId(e.target.value)}
                 >
                   <option value="">
-                    {!resolvedSpecialization ? 'Select a specialization first' : rolesLoading ? 'Loading career roles…' : 'Select your career role'}
+                    {!resolvedSpecialization ? L("Select a specialization first") : rolesLoading ? L("Loading career roles…") : L("Select your career role")}
                   </option>
                   {careerRoles.map((role) => (
                     <option key={role.id} value={role.id}>{role.title ?? role.name ?? role.role_title}</option>
@@ -517,7 +519,7 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
                 </select>
                 {rolesError && <span role="alert" className="profile-setup-role-error">{rolesError}</span>}
                 {!rolesLoading && !rolesError && resolvedSpecialization && careerRoles.length === 0 && (
-                  <span className="profile-setup-role-error">No career roles are available for this specialization yet.</span>
+                  <span className="profile-setup-role-error">{L("No career roles are available for this specialization yet.")}</span>
                 )}
               </div>
             </div>
@@ -528,7 +530,7 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
                 style={isGraduate ? { gridColumn: '1 / -1' } : undefined}
               >
                 <label>
-                  Academic Level<span className="required-star">*</span>
+                  {L("Academic Level")}<span className="required-star">*</span>
                 </label>
                 <select
                   value={academicLevel}
@@ -541,10 +543,10 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
                     markTouched();
                   }}
                 >
-                  <option value="">Select level</option>
+                  <option value="">{L("Select level")}</option>
                   {ACADEMIC_LEVELS.map((lvl) => (
                     <option key={lvl.value} value={lvl.value}>
-                      {lvl.label}
+                      {L(lvl.label)}
                     </option>
                   ))}
                 </select>
@@ -555,7 +557,7 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
                   className={`profile-setup-field ${touched && !expectedGraduation ? 'field-error' : ''}`}
                 >
                   <label>
-                    Expected Graduation<span className="required-star">*</span>
+                    {L("Expected Graduation")}<span className="required-star">*</span>
                   </label>
                   <select
                     value={expectedGraduation}
@@ -564,7 +566,7 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
                       markTouched();
                     }}
                   >
-                    <option value="">Select year</option>
+                    <option value="">{L("Select year")}</option>
                     {GRADUATION_YEARS.map((year) => (
                       <option key={year} value={year}>
                         {year}
@@ -576,9 +578,9 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
             </div>
 
             <div className="profile-setup-field">
-              <label>Short Bio (optional)</label>
+              <label>{L("Short Bio (optional)")}</label>
               <textarea
-                placeholder="Tell us briefly about yourself, your interests, or your career goals..."
+                placeholder={L("Tell us briefly about yourself, your interests, or your career goals...")}
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
               />
@@ -586,17 +588,17 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
 
             <div className="profile-setup-visibility">
               <div className="profile-setup-visibility-text">
-                <strong>Profile Visibility</strong>
-                <span>Allow companies and educational institutions to view your professional profile.</span>
+                <strong>{L("Profile Visibility")}</strong>
+                <span>{L("Allow companies and educational institutions to view your professional profile.")}</span>
               </div>
               <div className="profile-setup-visibility-toggle">
-                <span>Public</span>
+                <span>{L("Public")}</span>
                 <button
                   type="button"
                   className={`profile-setup-switch ${isPublic ? 'on' : ''}`}
                   role="switch"
                   aria-checked={isPublic}
-                  aria-label="Profile visibility"
+                  aria-label={L("Profile visibility")}
                   onClick={() => setIsPublic((prev) => !prev)}
                 >
                   <span className="profile-setup-switch-knob" />
@@ -607,12 +609,12 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
             {error && <div className="profile-setup-server-error">{error}</div>}
 
             <button type="submit" className="profile-setup-submit" disabled={!isComplete || isSubmitting}>
-              {isSubmitting ? 'Saving...' : 'Proceed to Assessment →'}
+              {isSubmitting ? L('Saving...') : L('Proceed to Assessment →')}
             </button>
           </form>
 
           <button type="button" className="profile-setup-later" onClick={handleSaveLater} disabled={isSkipping}>
-            {isSkipping ? 'Saving...' : 'Save and complete later'}
+            {isSkipping ? 'Saving...' : L("Save and complete later")}
           </button>
         </div>
       </div>

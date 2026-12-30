@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import './SearchableSelect.css';
 import { clickableProps } from '../../utils/a11y';
+import { L } from "../../i18n/useUiText";
 
 // ---------------------------------------------------------------------------
 // A plain native <select> renders its option list via the OS's own popup,
@@ -103,7 +104,7 @@ const SearchableSelect = ({
         disabled={disabled || loading}
       >
         <span className={value ? 'searchable-select-value' : 'searchable-select-placeholder'}>
-          {loading ? 'Loading…' : value || placeholder}
+          {loading ? L('Loading…') : (value === 'Other' ? L('Other') : value) || L(placeholder)}
         </span>
         <svg
           aria-hidden="true"
@@ -127,7 +128,7 @@ const SearchableSelect = ({
             ref={searchRef}
             type="text"
             className="searchable-select-search"
-            placeholder={searchPlaceholder}
+            placeholder={L(searchPlaceholder)}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -148,7 +149,7 @@ const SearchableSelect = ({
                 {clearLabel}
               </li>
             )}
-            {filtered.length === 0 && !customOffer && <li className="searchable-select-empty">No matches</li>}
+            {filtered.length === 0 && !customOffer && <li className="searchable-select-empty">{L('No matches')}</li>}
             {customOffer && (
               <li
                 className="searchable-select-option searchable-select-custom"
@@ -165,7 +166,7 @@ const SearchableSelect = ({
                 {...clickableProps(() => handleSelect(option), 'option')}
                 aria-selected={option === value}
               >
-                {option}
+                {option === 'Other' ? L('Other') : option}
               </li>
             ))}
           </ul>

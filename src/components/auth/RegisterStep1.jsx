@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { checkEmail, EMAIL_ALREADY_REGISTERED_MESSAGE } from '../../api';
 import './RegisterStep1.css';
+import { useI18n } from "../../i18n/useI18n";
+import { L } from "../../i18n/useUiText";
 
 const RegisterStep1 = ({ onNextSuccess, onNavigateToLogin, initialData, initialErrors }) => {
+  useI18n(); // re-render when the language changes
   const [formData, setFormData] = useState({
     fullName: initialData?.fullName || '',
     email: initialData?.email || '',
@@ -27,21 +30,21 @@ const RegisterStep1 = ({ onNextSuccess, onNavigateToLogin, initialData, initialE
   // request in step 3 still rejects duplicates and sends the user back here.
   const validateClientSide = () => {
     const newErrors = {};
-    if (!formData.fullName.trim()) newErrors.fullName = 'Full Name is required.';
+    if (!formData.fullName.trim()) newErrors.fullName = L("Full Name is required.");
     if (!formData.email.trim()) {
-      newErrors.email = 'Email Address is required.';
+      newErrors.email = L("Email Address is required.");
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      newErrors.email = 'Please enter a valid email address.';
+      newErrors.email = L("Please enter a valid email address.");
     }
     if (!formData.password) {
-      newErrors.password = 'Password is required.';
+      newErrors.password = L("Password is required.");
     } else if (formData.password.length < 8) {
-      newErrors.password = 'Password must be at least 8 characters.';
+      newErrors.password = L("Password must be at least 8 characters.");
     }
     if (!formData.confirmPassword) {
-      newErrors.confirmPassword = 'Please confirm your password.';
+      newErrors.confirmPassword = L("Please confirm your password.");
     } else if (formData.password !== formData.confirmPassword) {
-      newErrors.confirmPassword = 'Passwords do not match.';
+      newErrors.confirmPassword = L("Passwords do not match.");
     }
     return newErrors;
   };
@@ -79,27 +82,27 @@ const RegisterStep1 = ({ onNextSuccess, onNavigateToLogin, initialData, initialE
         <div className="sidebar-left">
           <div className="sidebar-brand">SkillSpan</div>
           <div className="sidebar-content">
-            <h2>Start Your<br />Career&nbsp;Journey</h2>
+            <h2>{L("Start Your")}<br />{L("Career Journey")}</h2>
             <p className="sidebar-desc">
-              From education to your first opportunity in clear, verified steps
+              {L("From education to your first opportunity in clear, verified steps")}
             </p>
 
             <ul className="features-list">
               <li>
-                <span className="icon"><img src="/image/icon-readiness.png" alt="Readiness" /></span>
-                <span>Assess your real readiness</span>
+                <span className="icon"><img src="/image/icon-readiness.png" alt={L("Readiness")} /></span>
+                <span>{L("Assess your real readiness")}</span>
               </li>
               <li>
-                <span className="icon"><img src="/image/icon-roadmap.png" alt="Roadmap" /></span>
-                <span>A roadmap built for you</span>
+                <span className="icon"><img src="/image/icon-roadmap.png" alt={L("Roadmap")} /></span>
+                <span>{L("A roadmap built for you")}</span>
               </li>
               <li>
-                <span className="icon"><img src="/image/icon-projects.png" alt="Projects" /></span>
-                <span>Real projects from companies</span>
+                <span className="icon"><img src="/image/icon-projects.png" alt={L("Projects")} /></span>
+                <span>{L("Real projects from companies")}</span>
               </li>
               <li>
-                <span className="icon"><img src="/image/icon-record.png" alt="Record" /></span>
-                <span>A verified professional record</span>
+                <span className="icon"><img src="/image/icon-record.png" alt={L("Record")} /></span>
+                <span>{L("A verified professional record")}</span>
               </li>
             </ul>
           </div>
@@ -108,7 +111,7 @@ const RegisterStep1 = ({ onNextSuccess, onNavigateToLogin, initialData, initialE
         {/* Right Form Container */}
         <div className="form-right">
           <div className="step-header">
-            <span className="step-title">STEP 1 OF 3</span>
+            <span className="step-title">{L("STEP 1 OF 3")}</span>
             <span className="step-percent">33%</span>
           </div>
           <div className="progress-bar">
@@ -116,21 +119,21 @@ const RegisterStep1 = ({ onNextSuccess, onNavigateToLogin, initialData, initialE
           </div>
 
           <div className="form-heading">
-            <span className="sub-tag">CREATE ACCOUNT</span>
-            <h1>Let's Start With the basics</h1>
-            <p>This helps us set up your account correctly</p>
+            <span className="sub-tag">{L("CREATE ACCOUNT")}</span>
+            <h1>{L("Let's Start With the basics")}</h1>
+            <p>{L("This helps us set up your account correctly")}</p>
           </div>
 
           <form onSubmit={handleSubmit} noValidate>
             <div className="input-group">
               <label className="field-label" htmlFor="fullName">
-                Full Name <span className="required-star">*</span>
+                {L("Full Name")}{" "}<span className="required-star">*</span>
               </label>
               <input
                 id="fullName"
                 type="text"
                 name="fullName"
-                placeholder="Your full name"
+                placeholder={L("Your full name")}
                 value={formData.fullName}
                 onChange={handleChange}
                 className={errors.fullName ? 'input-error' : ''}
@@ -140,7 +143,7 @@ const RegisterStep1 = ({ onNextSuccess, onNavigateToLogin, initialData, initialE
 
             <div className="input-group">
               <label className="field-label" htmlFor="email">
-                Email Address <span className="required-star">*</span>
+                {L("Email Address")}{" "}<span className="required-star">*</span>
               </label>
               <input
                 id="email"
@@ -157,14 +160,14 @@ const RegisterStep1 = ({ onNextSuccess, onNavigateToLogin, initialData, initialE
             {/* Password Input with Generate Option */}
             <div className="input-group">
               <label className="field-label" htmlFor="password">
-                Password <span className="required-star">*</span>
+                {L("Password")}{" "}<span className="required-star">*</span>
               </label>
               <div className="password-input-wrapper">
                 <input
                   id="password"
                   type={showPassword ? 'text' : 'password'}
                   name="password"
-                  placeholder="Create a password"
+                  placeholder={L("Create a password")}
                   value={formData.password}
                   onChange={handleChange}
                   className={errors.password ? 'input-error' : ''}
@@ -174,7 +177,7 @@ const RegisterStep1 = ({ onNextSuccess, onNavigateToLogin, initialData, initialE
                   className="toggle-show-btn"
                   onClick={() => setShowPassword(!showPassword)}
                 >
-                  {showPassword ? 'Hide' : 'Show'}
+                  {showPassword ? L("Hide") : L("Show")}
                 </button>
               </div>
               {errors.password && <span className="error-text">{errors.password}</span>}
@@ -182,14 +185,14 @@ const RegisterStep1 = ({ onNextSuccess, onNavigateToLogin, initialData, initialE
 
             <div className="input-group">
               <label className="field-label" htmlFor="confirmPassword">
-                Confirm Password <span className="required-star">*</span>
+                {L("Confirm Password")}{" "}<span className="required-star">*</span>
               </label>
               <div className="password-input-wrapper">
                 <input
                   id="confirmPassword"
                   type={showPassword ? 'text' : 'password'}
                   name="confirmPassword"
-                  placeholder="Confirm your password"
+                  placeholder={L("Confirm your password")}
                   value={formData.confirmPassword}
                   onChange={handleChange}
                   className={errors.confirmPassword ? 'input-error' : ''}
@@ -199,7 +202,7 @@ const RegisterStep1 = ({ onNextSuccess, onNavigateToLogin, initialData, initialE
                   className="toggle-show-btn"
                   onClick={() => setShowPassword(!showPassword)}
                 >
-                  {showPassword ? 'Hide' : 'Show'}
+                  {showPassword ? L("Hide") : L("Show")}
                 </button>
               </div>
               {errors.confirmPassword && (
@@ -213,14 +216,14 @@ const RegisterStep1 = ({ onNextSuccess, onNavigateToLogin, initialData, initialE
               disabled={checking}
               style={checking ? { opacity: 0.7, cursor: 'not-allowed' } : undefined}
             >
-              {checking ? 'Checking…' : 'Next →'}
+              {checking ? L("Checking…") : L("Next →")}
             </button>
           </form>
 
           <p className="login-prompt">
-            Already Have a company account?
+            {L("Already Have a company account?")}
             <button type="button" className="login-link a11y-reset-btn" onClick={onNavigateToLogin}>
-              log in
+              {L("log in")}
             </button>
           </p>
         </div>

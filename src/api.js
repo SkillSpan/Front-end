@@ -8,6 +8,7 @@ import { setCookie, getCookie, removeCookie } from './utils/cookies';
 // session ends or the signed-in user / organization changes.
 import { apiKey, clearQueryCache, currentLocale, fetchQuery, invalidateAfterMutation, setCacheScope } from './cache/queryCache';
 import { SEND_ACCEPT_LANGUAGE, cacheRuleFor } from './cache/cacheConfig';
+import { claimAssessmentData } from './components/assessment/assessmentStorage';
 
 // Base URL is injected at build time via Vite env vars. Set
 // VITE_API_BASE_URL in your .env (see .env.example) to point at the
@@ -108,6 +109,7 @@ export function saveSession({ token, user, organizations } = {}) {
   const stored = sessionUserShape(user, organizations);
   // A different user or organization → start from an empty cache.
   setCacheScope(stored);
+  claimAssessmentData(resolveLearnerId(stored));
   setCookie(USER_COOKIE, JSON.stringify(stored), SESSION_DAYS);
   return stored;
 }
