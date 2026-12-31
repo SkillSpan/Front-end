@@ -113,12 +113,25 @@
   filter: brightness(1.55) saturate(1.1);
 }
 
-.app-shell.ls .app-nav { flex: none; gap: 4px; overflow: visible; }
+/* Brand and readiness card stay put; only the list scrolls when the screen
+   is too short for it. */
+.app-shell.ls .app-nav {
+  flex: 0 1 auto;
+  min-height: 0;
+  flex-wrap: nowrap;
+  gap: 4px;
+  margin-bottom: 12px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.app-shell.ls .app-nav::-webkit-scrollbar { display: none; }
 .app-shell.ls .app-nav-item {
   position: relative;
   gap: 12px;
   padding: 10px 12px;
   min-height: 42px;
+  flex: none;
   border-radius: 10px;
   color: #aab5d6;
   font-size: 14px;
@@ -127,13 +140,15 @@
   line-height: 1.3;
   transition: background 0.15s, color 0.15s;
 }
-.app-shell.ls .app-nav-item:hover { background: rgba(255, 255, 255, 0.05); color: #fff; }
-.app-shell.ls .app-nav-item.active { background: rgba(22, 103, 224, 0.18); color: #fff; font-weight: 500; }
+.app-shell.ls .app-nav-item:hover { background: rgba(255, 255, 255, 0.09); color: #fff; }
+.app-shell.ls .app-nav-item:hover .nav-icon { color: #8fbcff; }
+.app-shell.ls .app-nav-item:focus-visible { outline-offset: -2px; }
+.app-shell.ls .app-nav-item.active { background: rgba(22, 103, 224, 0.3); color: #fff; font-weight: 500; }
 .app-shell.ls .app-nav-item.active .nav-icon { color: #5b9dff; }
 .app-shell.ls .app-nav-item.active::before {
   content: '';
   position: absolute;
-  inset-inline-start: -16px;
+  inset-inline-start: 0;
   top: 9px;
   bottom: 9px;
   width: 3px;
@@ -149,6 +164,7 @@
 /* Readiness card at the foot of the rail: solid navy, no gradient. */
 .app-shell.ls .app-sidebar-footer {
   margin-top: auto;
+  position: static;
   background: var(--ls-navy-800);
   border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 14px;
@@ -160,11 +176,25 @@
   transition: background 0.15s, border-color 0.15s;
 }
 .app-shell.ls .app-sidebar-footer:hover { transform: none; box-shadow: none; background: #12225c; border-color: rgba(255, 255, 255, 0.12); }
-.app-shell.ls .app-sidebar-footer .footer-label { color: #8e9ac0; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.app-shell.ls .app-sidebar-footer .footer-label { color: #8e9ac0; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
 [dir='rtl'] .app-shell.ls .app-sidebar-footer .footer-label { letter-spacing: 0; }
 .app-shell.ls .app-sidebar-footer .footer-score { color: #fff; font-size: 22px; font-weight: 700; margin: 4px 0 2px; direction: ltr; text-align: start; }
 [dir='rtl'] .app-shell.ls .app-sidebar-footer .footer-score { text-align: end; }
-.app-shell.ls .app-sidebar-footer .footer-role { color: #aab5d6; font-size: 12.5px; }
+.app-shell.ls .app-sidebar-footer .footer-role { color: #aab5d6; font-size: 13.5px; }
+
+/* Laptop-height screens: tighter rows so the whole rail fits. */
+@media (min-width: 561px) and (max-height: 760px) {
+  .app-shell.ls .app-sidebar { padding-bottom: 10px; }
+  .app-shell.ls .app-sidebar-brand { margin-bottom: 10px; }
+  .app-shell.ls .app-nav { gap: 4px; margin-bottom: 8px; }
+  .app-shell.ls .app-nav-item { min-height: 36px; padding-block: 7px; }
+  .app-shell.ls .app-sidebar-footer { padding-block: 8px; }
+  .app-shell.ls .app-sidebar-footer .footer-score { font-size: 20px; margin-block: 0; }
+}
+@media (min-width: 561px) and (max-height: 640px) {
+  .app-shell.ls .app-nav { gap: 3px; }
+  .app-shell.ls .app-nav-item { min-height: 33px; padding-block: 5px; }
+}
 
 /* ---------- top bar ---------- */
 .app-shell.ls .app-main { min-width: 0; }
@@ -216,7 +246,7 @@
   border-radius: 8px;
   background: var(--ls-amber);
   color: var(--ls-navy-950);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1;
   border: 2px solid var(--ls-navy-950);
@@ -232,6 +262,20 @@
   font-weight: 600;
   gap: 8px;
 }
+.app-shell.ls .app-lang-top {
+  height: 38px;
+  min-width: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: transparent;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.app-shell.ls .app-lang-top:hover { background: rgba(255, 255, 255, 0.08); }
+.app-shell.ls .app-lang-short { display: none; }
 .app-shell.ls .app-assistant-top:hover { background: var(--ls-blue-700); }
 .app-shell.ls .app-assistant-top svg { width: 16px; height: 16px; }
 .app-shell.ls .app-user { gap: 10px; padding-inline-start: 6px; }
@@ -287,6 +331,10 @@
 .app-shell.ls .app-content.workspace-content { background: var(--ls-bg); }
 .app-shell.ls .app-content.app-content-flush { padding: 0; }
 
+/* Drawer controls: only shown on phones, see the 560px block. */
+.app-shell.ls .app-menu-btn,
+.app-shell.ls .app-nav-close { display: none; }
+
 /* ---------- responsive ---------- */
 @media (max-width: 1180px) {
   .app-shell.ls .app-search { max-width: 300px; }
@@ -295,23 +343,24 @@
   .app-shell.ls { --ls-rail: 216px; }
   .app-shell.ls .app-sidebar { padding: 0 12px 14px; }
   .app-shell.ls .app-sidebar-brand { margin: 0 -12px 16px; width: calc(100% + 24px); padding: 0 16px; }
-  .app-shell.ls .app-nav-item.active::before { inset-inline-start: -12px; }
   .app-shell.ls .app-content { padding: 24px; }
   .app-shell.ls .app-topbar { padding-inline: 18px; }
 }
 /* Icon rail between tablet and phone, as on the company side. */
-@media (max-width: 820px) {
+@media (min-width: 561px) and (max-width: 820px) {
   .app-shell.ls { --ls-rail: 72px; }
   .app-shell.ls .app-sidebar { padding: 0 10px 12px; }
   .app-shell.ls .app-sidebar-brand { justify-content: center; margin: 0 -10px 14px; width: calc(100% + 20px); padding: 0; }
   .app-shell.ls .app-sidebar-brand > span { display: none; }
   .app-shell.ls .app-nav-item { justify-content: center; padding: 11px 0; }
   .app-shell.ls .app-nav-item .nav-label { display: none; }
-  .app-shell.ls .app-nav-item.active::before { inset-inline-start: -10px; }
   .app-shell.ls .app-sidebar-footer { padding: 10px 4px; text-align: center; }
   .app-shell.ls .app-sidebar-footer .footer-label,
   .app-shell.ls .app-sidebar-footer .footer-role { display: none; }
   .app-shell.ls .app-sidebar-footer .footer-score { font-size: 14px; text-align: center; margin: 0; }
+  .app-shell.ls .app-sidebar-footer:has(.footer-score-empty) { display: none; }
+}
+@media (max-width: 820px) {
   .app-shell.ls .app-topbar { padding-inline: 12px; gap: 10px; }
   .app-shell.ls .app-search { max-width: none; }
   .app-shell.ls .app-topbar-right { gap: 8px; }
@@ -319,32 +368,63 @@
   .app-shell.ls .app-content { padding: 18px; }
 }
 @media (max-width: 560px) {
-  .app-shell.ls { --ls-rail: 60px; --ls-top: 60px; }
-  /* Sticky, not fixed: the page wrapper (.route-transition) carries a
-     transform, which made a fixed rail stop at the content height. */
-  .app-shell.ls .app-sidebar { position: sticky; top: 0; bottom: auto; left: auto; height: 100vh; height: 100dvh; padding: 0 8px 10px; }
-  .app-shell.ls .app-sidebar-brand { margin: 0 -8px 12px; width: calc(100% + 16px); }
+  .app-shell.ls { --ls-top: 60px; }
+  /* The sidebar becomes a drawer. Sticky with a negative end margin, so it
+     takes no room in the row and still follows the viewport. */
+  .app-shell.ls::before { display: none; }
+  .app-shell.ls .app-sidebar {
+    --ls-drawer: min(280px, calc(100vw - 56px));
+    position: sticky; top: 0; bottom: auto; left: auto; z-index: 950;
+    height: 100vh; height: 100dvh;
+    width: var(--ls-drawer); min-width: var(--ls-drawer);
+    margin-inline-end: calc(-1 * var(--ls-drawer));
+    padding: 0 12px 14px;
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition: transform 0.2s ease, visibility 0s linear 0.2s;
+  }
+  [dir='rtl'] .app-shell.ls .app-sidebar { transform: translateX(100%); }
+  .app-shell.ls.is-nav-open .app-sidebar { visibility: visible; transform: none; transition: transform 0.2s ease; }
+  .app-shell.ls .app-nav-backdrop { position: fixed; inset: 0; z-index: 940; background: rgba(2, 7, 32, 0.55); }
+  .app-shell.ls .app-sidebar-brand { justify-content: flex-start; margin: 0 -12px 12px; padding: 0 16px; }
+  .app-shell.ls .app-sidebar-brand > span { display: inline; }
+  /* row-reverse: start is the right edge, away from the close button */
+  [dir='rtl'] .app-shell.ls .app-sidebar-brand { justify-content: flex-start; }
   .app-shell.ls .app-sidebar-brand .brand-icon { width: 34px; height: 34px; }
-  .app-shell.ls .app-nav-item { padding: 10px 0; min-height: 40px; }
-  .app-shell.ls .app-nav-item.active::before { inset-inline-start: -8px; }
-  .app-shell.ls .app-sidebar-footer { padding: 8px 2px; border-radius: 10px; }
-  .app-shell.ls .app-sidebar-footer .footer-score { font-size: 11px; }
+  .app-shell.ls .app-nav-close {
+    position: absolute; top: 10px; inset-inline-end: 10px; z-index: 3;
+    display: grid; place-items: center; width: 40px; height: 40px; padding: 0;
+    border: 0; border-radius: 10px; background: transparent; color: #c9d3ee; cursor: pointer;
+  }
+  .app-shell.ls .app-nav-item { justify-content: flex-start; padding: 10px 12px; min-height: 44px; }
+  .app-shell.ls .app-nav-item .nav-label { display: inline; }
+  .app-shell.ls .app-sidebar-footer { margin-top: auto; padding: 14px 16px; text-align: start; }
+  .app-shell.ls .app-sidebar-footer .footer-label,
+  .app-shell.ls .app-sidebar-footer .footer-role { display: block; }
+  .app-shell.ls .app-menu-btn {
+    position: relative; flex: none;
+    display: grid; place-items: center; width: 40px; height: 40px; padding: 0;
+    border: 0; border-radius: 10px; background: rgba(255, 255, 255, 0.05); color: #c9d3ee; cursor: pointer;
+  }
+  .app-shell.ls .app-menu-btn .ss-nav-waiting-dot { position: absolute; top: 6px; inset-inline-end: 6px; margin: 0; }
   .app-shell.ls .app-main { margin-left: 0; margin-inline-start: 0; width: auto; flex: 1; min-width: 0; }
   .app-shell.ls .app-topbar { padding-inline: 10px; gap: 8px; }
   .app-shell.ls .app-search { display: none; }
   .app-shell.ls .app-topbar-right { margin-left: 0; margin-inline-start: auto; gap: 6px; }
   .app-shell.ls .app-bell, .app-shell.ls .app-icon-btn, .app-shell.ls .app-assistant-top { width: 36px; height: 36px; }
+  .app-shell.ls .app-lang-top { height: 36px; min-width: 36px; padding: 0 8px; }
+  .app-shell.ls .app-lang-long { display: none; }
+  .app-shell.ls .app-lang-short { display: inline; }
   .app-shell.ls .app-user { padding-inline-start: 2px; }
   .app-shell.ls .app-user-avatar { width: 34px; height: 34px; }
   .app-shell.ls .app-content { padding: 14px; }
-  .app-shell.ls .app-notification-popover { inset-inline-end: -40px; width: min(320px, calc(100vw - 76px)); }
+  .app-shell.ls .app-notification-popover { inset-inline-end: 0; width: min(320px, calc(100vw - 20px)); max-width: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .app-shell.ls .app-nav-item, .app-shell.ls .app-sidebar-footer { transition: none; }
+  .app-shell.ls .app-nav-item, .app-shell.ls .app-sidebar-footer, .app-shell.ls .app-sidebar { transition: none; }
 }
 
 .app-shell.ls .app-sidebar-footer .footer-score-empty { font-size: 13px; font-weight: 600; color: #cfd8f0; }
-@media (max-width: 820px) { .app-shell.ls .app-sidebar-footer .footer-score-empty { font-size: 10px; } }
 
 /* ================= Dashboard (learner) : company tokens, solid colours ================= */
 .app-shell.ls .dash-header { margin: 0 0 24px; }
@@ -454,6 +534,11 @@
   .app-shell.ls .dash-stats-row { grid-template-columns: 1fr 1fr; gap: 12px; }
   .app-shell.ls .dash-stat-card { padding: 16px; }
   .app-shell.ls .dash-stat-top { flex-direction: column; }
+}
+
+/* Same breakpoint as the full-width button in Dashboard.css: a row that keeps
+   that button squeezes the text to one letter per line. */
+@media (max-width: 640px) {
   .app-shell.ls .dash-support-banner { flex-direction: column; align-items: stretch; text-align: start; }
   .app-shell.ls .dash-support-banner .btn-pill { width: 100%; }
 }
@@ -464,6 +549,9 @@
 @media (max-width: 820px) {
   .app-shell.ls .app-assistant-top { width: auto !important; padding: 0 12px !important; }
   .app-shell.ls .app-assistant-top span { display: inline !important; font-size: 12px; }
-  .app-shell.ls .app-sidebar-footer .footer-score-empty { display: none; }
-  .app-shell.ls .app-sidebar-footer:has(.footer-score-empty) { display: none; }
 }
+
+/* The route fade-in's `both` fill leaves a transform on the wrapper, which
+   pins every position:fixed child (support button, toasts) to the page instead
+   of the screen. Same fix as the company shell. */
+.route-transition:has(.app-shell.ls) { animation-fill-mode: backwards; }

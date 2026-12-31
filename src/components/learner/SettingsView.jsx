@@ -6,6 +6,7 @@ import { ACCENT_SWATCHES, ACCENTS, THEMES } from "../../preferences/constants";
 import { usePreferences } from "../../preferences/PreferencesContext";
 import { SUPPORTED_LANGUAGES } from "../../i18n/messages";
 import { useI18n } from "../../i18n/useI18n";
+import { useUiText } from "../../i18n/useUiText";
 import ContactPreferencesSection from "./ContactPreferencesSection";
 import PrivacyVisibilitySection from "./PrivacyVisibilitySection";
 import "./profile-settings.css";
@@ -39,6 +40,7 @@ function ThemeCard({ value, active, onSelect }) {
 
 export default function SettingsView({ onLogout }) {
   const { t, lang } = useI18n();
+  const { L } = useUiText();
   const navigate = useNavigate();
   const { theme, accent, setTheme, setAccent, setLang, reset, isRtl } = usePreferences();
   const [accountBusy, setAccountBusy] = useState("");
@@ -52,7 +54,7 @@ export default function SettingsView({ onLogout }) {
       await (allDevices ? logoutAllDevices() : logoutUser());
     } catch (err) {
       if (err?.status && err.status !== 401) {
-        setAccountError(err.message || "Something went wrong while logging out.");
+        setAccountError(err.message || L("Something went wrong while logging out."));
         setAccountBusy("");
         return;
       }
@@ -112,8 +114,8 @@ export default function SettingsView({ onLogout }) {
                   style={{ "--swatch": swatch.hex }}
                   onClick={() => setAccent(value)}
                   aria-pressed={accent === value}
-                  aria-label={swatch.label}
-                  title={swatch.label}
+                  aria-label={L(swatch.label)}
+                  title={L(swatch.label)}
                 >
                   <span className="ps-swatch-dot" />
                 </button>

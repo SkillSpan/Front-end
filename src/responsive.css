@@ -628,11 +628,6 @@ table {
   .skillmatrix-app-content .sm-head-actions > * {
     width: 100%;
   }
-
-  .skillmatrix-app-content .sm-panel {
-    left: 64px !important;
-    max-width: calc(100vw - 64px);
-  }
 }
 
 /* ---------- Career Roles: tables become cards/scroll areas ---------------- */
@@ -654,13 +649,13 @@ table {
 
   .skill-table-head,
   .skill-row-main,
-  .gap-row {
+  .gap-table .gap-row {
     min-width: 680px;
   }
 
   .skill-table-head,
   .skill-row-main,
-  .gap-row {
+  .gap-table .gap-row {
     overflow-wrap: normal;
   }
 
@@ -745,8 +740,7 @@ table {
   }
 
   .learner-api-note {
-    left: 74px !important;
-    right: 8px !important;
+    inset-inline: 8px 84px !important; /* the support button sits on the end side */
     max-width: none !important;
   }
 }
@@ -907,8 +901,8 @@ table {
   }
 
   .sm-modal {
-    width: calc(100vw - 88px) !important;
-    max-width: calc(100vw - 88px) !important;
+    width: calc(100vw - 24px) !important;
+    max-width: calc(100vw - 24px) !important;
     padding: 20px 16px !important;
   }
 }

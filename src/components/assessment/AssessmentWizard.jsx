@@ -30,6 +30,8 @@ import {
   getProfile,
   unwrapApiData,
 } from '../../api';
+import { useI18n } from "../../i18n/useI18n";
+import { L } from "../../i18n/useUiText";
 
 // NOTE: every navigate() call below uses an ABSOLUTE path
 // (/register/assessment/...) rather than a relative one, for the same
@@ -50,7 +52,7 @@ import {
 // details.detail - either a string or a list of { loc, msg } entries. Surface
 // that so the real cause is visible instead of a generic message.
 const describeSubmitError = (error) => {
-  const base = error?.message || 'We could not score your assessment. Please try again.';
+  const base = error?.message || L("We could not score your assessment. Please try again.");
   const detail = error?.details?.detail;
   let extra = '';
   if (typeof detail === 'string') extra = detail;
@@ -65,6 +67,7 @@ const describeSubmitError = (error) => {
 };
 
 function AssessmentWizard({ onFinish }) {
+  useI18n(); // re-render when the language changes
   const navigate = useNavigate();
 
   // The backend attempt id from POST /api/v1/baseline-assessments (see
@@ -172,7 +175,7 @@ function AssessmentWizard({ onFinish }) {
   // sessionStorage as it always has, just without server-side autosave.
   const startAssessment = async () => {
     setStartError('');
-    if (!careerRoleId) { setStartError('Choose a career role in your profile before starting the assessment.'); return; }
+    if (!careerRoleId) { setStartError(L("Choose a career role in your profile before starting the assessment.")); return; }
     if (starting) return;
     setStarting(true);
     try {
@@ -206,7 +209,7 @@ function AssessmentWizard({ onFinish }) {
             const res = await getBaselineAssessment(existingId);
             assessment = res?.data || res || null;
           } else if (error?.code === 'ASSESSMENT_ALREADY_EXISTS') {
-            throw { ...error, message: 'You have already completed the assessment for this role. Please choose a different career role.' };
+            throw { ...error, message: L("You have already completed the assessment for this role. Please choose a different career role.") };
           } else {
             throw error;
           }
@@ -214,14 +217,14 @@ function AssessmentWizard({ onFinish }) {
 
         const id = assessment?.id ?? null;
         if (id === null || !Array.isArray(assessment?.questions) || assessment.questions.length === 0) {
-          throw { message: 'No questions are available for this career role yet. Please choose another role.' };
+          throw { message: L("No questions are available for this career role yet. Please choose another role.") };
         }
         saveQuestionBankRaw(assessment);
         saveAssessmentId(id);
         setAssessmentId(String(id));
       }
     } catch (error) {
-      setStartError(error?.message || 'Unable to start the assessment on the server.');
+      setStartError(error?.message || L("Unable to start the assessment on the server."));
       setStarting(false);
       return;
     }
@@ -260,7 +263,7 @@ function AssessmentWizard({ onFinish }) {
   const runSubmit = async (finalAnswers) => {
     const id = assessmentId || loadAssessmentId();
     if (!id) {
-      setSubmission({ status: 'error', error: 'No active assessment found. Please start the assessment again.' });
+      setSubmission({ status: 'error', error: L("No active assessment found. Please start the assessment again.") });
       return;
     }
     setSubmission({ status: 'pending', error: '' });

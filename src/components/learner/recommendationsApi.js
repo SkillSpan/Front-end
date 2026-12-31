@@ -112,6 +112,8 @@ export function normalizeRecommendation(row) {
     score: finiteNumber(data.score),
     accessRevoked: data.access_revoked === true,
     saved: data.saved === true ? true : data.saved === false ? false : null,
+    // The learner's own rating, null until they rate it.
+    rating: finiteNumber(data.rating),
     ratingOptions: Array.isArray(data.rating_options)
       ? data.rating_options.map((value) => finiteNumber(value)).filter((value) => value != null)
       : [],

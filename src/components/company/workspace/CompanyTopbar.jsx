@@ -1,6 +1,7 @@
 import { Building2, Bell, Menu, X, BadgeCheck, Hourglass, ShieldX, RefreshCw, ShieldAlert, Settings, LogOut } from 'lucide-react';
 import UserMenu from '../../common/UserMenu';
 import { useCompanyI18n } from '../useCompanyI18n';
+import { usePreferences } from '../../../preferences/PreferencesContext';
 import SkillSpanMark from './SkillSpanMark';
 
 export default function CompanyTopbar({
@@ -8,6 +9,9 @@ export default function CompanyTopbar({
   menuOpen, onToggleMenu, onNavigate, onLogout, menuId,
 }) {
   const { t, lang } = useCompanyI18n();
+  const { setLang } = usePreferences();
+  // The button names the language it switches to, written in that language.
+  const otherLang = lang === 'ar' ? { code: 'en', name: 'English', short: 'EN' } : { code: 'ar', name: 'العربية', short: 'ع' };
   const StatusIcon = { verified: BadgeCheck, rejected: ShieldX, reverification_pending: RefreshCw, reverification_required: ShieldAlert }[status] || Hourglass;
 
   return (
@@ -42,6 +46,10 @@ export default function CompanyTopbar({
 
       <div className="cw-sp" />
 
+      <button type="button" className="cw-iconbtn cw-lang" lang={otherLang.code} aria-label={otherLang.name} title={otherLang.name} onClick={() => setLang(otherLang.code)}>
+        <span className="cw-lang-long">{otherLang.name}</span>
+        <span className="cw-lang-short">{otherLang.short}</span>
+      </button>
 
       <button type="button" className="cw-iconbtn" aria-label={t('company.ws.notifications')} onClick={() => onNavigate?.('/company/notifications')}>
         <Bell size={18} strokeWidth={1.8} aria-hidden="true" />

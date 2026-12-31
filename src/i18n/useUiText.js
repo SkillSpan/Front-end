@@ -10,12 +10,14 @@ import messages from "./ui/messages";
 import support from "./ui/support";
 import evidence from "./ui/evidence";
 import skills from "./ui/skills";
+import auth from "./ui/auth";
+import assessment from "./ui/assessment";
 import shared from "./ui/shared";
 
 // One English -> Arabic table for learner screens. L("Refresh") returns the
 // Arabic in AR and the English otherwise; a string not in the table (API
 // content) comes back unchanged. {name} placeholders are filled from vars.
-export const UI_AR = Object.fromEntries([shared, careerJourney, careerRoles, skillMatrix, assistant, messages, support, evidence].flat());
+export const UI_AR = Object.fromEntries([assessment, auth, shared, careerJourney, careerRoles, skillMatrix, assistant, messages, support, evidence].flat());
 
 // The projects screens keep their strings in their own table, but a screen may
 // legitimately show a project string next to a generic one, so both hooks

@@ -293,6 +293,21 @@ export const PROJECTS_ROWS = [
   ["d_d850f04c", "there", "صديقي"],
   ["d_fc0ed65d", "Simulation project", "مشروع محاكاة"],
   ["d_ebdf0f49", "Welcome back", "أهلاً بعودتك"],
+  ["d_hidden", "Hidden", "مخفي"],
+  ["d_optional", "(optional)", "(اختياري)"],
+  ["d_est_total", "This project is estimated at {hours} total over {duration}", "يُقدَّر هذا المشروع بـ {hours} إجمالاً على مدى {duration}"],
+  ["d_describe", "Describe what attracts you to this project, how it aligns with your learning goals, and what you hope to achieve… (min. 50 characters)", "صف ما يجذبك لهذا المشروع، وكيف يتوافق مع أهدافك التعليمية، وما تأمل تحقيقه… (50 حرفاً على الأقل)"],
+  ["d_match_none", "Match not evaluated", "لم يُقيَّم التطابق"],
+  ["d_match_score", "Match score {score} out of 100", "نسبة التطابق {score} من 100"],
+  ["d_close", "Close", "إغلاق"],
+  ["d_recv", "Your application has been received. The project owner at {sponsor} will review it and respond before the project start date.", "تم استلام طلبك. سيراجعه صاحب المشروع في {sponsor} ويرد عليك قبل تاريخ بدء المشروع."],
+  ["d_approved", "Your application was approved by {sponsor}. The project starts on {date}. Check your notifications for onboarding details.", "وافقت {sponsor} على طلبك. يبدأ المشروع في {date}. راجع الإشعارات لمعرفة تفاصيل الانضمام."],
+  ["d_withdrawing", "You are withdrawing your application to {title}. This action will be recorded and you will need to re-apply if you change your mind (subject to availability).", "أنت على وشك سحب طلبك على {title}. سيُسجَّل هذا الإجراء، وإذا غيّرت رأيك فستحتاج إلى التقديم من جديد (حسب توفر الأماكن)."],
+  ["d_recorded", "This has been recorded on {date}.", "سُجّل ذلك بتاريخ {date}."],
+  ["d_reviewing", "The {sponsor} team is reviewing your application. You will be notified when a decision is made.", "يراجع فريق {sponsor} طلبك. سيصلك إشعار عند اتخاذ القرار."],
+  ["d_1_active", "1 active application", "طلب نشط واحد"],
+  ["d_h_est", "{n}h estimated", "{n} ساعة تقديرية"],
+  ["d_no_score", "Readiness score not available yet", "نتيجة الجاهزية غير متوفرة بعد"],
 ];
 
 export const PROJECTS_EN = Object.fromEntries(PROJECTS_ROWS.map(([k, en]) => [`projects.${k}`, en]));

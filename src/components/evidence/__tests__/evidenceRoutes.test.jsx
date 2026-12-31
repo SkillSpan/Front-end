@@ -6,6 +6,10 @@ import { apiKey, clearQueryCache, setQueryData } from '../../../cache/queryCache
 
 vi.mock('../../../api', () => ({
   getMyEvidence: vi.fn(),
+  getSkillsMatrix: vi.fn().mockResolvedValue({ data: [] }),
+  getProfile: vi.fn(),
+  getLatestReadiness: vi.fn(),
+  getCareerRoleById: vi.fn(),
   getSkillsTaxonomy: vi.fn(),
   submitEvidence: vi.fn(),
   reviewEvidence: vi.fn(),
@@ -19,7 +23,7 @@ vi.mock('../../auth/AuthContext', () => ({
   useAuth: () => ({ authUser: { name: 'Ahmed Mazen' }, logout: vi.fn() }),
 }));
 
-import { getMyEvidence, getSkillsTaxonomy } from '../../../api';
+import { getCareerRoleById, getLatestReadiness, getMyEvidence, getProfile, getSkillsTaxonomy } from '../../../api';
 import { EvidenceProvider } from '../EvidenceContext';
 import { EvidenceStatusPage, AddEvidencePage, EvidenceDetailPage, ReviewerPage } from '../EvidencePages';
 
@@ -41,6 +45,7 @@ function renderAt(path) {
 beforeEach(() => {
   vi.clearAllMocks();
   clearQueryCache();
+  getProfile.mockResolvedValue({ data: {} });
   getSkillsTaxonomy.mockResolvedValue({ data: [{ id: 3, name: 'React' }, { id: 4, name: 'SQL' }] });
 });
 
@@ -66,6 +71,32 @@ describe('evidence screens inside the app shell', () => {
     expect(screen.getByText('My Record')).toBeTruthy();
     const addButtons = screen.getAllByRole('button', { name: /Add Evidence/ }).filter((el) => !el.closest('nav'));
     expect(addButtons.length).toBe(2);
+  });
+
+  it('shows the saved goal readiness in the sidebar, and a dash when there is none', async () => {
+    getMyEvidence.mockResolvedValue({ data: [] });
+    const first = renderAt('/evidence');
+    expect(await screen.findByText('Evidence Status')).toBeTruthy();
+    expect(screen.queryByText('0/100')).toBeNull();
+    first.unmount();
+
+    getProfile.mockResolvedValue({ data: { primary_career_role_id: 7 } });
+    getLatestReadiness.mockResolvedValue({ data: { career_role_id: 7, score: 89.46 } });
+    getCareerRoleById.mockResolvedValue({ data: { id: 7, title: 'Frontend Developer' } });
+    renderAt('/evidence');
+    expect(await screen.findByText('89/100')).toBeTruthy();
+    expect(screen.getAllByText('Frontend Developer').length).toBeGreaterThan(0);
+  });
+
+  it('shows no internal story codes on the list or the add form', async () => {
+    getMyEvidence.mockResolvedValue({ data: [] });
+    const list = renderAt('/evidence');
+    await screen.findByText('Evidence Status');
+    expect(list.container.textContent).not.toMatch(/\b(AC|BR)-\d/);
+    list.unmount();
+    const form = renderAt('/evidence/add');
+    await screen.findByText('Evidence details');
+    expect(form.container.textContent).not.toMatch(/\b(AC|BR)-\d|pending_review/);
   });
 
   it('ignores the rows the baseline assessment writes, so they never show up as evidence', async () => {

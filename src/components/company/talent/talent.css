@@ -171,3 +171,25 @@
   .cw .cw-tl-lrow .cw-tl-lcount { grid-column: 2; font-size: 12.5px; }
   .cw .cw-tl-lrow .cw-tl-licon { grid-row: span 2; align-self: start; }
 }
+
+/* Phones: the count takes its own line so the sort choice stays readable. */
+@media (max-width: 400px) {
+  .cw .cw-tl-resbar { flex-wrap: wrap; row-gap: 8px; }
+  .cw .cw-tl-resbar .cw-tl-count { flex: 1 0 100%; }
+  .cw .cw-tl-resbar .cw-pj-sort { flex: 1; min-width: 0; margin-inline-start: 0; }
+  .cw .cw-tl-resbar .cw-pj-sort select { flex: 1; min-width: 0; }
+}
+
+@media (max-width: 600px) {
+  /* Saved-list members: readiness drops under the name instead of cutting it. */
+  .cw .cw-pj-row.cw-tl-crow { grid-template-columns: 36px minmax(0, 1fr); row-gap: 4px; }
+  .cw .cw-tl-crow .cw-tl-crow-r { grid-column: 2; justify-self: start; }
+  .cw .cw-tl-crow .cw-pj-row-go { display: none; }
+  .cw .cw-tl-crow > .cw-ap-av { grid-row: span 2; align-self: start; }
+
+  /* Compare: a narrow label column leaves room for a whole candidate. */
+  .cw .cw-tl-cmp table { min-width: 0; }
+  .cw .cw-tl-cmp th, .cw .cw-tl-cmp td { padding: 10px; }
+  .cw .cw-tl-cmp tbody th { width: 92px; min-width: 92px; font-size: 12px; overflow-wrap: break-word; }
+  .cw .cw-tl-cmp td { min-width: 136px; }
+}

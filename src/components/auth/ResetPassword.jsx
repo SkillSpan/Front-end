@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import './ResetPassword.css';
 import { resetPassword } from '../../api';
+import { useI18n } from "../../i18n/useI18n";
+import { L } from "../../i18n/useUiText";
 
 const ResetPassword = ({
   email,
@@ -8,6 +10,7 @@ const ResetPassword = ({
   onBackToVerify,
   onSuccess,
 }) => {
+  useI18n(); // re-render when the language changes
   // New password data
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -25,22 +28,22 @@ const ResetPassword = ({
 
     // Validate that a password is provided
     if (!password) {
-      newErrors.password = 'Password is required';
+      newErrors.password = L("Password is required");
     } else if (password.length < 8) {
-      newErrors.password = 'Password must be at least 8 characters';
+      newErrors.password = L("Password must be at least 8 characters");
     }
 
     // Validate that the passwords match
     if (!confirmPassword) {
-      newErrors.confirmPassword = 'Please confirm your password';
+      newErrors.confirmPassword = L("Please confirm your password");
     } else if (confirmPassword !== password) {
-      newErrors.confirmPassword = 'Passwords do not match';
+      newErrors.confirmPassword = L("Passwords do not match");
     }
 
     // Ensure verification-page data is available
     if (!email || !otp) {
       newErrors.general =
-        'Reset session is missing. Please verify the code again.';
+        L("Reset session is missing. Please verify the code again.");
     }
 
     if (Object.keys(newErrors).length > 0) {
@@ -68,7 +71,7 @@ const ResetPassword = ({
       setErrors({
         general:
           error.message ||
-          'Unable to reset your password. Please try again.',
+          L("Unable to reset your password. Please try again."),
         password: error.errors?.password?.[0] || '',
         confirmPassword:
           error.errors?.password_confirmation?.[0] || '',
@@ -91,40 +94,39 @@ const ResetPassword = ({
             </div>
 
             <div className="reset-sidebar-content">
-              <h2>Start Your Career Journey</h2>
+              <h2>{L("Start Your Career Journey")}</h2>
 
               <p>
-                From education to your first opportunity in clear,
-                verified steps
+                {L("From education to your first opportunity in clear, verified steps")}
               </p>
 
               <ul className="reset-features">
                 <li>
                   <span className="reset-feature-icon">
-                    <img src="/image/icon-readiness.png" alt="Readiness" />
+                    <img src="/image/icon-readiness.png" alt={L("Readiness")} />
                   </span>
-                  <span>Assess your real readiness</span>
+                  <span>{L("Assess your real readiness")}</span>
                 </li>
 
                 <li>
                   <span className="reset-feature-icon">
-                    <img src="/image/icon-roadmap.png" alt="Roadmap" />
+                    <img src="/image/icon-roadmap.png" alt={L("Roadmap")} />
                   </span>
-                  <span>A roadmap built for you</span>
+                  <span>{L("A roadmap built for you")}</span>
                 </li>
 
                 <li>
                   <span className="reset-feature-icon">
-                    <img src="/image/icon-projects.png" alt="Projects" />
+                    <img src="/image/icon-projects.png" alt={L("Projects")} />
                   </span>
-                  <span>Real projects from companies</span>
+                  <span>{L("Real projects from companies")}</span>
                 </li>
 
                 <li>
                   <span className="reset-feature-icon">
-                    <img src="/image/icon-record.png" alt="Record" />
+                    <img src="/image/icon-record.png" alt={L("Record")} />
                   </span>
-                  <span>A verified professional record</span>
+                  <span>{L("A verified professional record")}</span>
                 </li>
               </ul>
             </div>
@@ -136,9 +138,9 @@ const ResetPassword = ({
           <div className="reset-form-inner">
             <div className="reset-icon" aria-hidden="true" />
 
-            <h1 className="reset-heading">Reset Your Password</h1>
+            <h1 className="reset-heading">{L("Reset Your Password")}</h1>
 
-            <p className="reset-subtext">Enter your new password below.</p>
+            <p className="reset-subtext">{L("Enter your new password below.")}</p>
 
             {/* General error message */}
             {errors.general && (
@@ -152,7 +154,7 @@ const ResetPassword = ({
 
               {/* New password — the design does not show a visible label here */}
               <div className="reset-input-group">
-                <label htmlFor="reset-new-password" className="reset-sr-only">New Password</label>
+                <label htmlFor="reset-new-password" className="reset-sr-only">{L("New Password")}</label>
 
                 <div className="reset-password-field">
                   <input
@@ -163,7 +165,7 @@ const ResetPassword = ({
                         ? 'reset-input reset-input-error'
                         : 'reset-input'
                     }
-                    placeholder="Enter new password"
+                    placeholder={L("Enter new password")}
                     value={password}
                     onChange={(e) => {
                       setPassword(e.target.value);
@@ -179,7 +181,7 @@ const ResetPassword = ({
                   type="button"
                   className="reset-toggle-btn"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={showPassword ? L("Hide password") : L("Show password")}
                 >
                   {showPassword ? (
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -204,7 +206,7 @@ const ResetPassword = ({
 
               {/* Confirm password */}
               <div className="reset-input-group">
-                <label htmlFor="reset-confirm-password">Confirm New Password</label>
+                <label htmlFor="reset-confirm-password">{L("Confirm New Password")}</label>
 
                 <div className="reset-password-field">
                   <input
@@ -215,7 +217,7 @@ const ResetPassword = ({
                         ? 'reset-input reset-input-error'
                         : 'reset-input'
                     }
-                    placeholder="Re-enter new password"
+                    placeholder={L("Re-enter new password")}
                     value={confirmPassword}
                     onChange={(e) => {
                       setConfirmPassword(e.target.value);
@@ -231,7 +233,7 @@ const ResetPassword = ({
                   type="button"
                   className="reset-toggle-btn"
                   onClick={() => setShowConfirm((prev) => !prev)}
-                  aria-label={showConfirm ? 'Hide password' : 'Show password'}
+                  aria-label={showConfirm ? L("Hide password") : L("Show password")}
                 >
                   {showConfirm ? (
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -260,8 +262,8 @@ const ResetPassword = ({
                 disabled={isSubmitting}
               >
                 {isSubmitting
-                  ? 'Resetting...'
-                  : 'Reset Password'}
+                  ? L("Resetting...")
+                  : L("Reset Password")}
               </button>
             </form>
 
@@ -270,7 +272,7 @@ const ResetPassword = ({
               className="reset-back-button"
               onClick={onBackToVerify}
             >
-              ← Back to verification code
+              {L("← Back to verification code")}
             </button>
 
           </div>

@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import './SkillAssessmentStarting.css';
+import { useI18n } from "../../i18n/useI18n";
+import { L } from "../../i18n/useUiText";
+import LangButton from '../auth/LangButton';
 
 // ---------------------------------------------------------------------------
 // "2. Starting..." interstitial - sits between the intro screen and the
@@ -35,6 +38,7 @@ const StarIcon = () => (
  * move on to the questions screen.
  */
 const SkillAssessmentStarting = ({ onDone, onExit }) => {
+  useI18n(); // re-render when the language changes
   const [completedCount, setCompletedCount] = useState(0);
   const [progress, setProgress] = useState(0);
 
@@ -70,14 +74,15 @@ const SkillAssessmentStarting = ({ onDone, onExit }) => {
           </span>
           SkillSpan
           <span className="assessment-topbar-divider" />
-          <span className="assessment-topbar-title">Skill Assessment</span>
+          <span className="assessment-topbar-title">{L("Skill Assessment")}</span>
         </div>
 
         {typeof onExit === 'function' && (
           <button type="button" className="assessment-starting-exit" onClick={onExit}>
-            Save &amp; Exit
+            {L("Save & Exit")}
           </button>
         )}
+        <LangButton />
       </header>
 
       <div className="assessment-starting-body">
@@ -100,7 +105,7 @@ const SkillAssessmentStarting = ({ onDone, onExit }) => {
           </div>
         </div>
 
-        <h1 className="assessment-starting-title">Preparing your assessment.</h1>
+        <h1 className="assessment-starting-title">{L("Preparing your assessment.")}</h1>
 
         <div className="assessment-starting-checklist">
           {STEPS.map((step, index) => {
@@ -114,7 +119,7 @@ const SkillAssessmentStarting = ({ onDone, onExit }) => {
                 <span className="assessment-starting-item-marker">
                   {done ? <CheckIcon /> : <span className="assessment-starting-spinner" />}
                 </span>
-                <span>{step.label}</span>
+                <span>{L(step.label)}</span>
               </div>
             );
           })}

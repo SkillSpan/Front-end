@@ -110,7 +110,8 @@ export default function RecommendationsView({ onNavigate }) {
   const [pending, setPending] = useState(null);
   const [reason, setReason] = useState("");
   const [reporting, setReporting] = useState(null);
-  // Ratings sent from this page. The API does not return the learner's own rating.
+  // Ratings the server confirmed on this visit, shown until the refetched list
+  // carries them in `rating`.
   const [ratings, setRatings] = useState({});
   const attempts = useRef(new Map());
   const requestKey = `${type}:${page}:${reload}`;
@@ -178,7 +179,7 @@ export default function RecommendationsView({ onNavigate }) {
     }
     if (itemType === "assessment") {
       if (onNavigate) onNavigate("skill-assessment");
-      else navigate("/skill-matrix?tab=assessment");
+      else navigate("/register/assessment");
       return;
     }
     const href = safeExternalUrl(item.actionUrl);
@@ -203,11 +204,14 @@ export default function RecommendationsView({ onNavigate }) {
     const attempt = attempts.current.get(attemptKey) || newEventAttempt(eventType);
     attempts.current.set(attemptKey, attempt);
     try {
-      await sendRecommendationEvent(item, eventType, { reason: nextReason, rating, attempt });
+      const response = await sendRecommendationEvent(item, eventType, { reason: nextReason, rating, attempt });
       attempts.current.delete(attemptKey);
       setPending(null);
       setReason("");
-      if (eventType === "rating") setRatings((all) => ({ ...all, [item.id]: rating }));
+      if (eventType === "rating") {
+        const confirmed = response?.data?.rating ?? rating;
+        setRatings((all) => ({ ...all, [item.id]: confirmed }));
+      }
       setFeedbackSent({ id: item.id, eventType });
       setReload((n) => n + 1);
     } catch (err) {
@@ -338,7 +342,7 @@ export default function RecommendationsView({ onNavigate }) {
                           key={value}
                           type="button"
                           className="rec-btn"
-                          aria-pressed={ratings[item.id] === value}
+                          aria-pressed={(ratings[item.id] ?? item.rating) === value}
                           disabled={!item.id || busyId === item.id}
                           onClick={() => sendFeedback(item, "rating", { rating: value })}
                         >

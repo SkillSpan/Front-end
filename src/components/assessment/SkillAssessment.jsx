@@ -11,6 +11,9 @@ import {
   isAnswered,
   firstUnansweredIndex,
 } from './assessmentQuestions';
+import { useI18n } from "../../i18n/useI18n";
+import { L } from "../../i18n/useUiText";
+import LangButton from '../auth/LangButton';
 
 // ---------------------------------------------------------------------------
 // Question bank
@@ -37,13 +40,13 @@ const CheckIcon = () => (
 );
 
 const ChevronLeftIcon = () => (
-  <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+  <svg className="dir-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
     <path d="M15 6l-6 6 6 6" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
 
 const ChevronRightIcon = () => (
-  <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+  <svg className="dir-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
     <path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 );
@@ -71,6 +74,7 @@ const BulbIcon = () => (
  * sessionStorage only.
  */
 const SkillAssessment = ({ assessmentId, onComplete, onExit }) => {
+  useI18n(); // re-render when the language changes
   // Role-specific questions returned by the API when the assessment started.
   const bank = useMemo(() => getQuestionBank(), []);
   const SECTIONS = bank.sections;
@@ -159,12 +163,12 @@ const SkillAssessment = ({ assessmentId, onComplete, onExit }) => {
           </span>
           SkillSpan
           <span className="sa-topbar-divider" />
-          <span className="sa-topbar-title">Skill Assessment</span>
+          <span className="sa-topbar-title">{L("Skill Assessment")}</span>
         </div>
 
         <div className="sa-topbar-progress">
           <span>
-            Question {questionNumber} of {TOTAL_QUESTIONS}
+            {L("Question")}{" "}{questionNumber}{" "}{L("of")}{" "}{TOTAL_QUESTIONS}
           </span>
           <div className="sa-topbar-progress-track">
             <div className="sa-topbar-progress-fill" style={{ width: `${overallPct}%` }} />
@@ -173,14 +177,15 @@ const SkillAssessment = ({ assessmentId, onComplete, onExit }) => {
         </div>
 
         <button type="button" className="sa-save-exit" onClick={onExit}>
-          <ChevronLeftIcon /> Save &amp; Exit
+          <ChevronLeftIcon />{" "}{L("Save & Exit")}
         </button>
+        <LangButton />
       </header>
 
       <div className="sa-body">
         {/* --------------------------- Left sidebar --------------------------- */}
         <aside className="sa-sidebar">
-          <div className="sa-sidebar-title">Assessment Progress</div>
+          <div className="sa-sidebar-title">{L("Assessment Progress")}</div>
 
           {sectionsWithProgress.map((s) => {
             const isActiveSection = s.key === question.sectionKey;
@@ -189,7 +194,7 @@ const SkillAssessment = ({ assessmentId, onComplete, onExit }) => {
                 <div className={`sa-sidebar-section-header ${isActiveSection ? 'active' : ''}`}>
                   <span>{s.label}</span>
                   <span className="sa-sidebar-section-count">
-                    {s.answeredInSection}/{s.questions.length} answered
+                    {s.answeredInSection}/{s.questions.length}{" "}{L("answered")}
                   </span>
                 </div>
                 <ul className="sa-sidebar-skill-list">
@@ -217,14 +222,14 @@ const SkillAssessment = ({ assessmentId, onComplete, onExit }) => {
 
           <div className="sa-sidebar-footer">
             <div className="sa-sidebar-footer-row">
-              <span>Overall Progress</span>
+              <span>{L("Overall Progress")}</span>
               <strong>{overallPct}%</strong>
             </div>
             <div className="sa-sidebar-progress-track">
               <div className="sa-sidebar-progress-fill" style={{ width: `${overallPct}%` }} />
             </div>
             <span className="sa-sidebar-footer-sub">
-              {answeredCount} of {TOTAL_QUESTIONS} answered
+              {answeredCount}{" "}{L("of")}{" "}{TOTAL_QUESTIONS}{" "}{L("answered")}
             </span>
           </div>
         </aside>
@@ -249,7 +254,7 @@ const SkillAssessment = ({ assessmentId, onComplete, onExit }) => {
           <div className="sa-question-card">
             <div className="sa-question-tags">
               <span className="sa-tag">{question.skill}</span>
-              <span className="sa-tag sa-tag-required">Required</span>
+              <span className="sa-tag sa-tag-required">{L("Required")}</span>
             </div>
 
             <h2 className="sa-question-prompt">{question.prompt}</h2>
@@ -273,8 +278,8 @@ const SkillAssessment = ({ assessmentId, onComplete, onExit }) => {
                         {level.value}
                       </span>
                       <span className="sa-option-text">
-                        <strong>{level.label}</strong>
-                        <span>{level.desc}</span>
+                        <strong>{L(level.label)}</strong>
+                        <span>{L(level.desc)}</span>
                       </span>
                       <span
                         className={`sa-option-radio ${selected ? 'checked' : ''}`}
@@ -336,7 +341,7 @@ const SkillAssessment = ({ assessmentId, onComplete, onExit }) => {
               onClick={goPrevious}
               disabled={currentIndex === 0}
             >
-              <ChevronLeftIcon /> Previous
+              <ChevronLeftIcon />{" "}{L("Previous")}
             </button>
 
             <div className="sa-nav-dots">
@@ -353,7 +358,7 @@ const SkillAssessment = ({ assessmentId, onComplete, onExit }) => {
             </div>
 
             <button type="button" className="sa-nav-next" onClick={goNext} disabled={!hasAnswer || submitting}>
-              {isLastQuestion ? (submitting ? 'Submitting...' : 'Finish Assessment') : 'Next Question'}
+              {isLastQuestion ? (submitting ? 'Submitting...' : L("Finish Assessment")) : L("Next Question")}
               {!isLastQuestion && <ChevronRightIcon />}
             </button>
           </div>
@@ -362,20 +367,20 @@ const SkillAssessment = ({ assessmentId, onComplete, onExit }) => {
         {/* ------------------------------ Right --------------------------------*/}
         <aside className="sa-context">
           <div className="sa-context-box">
-            <div className="sa-context-title">Skill Context</div>
+            <div className="sa-context-title">{L("Skill Context")}</div>
             <strong>{question.skill}</strong>
             <p>
               {question.type === 'rating'
-                ? 'Rate your current proficiency level honestly — this helps us calibrate your roadmap accurately.'
+                ? L("Rate your current proficiency level honestly — this helps us calibrate your roadmap accurately.")
                 : question.type === 'text'
-                ? 'Type your answer in your own words.'
-                : 'Choose the option you believe is correct. Your score is calculated from your answers across all pages.'}
+                ? L("Type your answer in your own words.")
+                : L("Choose the option you believe is correct. Your score is calculated from your answers across all pages.")}
             </p>
           </div>
 
           {question.type === 'rating' && (
             <div className="sa-context-box">
-              <div className="sa-context-title">Level Guide</div>
+              <div className="sa-context-title">{L("Level Guide")}</div>
               <ul className="sa-level-guide">
                 {RATING_LEVELS.map((level) => (
                   <li key={level.value}>
@@ -383,8 +388,8 @@ const SkillAssessment = ({ assessmentId, onComplete, onExit }) => {
                       {level.value}
                     </span>
                     <span>
-                      <strong>{level.label}</strong>
-                      <span>{level.desc}</span>
+                      <strong>{L(level.label)}</strong>
+                      <span>{L(level.desc)}</span>
                     </span>
                   </li>
                 ))}
@@ -411,10 +416,9 @@ const SkillAssessment = ({ assessmentId, onComplete, onExit }) => {
           <div className="sa-tip-box">
             <BulbIcon />
             <div>
-              <strong>Tip</strong>
+              <strong>{L("Tip")}</strong>
               <p>
-                Answer based on what you actually know — accurate answers lead to a
-                better-fit roadmap. If unsure, pick the closest option.
+                {L("Answer based on what you actually know — accurate answers lead to a better-fit roadmap. If unsure, pick the closest option.")}
               </p>
             </div>
           </div>

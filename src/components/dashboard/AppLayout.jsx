@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Dashboard.css';
 import './learnerShell.css';
@@ -9,10 +9,12 @@ import { safeRedirect } from '../../utils/safeRedirect';
 // make the sync below look like a change every time.
 const EMPTY_NOTIFICATIONS = [];
 import { getLearnerMessages, markAllNotificationsRead, markNotificationRead, logoutUser, logoutAllDevices, unwrapApiData } from '../../api';
-import { Bell, LogOut, Mail, Settings, User } from 'lucide-react';
+import { Bell, LogOut, Mail, Menu, Settings, User, X } from 'lucide-react';
 import LogoutModal from './LogoutModal';
 import UserMenu from '../common/UserMenu';
 import { useI18n } from '../../i18n/useI18n';
+import { L } from '../../i18n/useUiText';
+import { usePreferences } from '../../preferences/PreferencesContext';
 import { clickableProps } from '../../utils/a11y';
 
 const Icon = {
@@ -65,13 +67,36 @@ function messagesSeenKey(user) {
   return `${MESSAGES_SEEN_PREFIX}.${user?.id ?? user?.user_id ?? user?.email ?? 'me'}`;
 }
 
-function readMessagesSeenAt(user) {
+// The marker lives in localStorage and is read through useSyncExternalStore.
+// The map covers private mode, where writing fails and the badge would
+// otherwise never clear.
+const seenFallback = new Map();
+const seenListeners = new Set();
+
+function subscribeMessagesSeen(listener) {
+  seenListeners.add(listener);
+  return () => seenListeners.delete(listener);
+}
+
+function readMessagesSeenAt(key) {
+  let stored = 0;
   try {
-    const n = Number(window.localStorage.getItem(messagesSeenKey(user)));
-    return Number.isFinite(n) && n > 0 ? n : 0;
+    stored = Number(window.localStorage.getItem(key)) || 0;
   } catch {
-    return 0;
+    // Storage blocked: the in-memory value below still works.
   }
+  return Math.max(stored, seenFallback.get(key) || 0);
+}
+
+function writeMessagesSeen(key) {
+  const now = Date.now();
+  seenFallback.set(key, now);
+  try {
+    window.localStorage.setItem(key, String(now));
+  } catch {
+    // Private mode: the marker lasts until the next full page load.
+  }
+  seenListeners.forEach((listener) => listener());
 }
 
 function messageRows(payload) {
@@ -86,12 +111,12 @@ function messageWhen(iso) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
   const minutes = Math.round((Date.now() - date.getTime()) / 60000);
-  if (minutes < 1) return 'just now';
-  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 1) return L('just now');
+  if (minutes < 60) return L('{n}m ago', { n: minutes });
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return L('{n}h ago', { n: hours });
   const days = Math.round(hours / 24);
-  if (days < 7) return `${days}d ago`;
+  if (days < 7) return L('{n}d ago', { n: days });
   return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
 }
 
@@ -112,6 +137,9 @@ export default function AppLayout({
   onRefreshNotifications,
 }) {
   const { t } = useI18n();
+  const { lang, setLang } = usePreferences();
+  // The button names the language it switches to, written in that language.
+  const otherLang = lang === 'ar' ? { code: 'en', name: 'English', short: 'EN' } : { code: 'ar', name: 'العربية', short: 'ع' };
   const navigate = useNavigate();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [localNotifications, setLocalNotifications] = useState(notifications);
@@ -121,7 +149,8 @@ export default function AppLayout({
   // Company messages, shown in the top bar next to the notifications bell.
   const [messages, setMessages] = useState([]);
   const [messagesOpen, setMessagesOpen] = useState(false);
-  const [messagesSeenAt, setMessagesSeenAt] = useState(0);
+  const seenKey = messagesSeenKey(user);
+  const messagesSeenAt = useSyncExternalStore(subscribeMessagesSeen, () => readMessagesSeenAt(seenKey));
 
   useEffect(() => {
     let alive = true;
@@ -139,40 +168,52 @@ export default function AppLayout({
     };
   }, []);
 
-  // Child effects run first, so opening /messages (which stamps the seen
-  // marker on mount) clears the badge in the same pass instead of one render
-  // later.
-  useEffect(() => {
-    setMessagesSeenAt(readMessagesSeenAt(user));
-  }, [user?.id, user?.user_id, user?.email]);
-
   const unseenMessages = messages.filter((m) => {
     const at = Date.parse(m?.created_at || '');
     return Number.isFinite(at) && at > messagesSeenAt;
   }).length;
 
-  const markMessagesSeen = () => {
-    const now = Date.now();
-    try {
-      window.localStorage.setItem(messagesSeenKey(user), String(now));
-    } catch {
-      // Private mode: the badge just stays until the next full page load.
-    }
-    setMessagesSeenAt(now);
-  };
+  const markMessagesSeen = () => writeMessagesSeen(seenKey);
 
   // Reading the inbox is the thing that clears the badge. Doing it here rather
   // than inside MessagesView keeps one owner for the marker, and `active` is
   // already the prop that says which page is open.
   useEffect(() => {
-    if (active === 'messages') markMessagesSeen();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active]);
+    if (active === 'messages') writeMessagesSeen(seenKey);
+  }, [active, seenKey]);
 
   // Logging out is destructive enough to deserve a confirmation: the button
   // sits right next to the user avatar in the top bar, and one stray click used
   // to end the session with no way back.
   const [logoutOpen, setLogoutOpen] = useState(false);
+
+  // Phones only (see learnerShell.css): the sidebar is a drawer opened from the
+  // top bar. While it is open the page behind it is inert and does not scroll.
+  const [navOpen, setNavOpen] = useState(false);
+  const menuButtonRef = useRef(null);
+  const navCloseRef = useRef(null);
+  useEffect(() => {
+    if (!navOpen) return undefined;
+    const menuButton = menuButtonRef.current;
+    const root = document.documentElement;
+    const previousOverflow = root.style.overflow;
+    const close = () => setNavOpen(false);
+    const onKeyDown = (e) => { if (e.key === 'Escape') close(); };
+    // Rotating or widening past the phone breakpoint brings the fixed sidebar
+    // back, so the open state must not outlive the drawer.
+    const wide = window.matchMedia?.('(min-width: 561px)');
+
+    navCloseRef.current?.focus();
+    root.style.overflow = 'hidden';
+    document.addEventListener('keydown', onKeyDown);
+    wide?.addEventListener?.('change', close);
+    return () => {
+      root.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', onKeyDown);
+      wide?.removeEventListener?.('change', close);
+      menuButton?.focus();
+    };
+  }, [navOpen]);
   const [logoutError, setLogoutError] = useState('');
 
   // Adopt a refreshed list from the shell. The old condition only copied the
@@ -192,6 +233,7 @@ export default function AppLayout({
   // Support view is one screen with the thread list inside it, so the id
   // collapses onto the nav key instead of becoming a dead route.
   const go = (key) => {
+    setNavOpen(false);
     const raw = String(key ?? '');
     const supportReply = /^support\/requests\/\d+$/.exec(raw);
     onNavigate?.(supportReply ? 'support' : raw);
@@ -311,12 +353,21 @@ export default function AppLayout({
   ];
 
   return (
-    <div className="app-shell ls">
+    <div className={`app-shell ls${navOpen ? ' is-nav-open' : ''}`}>
       <a className="a11y-skip-link" href="#main-content">{t('a11y.skipToContent')}</a>
-      <aside className="app-sidebar">
+      <aside className="app-sidebar" id="app-sidebar">
         <button type="button" className="app-sidebar-brand" onClick={() => go('dashboard')} aria-label="Go to dashboard">
           <img className="brand-icon" src="/image/logo.png" alt="SkillSpan logo" />
           <span><span className="white">Skill</span><span className="blue">Span</span></span>
+        </button>
+        <button
+          ref={navCloseRef}
+          type="button"
+          className="app-nav-close"
+          onClick={() => setNavOpen(false)}
+          aria-label={t('topbar.closeMenu')}
+        >
+          <X size={20} aria-hidden="true" />
         </button>
 
         <nav className="app-nav" aria-label="Main navigation">
@@ -344,13 +395,33 @@ export default function AppLayout({
 
         <div className="app-sidebar-footer" {...clickableProps(() => go('career-journey'))} style={{ cursor: 'pointer' }}>
           <div className="footer-label">{t('footer.readiness')}</div>
-          <div className="footer-score">{readinessScore}/100</div>
+          {readinessScore == null
+            ? <div className="footer-score footer-score-empty">—</div>
+            : <div className="footer-score">{Number.isFinite(Number(readinessScore)) ? Math.round(Number(readinessScore)) : readinessScore}/100</div>}
           <div className="footer-role">{roleLabel || t('footer.careerProfile')}</div>
         </div>
       </aside>
 
-      <div className="app-main">
+      {navOpen && <div className="app-nav-backdrop" aria-hidden="true" onClick={() => setNavOpen(false)} />}
+
+      <div className="app-main" inert={navOpen}>
         <header className="app-topbar">
+          <button
+            ref={menuButtonRef}
+            type="button"
+            className="app-menu-btn"
+            onClick={() => {
+              setNotificationsOpen(false);
+              setMessagesOpen(false);
+              setNavOpen(true);
+            }}
+            aria-label={t('topbar.openMenu')}
+            aria-expanded={navOpen}
+            aria-controls="app-sidebar"
+          >
+            <Menu size={20} aria-hidden="true" />
+            {supportWaiting && <span className="ss-nav-waiting-dot" aria-hidden="true" />}
+          </button>
           <div className="app-search">
             {Icon.search}
             <input
@@ -362,6 +433,10 @@ export default function AppLayout({
             />
           </div>
           <div className="app-topbar-right">
+            <button type="button" className="app-lang-top" lang={otherLang.code} aria-label={otherLang.name} title={otherLang.name} onClick={() => setLang(otherLang.code)}>
+              <span className="app-lang-long">{otherLang.name}</span>
+              <span className="app-lang-short">{otherLang.short}</span>
+            </button>
             <button type="button" className="app-assistant-top" onClick={() => go('assistant')}>
               <span>{t('topbar.assistant')}</span>
             </button>

@@ -40,7 +40,7 @@ Describe only what exists in this repo. Do not invent endpoints, libraries, fold
 | `src/components/learner/` | Learner workspace views, profile/settings CSS (`ps-*`) |
 | `src/components/company/` | Company shell + talent/projects/settings/profile; feature `*Api.js` modules |
 | `src/components/evidence/` | Evidence/record screens + `lib/evidenceApi.js` (Tailwind scoped here) |
-| `src/components/skillmatrix/`, `careerroles/`, `common/` | Skill matrix, career roles page, shared widgets |
+| `src/components/skillmatrix/`, `common/` | Skill matrix, shared widgets |
 | `src/test/setup.js` | Vitest setup |
 | Tests | Beside code in `__tests__/` (`*.test.js` / `*.test.jsx`) |
 | `docs/` | Sprint/story docs only |

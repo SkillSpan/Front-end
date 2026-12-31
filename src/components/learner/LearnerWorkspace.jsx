@@ -6,7 +6,6 @@ import ProjectsView from './ProjectsView';
 import ProjectDetailsView from './ProjectDetailsView';
 import AssistantView from './AssistantView';
 import MessagesView from './MessagesView';
-import MentorView from './MentorView';
 import SupportView from './SupportView';
 import ProfileView from './ProfileView';
 import SettingsView from './SettingsView';
@@ -55,7 +54,7 @@ export default function LearnerWorkspace({ initialView='career-journey', onNavig
   const [apiError, setApiError] = useState('');
   const [roles, setRoles] = useState(() => collection(cachedWorkspaceAnswer('/api/v1/career-roles?page=1&per_page=15')));
   const [projects, setProjects] = useState(() => collection(cachedWorkspaceAnswer('/api/v1/projects')));
-  const [recommendations, setRecommendations] = useState(() => collection(cachedWorkspaceAnswer('/api/v1/recommendations?page=1&per_page=15')));
+  const [, setRecommendations] = useState(() => collection(cachedWorkspaceAnswer('/api/v1/recommendations?page=1&per_page=15')));
   const [readiness, setReadiness] = useState(() => cachedDecision('/api/v1/readiness/latest'));
   const [activeCareerRole, setActiveCareerRole] = useState(null);
   const [intelligence, setIntelligence] = useState(() => cachedDecision('/api/v1/intelligence/latest'));
@@ -186,7 +185,6 @@ export default function LearnerWorkspace({ initialView='career-journey', onNavig
   const readinessScore = Number(readiness?.score ?? readiness?.readiness_score ?? 0) || 0;
   const rolePayload = activeCareerRole?.career_role ?? activeCareerRole?.role ?? activeCareerRole;
   const roleLabel = rolePayload?.title || readiness?.role_title || readiness?.roleTitle || '';
-  const title = useMemo(() => user?.name || user?.full_name || 'Learner', [user]);
 
   useEffect(() => {
     setView(initialView);
@@ -261,8 +259,8 @@ export default function LearnerWorkspace({ initialView='career-journey', onNavig
   // `/readiness` and `/intelligence` carry no role title, so the header label
   // comes from the role payload the workspace already resolved.
   const journey = <div className="flex h-full flex-col">
-    <div className="mx-8 mt-5 rounded-xl border border-slate-200 bg-white p-4 text-sm">
-      <p>{profile?.primary_career_role_id == null ? L('Choose a career goal to start your career journey.') : L('Current career goal: {role}', { role: roleLabel || L('Selected role') })}</p>
+    <div className="mx-4 md:mx-8 mt-4 md:mt-5 rounded-xl border border-slate-200 bg-white p-4 text-sm">
+      <p className="text-slate-700">{profile?.primary_career_role_id == null ? L('Choose a career goal to start your career journey.') : L('Current career goal: {role}', { role: roleLabel || L('Selected role') })}</p>
       <button type="button" onClick={() => go('roles')} className="mt-2 font-semibold text-blue-700">{profile?.primary_career_role_id == null ? L('Choose Career Goal') : L('Change Career Goal')}</button>
       {profile?.primary_career_role_id != null && rolePayload?.id != null && <CareerGoalControl key={profile.primary_career_role_id} role={rolePayload} currentGoalId={profile.primary_career_role_id} onCalculate={calculateGoalAnalysis} busy={goalBusy} />}
     </div>
@@ -303,7 +301,7 @@ export default function LearnerWorkspace({ initialView='career-journey', onNavig
       flushContent
       contentClassName={view === 'assistant' ? 'workspace-assistant-content' : 'workspace-content'}
     >
-      {loading && <div className="learner-loading">{t('workspace.loading')}</div>}
+      {loading && <div className="learner-loading" role="status"><span className="learner-loading-text">{t('workspace.loading')}</span></div>}
       {apiError && <div className="learner-api-note">{apiError === 'workspace.partialError' ? t('workspace.partialError') : apiError}</div>}
       <div className="learner-content">{content()}</div>
     </AppLayout>

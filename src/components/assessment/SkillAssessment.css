@@ -355,7 +355,7 @@
   border-radius: 12px;
   padding: 16px 18px;
   cursor: pointer;
-  text-align: left;
+  text-align: start;
   font: inherit;
   transition: border-color 0.15s ease, background 0.15s ease;
 }
@@ -703,4 +703,16 @@
     max-width: none;
     margin: 8px 0 0;
   }
+}
+
+/* Phones: the nested padding left the answer text only a few pixels. */
+@media (max-width: 560px) {
+  html body .skill-assessment-page .sa-main { padding-left: 14px; padding-right: 14px; }
+  html body .skill-assessment-page .sa-question-card { padding: 20px 14px; }
+  html body .skill-assessment-page .sa-option { gap: 10px; padding: 12px; }
+}
+
+/* Stacked layout: the question comes first, the skill list and tips follow it. */
+@media (max-width: 1080px) {
+  html body .skill-assessment-page .sa-main { order: -1; }
 }

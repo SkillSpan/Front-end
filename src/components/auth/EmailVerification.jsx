@@ -1,7 +1,10 @@
 import { useState, useEffect } from 'react';
 import './EmailVerification.css';
+import { useI18n } from "../../i18n/useI18n";
+import { L } from "../../i18n/useUiText";
 
 const EmailVerification = ({ onContinueToSetup, onResendEmail }) => {
+  useI18n(); // re-render when the language changes
   const [timer, setTimer] = useState(0);
   const [message, setMessage] = useState({ text: '', type: '' });
 
@@ -21,12 +24,12 @@ const EmailVerification = ({ onContinueToSetup, onResendEmail }) => {
     setResending(true);
     setMessage({ text: '', type: '' });
     try {
-      if (typeof onResendEmail !== 'function') throw new Error('Unable to resend the code. Please try again.');
+      if (typeof onResendEmail !== 'function') throw new Error(L("Unable to resend the code. Please try again."));
       await onResendEmail();
       setTimer(60);
-      setMessage({ text: 'A new verification code has been sent to your email.', type: 'success' });
+      setMessage({ text: L("A new verification code has been sent to your email."), type: 'success' });
     } catch (error) {
-      setMessage({ text: error?.message || 'Unable to resend the code. Please try again.', type: 'error' });
+      setMessage({ text: error?.message || L("Unable to resend the code. Please try again."), type: 'error' });
     } finally {
       setResending(false);
     }
@@ -39,38 +42,38 @@ const EmailVerification = ({ onContinueToSetup, onResendEmail }) => {
           <div className="sidebar-brand">SkillSpan</div>
           <div className="sidebar-content">
             <h2>
-              Start Your
+              {L("Start Your")}
               <br />
-              Career Journey
+              {L("Career Journey")}
             </h2>
             <p className="sidebar-desc">
-              From education to your first opportunity in clear, verified steps
+              {L("From education to your first opportunity in clear, verified steps")}
             </p>
 
             <ul className="features-list">
               <li>
                 <span className="icon">
-                  <img src="/image/2.png" alt="Readiness" />
+                  <img src="/image/2.png" alt={L("Readiness")} />
                 </span>
-                <span>Assess your real readiness</span>
+                <span>{L("Assess your real readiness")}</span>
               </li>
               <li>
                 <span className="icon">
-                  <img src="/image/3.png" alt="Roadmap" />
+                  <img src="/image/3.png" alt={L("Roadmap")} />
                 </span>
-                <span>A roadmap built for you</span>
+                <span>{L("A roadmap built for you")}</span>
               </li>
               <li>
                 <span className="icon">
-                  <img src="/image/4.png" alt="Projects" />
+                  <img src="/image/4.png" alt={L("Projects")} />
                 </span>
-                <span>Real projects from companies</span>
+                <span>{L("Real projects from companies")}</span>
               </li>
               <li>
                 <span className="icon">
-                  <img src="/image/5.png" alt="Record" />
+                  <img src="/image/5.png" alt={L("Record")} />
                 </span>
-                <span>A verified professional record</span>
+                <span>{L("A verified professional record")}</span>
               </li>
             </ul>
           </div>
@@ -79,11 +82,11 @@ const EmailVerification = ({ onContinueToSetup, onResendEmail }) => {
         <div className="form-right verification-container">
           <div className="email-icon-box" aria-hidden="true" />
 
-          <h1 className="verification-title">Check your email</h1>
+          <h1 className="verification-title">{L("Check your email")}</h1>
           <p className="verification-desc">
-            We sent a verification code to your email address.
+            {L("We sent a verification code to your email address.")}
             <br />
-            Enter the code on the next screen to verify your account.
+            {L("Enter the code on the next screen to verify your account.")}
           </p>
 
           {message.text && (
@@ -93,20 +96,20 @@ const EmailVerification = ({ onContinueToSetup, onResendEmail }) => {
           )}
 
           <button className="btn-continue-setup" onClick={onContinueToSetup}>
-            Enter Verification Code
+            {L("Enter Verification Code")}
           </button>
 
           <div className="resend-wrapper">
             {canResend ? (
               <p className="resend-text">
-                Didn't receive it?{' '}
+                {L("Didn't receive it?")}{' '}
                 <button type="button" className="btn-resend-link" onClick={handleResend}>
-                  Resend code
+                  {L("Resend code")}
                 </button>
               </p>
             ) : (
               <p className="resend-text disabled">
-                {resending ? 'Sending verification code…' : <>Didn't receive it? Resend code in <span className="timer-count">{timer}s</span></>}
+                {resending ? L("Sending verification code…") : <>{L("Didn't receive it? Resend code in")}{" "}<span className="timer-count">{timer}s</span></>}
               </p>
             )}
           </div>

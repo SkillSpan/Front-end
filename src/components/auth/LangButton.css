@@ -1,0 +1,22 @@
+/* Inside the dark top bars of the assessment screens. */
+.topbar-lang {
+  flex-shrink: 0;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font-family: 'IBM Plex Sans Arabic', 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.topbar-lang:hover { background: rgba(255, 255, 255, 0.1); }
+/* Phones: the screen title gives up its room so nothing in the bar overlaps. */
+@media (max-width: 560px) {
+  .assessment-topbar, .assessment-starting-topbar, .sa-topbar, .assessment-complete-topbar { flex-wrap: wrap; row-gap: 10px; }
+  .assessment-starting-topbar, .assessment-complete-topbar { padding-inline: 16px; }
+  html body .assessment-topbar-title, html body .sa-topbar-title,
+  html body .assessment-topbar-divider, html body .sa-topbar-divider { display: none; }
+}

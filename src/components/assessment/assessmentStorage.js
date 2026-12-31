@@ -125,3 +125,37 @@ export const saveQuestionBankRaw = (assessment) => {
 };
 
 export const clearQuestionBank = () => saveQuestionBankRaw(null);
+
+/** True while this tab holds an assessment with answers that was not submitted. */
+export const hasAssessmentInProgress = () =>
+  !!loadAssessmentId() && countAnswered(loadSavedAnswers()) > 0 && !loadSubmissionResult();
+
+const OWNER_KEY = 'skillspan_assessment_owner';
+
+/** Drops everything this tab holds about an assessment (called on logout). */
+export const clearAssessmentData = () => {
+  clearSavedAnswers();
+  clearAssessmentId();
+  clearSubmissionResult();
+  clearQuestionBank();
+  try {
+    sessionStorage.removeItem(OWNER_KEY);
+  } catch {
+    // ignore
+  }
+};
+
+/**
+ * Called on sign-in. An expired session keeps the answers (the server does not
+ * return them), so they are dropped here if a different account signs in.
+ */
+export const claimAssessmentData = (userId) => {
+  if (userId === null || userId === undefined) return;
+  try {
+    const owner = sessionStorage.getItem(OWNER_KEY);
+    if (owner && owner !== String(userId)) clearAssessmentData();
+    sessionStorage.setItem(OWNER_KEY, String(userId));
+  } catch {
+    // Storage is unavailable, so there is nothing to protect.
+  }
+};

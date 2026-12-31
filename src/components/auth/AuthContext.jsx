@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { clearSession, getStoredUser, isAuthenticated, onSessionExpired } from '../../api';
+import { clearAssessmentData } from '../assessment/assessmentStorage';
 
 const AuthContext = createContext(null);
 
@@ -25,6 +26,7 @@ export function AuthProvider({ children }) {
 
   const logout = () => {
     clearSession();
+    clearAssessmentData();
     setAuthUser(null);
     setSessionExpired(false);
   };

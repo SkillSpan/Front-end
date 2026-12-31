@@ -101,7 +101,7 @@ export default function EvidenceAnalysis({ analysis }) {
           <ol className="m-0 list-none space-y-2 p-0">
             {questions.map((item, index) => (
               <li key={item} className="flex gap-2 text-xs leading-5 text-[#344054]">
-                <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#eff4ff] text-[10px] font-bold text-[#2f5bea]">
+                <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#eff4ff] text-[11px] font-bold text-[#2f5bea]">
                   {index + 1}
                 </span>
                 <span>{item}</span>

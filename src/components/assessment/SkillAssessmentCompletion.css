@@ -239,27 +239,6 @@
   color: #d97706;
 }
 
-.assessment-completion-note {
-  background: #eef0ff;
-  border: 1px solid #dfe3fb;
-  border-radius: 14px;
-  padding: 16px 18px;
-}
-
-.assessment-completion-note strong {
-  display: block;
-  font-size: 0.85rem;
-  color: #4338ca;
-  margin-bottom: 6px;
-}
-
-.assessment-completion-note p {
-  margin: 0;
-  font-size: 0.8rem;
-  line-height: 1.6;
-  color: #4b4f8f;
-}
-
 /* ------------------------------------------------------------------ */
 /* Responsive                                                          */
 /* ------------------------------------------------------------------ */

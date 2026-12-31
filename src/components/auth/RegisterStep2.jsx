@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import './RegisterStep2.css';
 import { clickableProps } from '../../utils/a11y';
+import { useI18n } from "../../i18n/useI18n";
+import { L } from "../../i18n/useUiText";
 
 const RegisterStep2 = ({ onNextSuccess, onBack, introText }) => {
+  useI18n(); // re-render when the language changes
   // The default value is null to avoid selecting the learner option automatically
   const [academicStatus, setAcademicStatus] = useState(null); 
   const [error, setError] = useState('');
@@ -15,7 +18,7 @@ const RegisterStep2 = ({ onNextSuccess, onBack, introText }) => {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!academicStatus) {
-      setError('Please select your academic status before proceeding.');
+      setError(L("Please select your academic status before proceeding."));
       return;
     }
     if (onNextSuccess) {
@@ -30,27 +33,27 @@ const RegisterStep2 = ({ onNextSuccess, onBack, introText }) => {
         <div className="sidebar-left">
           <div className="sidebar-brand">SkillSpan</div>
           <div className="sidebar-content">
-            <h2>Start Your<br />Career&nbsp;Journey</h2>
+            <h2>{L("Start Your")}<br />{L("Career Journey")}</h2>
             <p className="sidebar-desc">
-              From education to your first opportunity in clear, verified steps
+              {L("From education to your first opportunity in clear, verified steps")}
             </p>
 
             <ul className="features-list">
               <li>
-                <span className="icon"><img src="/image/icon-readiness.png" alt="Readiness" /></span>
-                <span>Assess your real readiness</span>
+                <span className="icon"><img src="/image/icon-readiness.png" alt={L("Readiness")} /></span>
+                <span>{L("Assess your real readiness")}</span>
               </li>
               <li>
-                <span className="icon"><img src="/image/icon-roadmap.png" alt="Roadmap" /></span>
-                <span>A roadmap built for you</span>
+                <span className="icon"><img src="/image/icon-roadmap.png" alt={L("Roadmap")} /></span>
+                <span>{L("A roadmap built for you")}</span>
               </li>
               <li>
-                <span className="icon"><img src="/image/icon-projects.png" alt="Projects" /></span>
-                <span>Real projects from companies</span>
+                <span className="icon"><img src="/image/icon-projects.png" alt={L("Projects")} /></span>
+                <span>{L("Real projects from companies")}</span>
               </li>
               <li>
-                <span className="icon"><img src="/image/icon-record.png" alt="Record" /></span>
-                <span>A verified professional record</span>
+                <span className="icon"><img src="/image/icon-record.png" alt={L("Record")} /></span>
+                <span>{L("A verified professional record")}</span>
               </li>
             </ul>
           </div>
@@ -59,7 +62,7 @@ const RegisterStep2 = ({ onNextSuccess, onBack, introText }) => {
         {/* Right Form Container */}
         <div className="form-right">
           <div className="step-header">
-            <span className="step-title">STEP 2 OF 3</span>
+            <span className="step-title">{L("STEP 2 OF 3")}</span>
             <span className="step-percent">66%</span>
           </div>
           <div className="progress-bar">
@@ -67,9 +70,9 @@ const RegisterStep2 = ({ onNextSuccess, onBack, introText }) => {
           </div>
 
           <div className="form-heading">
-            <span className="sub-tag">ACADEMIC STATUS</span>
-            <h1>Where are you right now?</h1>
-            <p>This helps us tailor your experience</p>
+            <span className="sub-tag">{L("ACADEMIC STATUS")}</span>
+            <h1>{L("Where are you right now?")}</h1>
+            <p>{L("This helps us tailor your experience")}</p>
           </div>
 
           {introText && (
@@ -88,7 +91,7 @@ const RegisterStep2 = ({ onNextSuccess, onBack, introText }) => {
 
           {error && <div className="server-error-banner">{error}</div>}
 
-          <div className="options-container" role="radiogroup" aria-label="Academic status">
+          <div className="options-container" role="radiogroup" aria-label={L("Academic status")}>
             {/* Student Card */}
             <div
               className={`option-card ${academicStatus === 'student' ? 'selected-card' : ''}`}
@@ -96,8 +99,8 @@ const RegisterStep2 = ({ onNextSuccess, onBack, introText }) => {
             >
               <div className="option-icon" aria-hidden="true"></div>
               <div className="option-text">
-                <h3>Student</h3>
-                <p>Currently pursuing my degree</p>
+                <h3>{L("Student")}</h3>
+                <p>{L("Currently pursuing my degree")}</p>
               </div>
             </div>
 
@@ -108,20 +111,20 @@ const RegisterStep2 = ({ onNextSuccess, onBack, introText }) => {
             >
               <div className="option-icon" aria-hidden="true"></div>
               <div className="option-text">
-                <h3>Graduate</h3>
-                <p>Completed my academic studies</p>
+                <h3>{L("Graduate")}</h3>
+                <p>{L("Completed my academic studies")}</p>
               </div>
             </div>
 
             {/* Professional Card */}
             <div
-              className={`option-card ${academicStatus === 'professional' ? 'selected-card' : ''}`}
-              {...clickableProps(() => handleSelect('professional'), 'radio')} aria-checked={academicStatus === 'professional'}
+              className={`option-card ${academicStatus === 'employed' ? 'selected-card' : ''}`}
+              {...clickableProps(() => handleSelect('employed'), 'radio')} aria-checked={academicStatus === 'employed'}
             >
               <div className="option-icon" aria-hidden="true"></div>
               <div className="option-text">
-                <h3>Professional</h3>
-                <p>Currently working in a professional role</p>
+                <h3>{L("Professional")}</h3>
+                <p>{L("Currently working in a professional role")}</p>
               </div>
             </div>
           </div>
@@ -130,10 +133,10 @@ const RegisterStep2 = ({ onNextSuccess, onBack, introText }) => {
           <div className="action-buttons">
             <button type="button" className="btn-back" onClick={onBack}>
               <svg className="btn-arrow" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12H3M10 5l-7 7 7 7" /></svg>
-              Back
+              {L("Back")}
             </button>
             <button type="button" className="btn-next-step" onClick={handleSubmit}>
-              Next
+              {L("Next")}
               <svg className="btn-arrow" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12h18M14 5l7 7-7 7" /></svg>
             </button>
           </div>

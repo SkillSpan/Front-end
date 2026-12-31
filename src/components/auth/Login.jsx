@@ -6,6 +6,8 @@ import { GOOGLE_LOGIN_ENABLED } from '../../config';
 import { isTermsRequiredError } from '../../utils/googleAuth';
 import { useGoogleSignIn } from './useGoogleSignIn';
 import { useLoginLockout } from './useLoginLockout';
+import { useI18n } from "../../i18n/useI18n";
+import { L } from "../../i18n/useUiText";
 
 // One screen, two accounts.
 //
@@ -22,7 +24,7 @@ const ROLES = {
   student: {
     id: 'student',
     label: 'Student',
-    heading: <>Start Your<br />Career&nbsp;Journey</>,
+    heading: ['Start Your', 'Career Journey'],
     desc: 'From education to your first opportunity in clear, verified steps',
     features: [
       { icon: '/image/icon-readiness.png', text: 'Assess your real readiness' },
@@ -34,7 +36,7 @@ const ROLES = {
   company: {
     id: 'company',
     label: 'Company',
-    heading: <>Hire Verified<br />Talent</>,
+    heading: ['Hire Verified', 'Talent'],
     desc: 'Post real projects and follow every application in one place',
     features: [
       { icon: '/image/icon-readiness.png', text: 'Access top talent' },
@@ -53,6 +55,7 @@ const Login = ({
   onLoginSuccess,
   onNewGoogleUser,
 }) => {
+  useI18n(); // re-render when the language changes
   const [role, setRole] = useState(ROLES[initialRole] ? initialRole : 'student');
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [errors, setErrors] = useState({});
@@ -94,7 +97,7 @@ const Login = ({
         if (onNewGoogleUser) onNewGoogleUser(credential);
         return;
       }
-      setGoogleError(err.message || 'Google sign-in failed. Please try again.');
+      setGoogleError(err.message || L("Google sign-in failed. Please try again."));
     }
   };
 
@@ -113,14 +116,14 @@ const Login = ({
 
     // Validate the email address
     if (!formData.email.trim()) {
-      newErrors.email = 'Email address is required';
+      newErrors.email = L("Email address is required");
     } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      newErrors.email = 'Please enter a valid email address';
+      newErrors.email = L("Please enter a valid email address");
     }
 
     // Validate the password
     if (!formData.password) {
-      newErrors.password = 'Password is required';
+      newErrors.password = L("Password is required");
     }
 
     return newErrors;
@@ -163,7 +166,7 @@ const Login = ({
         });
         setErrors(fieldErrors);
       } else {
-        setErrors({ general: err.message || 'Invalid email or password. Please try again.' });
+        setErrors({ general: err.message || L("Invalid email or password. Please try again.") });
       }
     }
   };
@@ -180,14 +183,14 @@ const Login = ({
             <span>SkillSpan</span>
           </div>
           <div className="sidebar-content">
-            <h2>{copy.heading}</h2>
-            <p className="sidebar-desc">{copy.desc}</p>
+            <h2>{L(copy.heading[0])}<br />{L(copy.heading[1])}</h2>
+            <p className="sidebar-desc">{L(copy.desc)}</p>
 
             <ul className="features-list">
               {copy.features.map((feature) => (
                 <li key={feature.text}>
                   <span className="icon"><img src={feature.icon} alt="" /></span>
-                  <span>{feature.text}</span>
+                  <span>{L(feature.text)}</span>
                 </li>
               ))}
             </ul>
@@ -196,12 +199,12 @@ const Login = ({
 
         <div className="form-right">
           {onBack && (
-            <button className="back-to-home-btn" onClick={onBack}>← Back to Home</button>
+            <button className="back-to-home-btn" onClick={onBack}>{L("← Back to Home")}</button>
           )}
 
           <div className="login-icon-box" aria-hidden="true" />
 
-          <div className="role-switch" role="tablist" aria-label="Account type">
+          <div className="role-switch" role="tablist" aria-label={L("Account type")}>
             {Object.values(ROLES).map((option) => (
               <button
                 key={option.id}
@@ -211,14 +214,14 @@ const Login = ({
                 className={`role-switch-btn${role === option.id ? ' is-active' : ''}`}
                 onClick={() => handleRoleChange(option.id)}
               >
-                {option.label}
+                {L(option.label)}
               </button>
             ))}
           </div>
 
-          <h1 className="login-heading">Log in to your account</h1>
+          <h1 className="login-heading">{L("Log in to your account")}</h1>
           <p className="new-here-text">
-            New here? <button type="button" onClick={onSwitchToRegister} className="link-action a11y-reset-btn">Create a new account</button>
+            {L("New here?")}{" "}<button type="button" onClick={onSwitchToRegister} className="link-action a11y-reset-btn">{L("Create a new account")}</button>
           </p>
 
           <form className="login-form" onSubmit={handleLogin} noValidate>
@@ -226,13 +229,13 @@ const Login = ({
             {errors.general && <div className="error-alert">{errors.general}</div>}
 
             <div className="input-group">
-              <label htmlFor="login-email">Email Address</label>
+              <label htmlFor="login-email">{L("Email Address")}</label>
               <input
                 id="login-email"
                 name="email"
                 type="email"
                 className={`login-input ${errors.email ? 'input-error' : ''}`}
-                placeholder="Email Address"
+                placeholder={L("Email Address")}
                 value={formData.email}
                 onChange={handleChange}
                 autoComplete="email"
@@ -241,14 +244,14 @@ const Login = ({
             </div>
 
             <div className="input-group">
-              <label htmlFor="login-password">Enter your password</label>
+              <label htmlFor="login-password">{L("Enter your password")}</label>
               <div className="password-field">
                 <input
                   id="login-password"
                   name="password"
                   type={showPassword ? 'text' : 'password'}
                   className={`login-input ${errors.password ? 'input-error' : ''}`}
-                  placeholder="Password"
+                  placeholder={L("Password")}
                   value={formData.password}
                   onChange={handleChange}
                   autoComplete="current-password"
@@ -257,7 +260,7 @@ const Login = ({
                   type="button"
                   className="toggle-password-btn"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={showPassword ? L("Hide password") : L("Show password")}
                 >
                   {showPassword ? (
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -276,12 +279,12 @@ const Login = ({
             </div>
 
             <div className="forgot-container">
-              Forgot password?{' '}
+              {L("Forgot password?")}{' '}
               <button type="button"
                 className="link-action reset-link a11y-reset-btn"
                 onClick={() => onForgotPassword && onForgotPassword(role)}
               >
-                Reset password
+                {L("Reset password")}
               </button>
             </div>
 
@@ -294,7 +297,7 @@ const Login = ({
                     <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
                     <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
                   </svg>
-                  Continue with Google
+                  {L("Continue with Google")}
                 </button>
                 <div
                   ref={googleOverlayRef}
@@ -307,7 +310,7 @@ const Login = ({
                   }}
                 />
                 {isGoogleSubmitting && (
-                  <div style={{ color: '#94a3b8', fontSize: '0.8rem', marginTop: '6px', textAlign: 'center' }}>Signing in...</div>
+                  <div style={{ color: '#94a3b8', fontSize: '0.8rem', marginTop: '6px', textAlign: 'center' }}>{L("Signing in...")}</div>
                 )}
                 {googleError && (
                   <div className="error-text" style={{ marginTop: '6px', textAlign: 'center' }}>{googleError}</div>
@@ -316,7 +319,7 @@ const Login = ({
             )}
 
             <button type="submit" className="btn-login" disabled={isSubmitting || lockout.locked}>
-              {isSubmitting ? 'Logging in...' : lockout.buttonLabel || 'Log in'}
+              {isSubmitting ? L("Logging in...") : lockout.buttonLabel || L("Log in")}
             </button>
           </form>
         </div>

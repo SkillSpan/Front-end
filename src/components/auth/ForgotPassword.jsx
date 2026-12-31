@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
 import './ForgotPassword.css';
 import { forgotPassword } from '../../api';
+import { useI18n } from "../../i18n/useI18n";
+import { L } from "../../i18n/useUiText";
 
 const ForgotPassword = ({ onBackToLogin, onContinueToVerify }) => {
+  useI18n(); // re-render when the language changes
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -12,10 +15,10 @@ const ForgotPassword = ({ onBackToLogin, onContinueToVerify }) => {
     e.preventDefault();
 
     if (!email.trim()) {
-      setError('Email address is required');
+      setError(L("Email address is required"));
       return;
     } else if (!/\S+@\S+\.\S+/.test(email)) {
-      setError('Please enter a valid email address');
+      setError(L("Please enter a valid email address"));
       return;
     }
 
@@ -25,7 +28,7 @@ const ForgotPassword = ({ onBackToLogin, onContinueToVerify }) => {
       await forgotPassword(email.trim());
       setIsSubmitted(true);
     } catch (err) {
-      setError(err.message || 'Unable to send the reset code. Please try again.');
+      setError(err.message || L("Unable to send the reset code. Please try again."));
     } finally {
       setIsSubmitting(false);
     }
@@ -37,27 +40,27 @@ const ForgotPassword = ({ onBackToLogin, onContinueToVerify }) => {
         <div className="sidebar-left">
           <div className="sidebar-brand">SkillSpan</div>
           <div className="sidebar-content">
-            <h2>Start Your<br />Career&nbsp;Journey</h2>
+            <h2>{L("Start Your")}<br />{L("Career Journey")}</h2>
             <p className="sidebar-desc">
-              From education to your first opportunity in clear, verified steps
+              {L("From education to your first opportunity in clear, verified steps")}
             </p>
 
             <ul className="features-list">
               <li>
-                <span className="icon"><img src="/image/icon-readiness.png" alt="Readiness" /></span>
-                <span>Assess your real readiness</span>
+                <span className="icon"><img src="/image/icon-readiness.png" alt={L("Readiness")} /></span>
+                <span>{L("Assess your real readiness")}</span>
               </li>
               <li>
-                <span className="icon"><img src="/image/icon-roadmap.png" alt="Roadmap" /></span>
-                <span>A roadmap built for you</span>
+                <span className="icon"><img src="/image/icon-roadmap.png" alt={L("Roadmap")} /></span>
+                <span>{L("A roadmap built for you")}</span>
               </li>
               <li>
-                <span className="icon"><img src="/image/icon-projects.png" alt="Projects" /></span>
-                <span>Real projects from companies</span>
+                <span className="icon"><img src="/image/icon-projects.png" alt={L("Projects")} /></span>
+                <span>{L("Real projects from companies")}</span>
               </li>
               <li>
-                <span className="icon"><img src="/image/icon-record.png" alt="Record" /></span>
-                <span>A verified professional record</span>
+                <span className="icon"><img src="/image/icon-record.png" alt={L("Record")} /></span>
+                <span>{L("A verified professional record")}</span>
               </li>
             </ul>
           </div>
@@ -68,11 +71,11 @@ const ForgotPassword = ({ onBackToLogin, onContinueToVerify }) => {
             <>
               <div className="fp-icon fp-icon-mail" aria-hidden="true" />
 
-              <h1 className="forgot-heading fp-heading fp-heading-sent">Check your email</h1>
+              <h1 className="forgot-heading fp-heading fp-heading-sent">{L("Check your email")}</h1>
               <p className="forgot-subtitle fp-subtitle fp-subtitle-sent">
-                A 6-digit reset code has been sent to your email address <strong>{email}</strong>.
-                {' '}Please check your inbox (and spam folder) and enter the code on the next screen.
-                {' '}The code will expire in 10 minutes.
+                {L("A 6-digit reset code has been sent to your email address")}{" "}<strong>{email}</strong>.
+                {' '}{L("Please check your inbox (and spam folder) and enter the code on the next screen.")}
+                {' '}{L("The code will expire in 10 minutes.")}
               </p>
 
               <button
@@ -80,16 +83,16 @@ const ForgotPassword = ({ onBackToLogin, onContinueToVerify }) => {
                 className="btn-send-link fp-btn"
                 onClick={() => onContinueToVerify && onContinueToVerify(email)}
               >
-                Continue to Verify
+                {L("Continue to Verify")}
               </button>
             </>
           ) : (
             <>
               <div className="fp-icon fp-icon-lock" aria-hidden="true" />
 
-              <h1 className="forgot-heading fp-heading">Reset Your Password</h1>
+              <h1 className="forgot-heading fp-heading">{L("Reset Your Password")}</h1>
               <p className="forgot-subtitle fp-subtitle">
-                Please enter the email address associated with your account, and we will send you a password reset link.
+                {L("Please enter the email address associated with your account, and we will send you a password reset link.")}
               </p>
 
               <form className="fp-form" onSubmit={handleSubmit} noValidate>
@@ -97,8 +100,8 @@ const ForgotPassword = ({ onBackToLogin, onContinueToVerify }) => {
                   <input
                     type="email"
                     className={`forgot-input ${error ? 'input-error' : ''}`}
-                    placeholder="Email Address"
-                    aria-label="Email Address"
+                    placeholder={L("Email Address")}
+                    aria-label={L("Email Address")}
                     value={email}
                     onChange={(e) => {
                       setEmail(e.target.value);
@@ -109,11 +112,11 @@ const ForgotPassword = ({ onBackToLogin, onContinueToVerify }) => {
                 </div>
 
                 <button type="submit" className="btn-send-link fp-btn" disabled={isSubmitting}>
-                  {isSubmitting ? 'Sending...' : 'Send Reset Link'}
+                  {isSubmitting ? L("Sending...") : L("Send Reset Link")}
                 </button>
 
                 <div className="back-link-container fp-back">
-                  <button type="button" onClick={onBackToLogin} className="link-action a11y-reset-btn">← Back to Log in</button>
+                  <button type="button" onClick={onBackToLogin} className="link-action a11y-reset-btn">{L("← Back to Log in")}</button>
                 </div>
               </form>
             </>

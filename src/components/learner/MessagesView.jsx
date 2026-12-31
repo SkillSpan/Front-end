@@ -29,11 +29,11 @@ function formatWhen(iso) {
   if (Number.isNaN(date.getTime())) return "";
   const minutes = Math.round((Date.now() - date.getTime()) / 60000);
   if (minutes < 1) return L("just now");
-  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 60) return L("{n}m ago", { n: minutes });
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return L("{n}h ago", { n: hours });
   const days = Math.round(hours / 24);
-  if (days < 7) return `${days}d ago`;
+  if (days < 7) return L("{n}d ago", { n: days });
   return date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
@@ -69,13 +69,14 @@ function MessageCard({ row }) {
             {company}
           </p>
           <p className="text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8] mt-[1px]">
-            {sender ? `${sender} · ` : ""}
+            {sender ? <><bdi>{sender}</bdi> · </> : ""}
             <span data-testid="learner-message-when">{formatWhen(row?.created_at)}</span>
           </p>
         </div>
       </header>
       <p
         data-testid="learner-message-body"
+        dir="auto"
         className="text-[12.5px] leading-[1.65] text-[#334155] whitespace-pre-wrap break-words"
       >
         {row?.message}

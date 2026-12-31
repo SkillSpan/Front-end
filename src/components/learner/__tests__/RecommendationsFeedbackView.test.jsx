@@ -146,6 +146,16 @@ describe('recommendation feedback actions', () => {
     expect(screen.getByRole('button', { name: 'Rate 5' })).toHaveAttribute('aria-pressed', 'false');
   });
 
+  it('marks the rating the list returns', async () => {
+    getTypedRecommendations.mockResolvedValue({
+      items: [{ ...ROLE, rating: 3 }], page: 1, lastPage: 1, limitingReasons: [], nextActions: [],
+    });
+    mount();
+    fireEvent.click(await screen.findByRole('tab', { name: /Roles/i }));
+    expect(await screen.findByRole('button', { name: 'Rate 3' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Rate 4' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
   it('does not mark a rating the server refused', async () => {
     sendRecommendationEvent.mockRejectedValueOnce({ status: 422, message: 'Could not rate' });
     mount();

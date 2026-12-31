@@ -418,7 +418,7 @@ function RoleDetailPanel({ role, onBack, onSaveToggle, currentGoalId, onGoalSele
 
       {/* Role Summary Card */}
       <div className="rounded-[16px] border border-[#e8eaf0] bg-white p-[24px] mb-[16px]">
-        <div className="flex items-start justify-between gap-[16px]">
+        <div className="role-detail-head flex items-start justify-between gap-[16px]">
           <div className="flex-1">
             <div className="flex items-center gap-[8px] mb-[8px] flex-wrap">
               <span
@@ -484,7 +484,7 @@ function RoleDetailPanel({ role, onBack, onSaveToggle, currentGoalId, onGoalSele
                   >
                     {readiness == null ? "—" : readiness}
                   </span>
-                  <span className="font-['Inter:Regular',sans-serif] text-[10px] text-[#94a3b8] block">
+                  <span className="font-['Inter:Regular',sans-serif] text-[11px] text-[#94a3b8] block">
                     {readiness == null ? "" : "/ 100"}
                   </span>
                 </div>
@@ -552,7 +552,7 @@ function RoleDetailPanel({ role, onBack, onSaveToggle, currentGoalId, onGoalSele
       </div>
 
       {/* Skill Requirements */}
-      <div className="rounded-[16px] border border-[#e8eaf0] bg-white overflow-x-auto mb-[16px] role-requirements" role="region" aria-label="Skill requirements" tabIndex={0}>
+      <div className="rounded-[16px] border border-[#e8eaf0] bg-white overflow-x-auto mb-[16px] role-requirements" role="region" aria-label={L("Skill requirements")} tabIndex={0}>
         <div className="flex items-center justify-between px-[20px] py-[16px] border-b border-[#f1f3fa]">
           <div>
             <h3 className="font-['Inter:Bold',sans-serif] font-bold text-[15px] text-[#0a0b14]">{L("Skill Requirements")}</h3>
@@ -626,12 +626,12 @@ function RoleCard({ role, onSelect, onSaveToggle, requirements: loadedRequiremen
         <div className="flex-1">
           <div className="flex items-center gap-[6px] mb-[8px] flex-wrap">
             <span
-              className={`text-[10px] font-['Inter:Medium',sans-serif] font-medium px-[7px] py-[2px] rounded-full ${categoryColor(role.category)}`}
+              className={`text-[11px] font-['Inter:Medium',sans-serif] font-medium px-[7px] py-[2px] rounded-full ${categoryColor(role.category)}`}
             >
               {role.category}
             </span>
             {/* Version indicator */}
-            <span className="text-[10px] font-['Inter:Medium',sans-serif] font-medium px-[7px] py-[2px] rounded-full bg-[rgba(100,116,139,0.08)] text-[#64748b] flex items-center gap-[4px]">
+            <span className="text-[11px] font-['Inter:Medium',sans-serif] font-medium px-[7px] py-[2px] rounded-full bg-[rgba(100,116,139,0.08)] text-[#64748b] flex items-center gap-[4px]">
               <svg aria-hidden="true" focusable="false" width="9" height="9" viewBox="0 0 10 10" fill="none">
                 <circle cx="5" cy="5" r="4" stroke="#64748b" strokeWidth="1" />
                 <path d="M5 3v2.5l1.5 1" stroke="#64748b" strokeWidth="1" strokeLinecap="round" />
@@ -645,7 +645,7 @@ function RoleCard({ role, onSelect, onSaveToggle, requirements: loadedRequiremen
         </div>
         <button
           disabled={role.isSaving}
-          aria-label={role.isSaved ? `Unsave ${role.title}` : `Save ${role.title}`}
+          aria-label={role.isSaved ? L("Unsave {role}", { role: role.title }) : L("Save {role}", { role: role.title })}
           onClick={(e) => {
             e.stopPropagation();
             onSaveToggle(role.id);
@@ -688,13 +688,13 @@ function RoleCard({ role, onSelect, onSaveToggle, requirements: loadedRequiremen
       {/* Stats row */}
       <div className="role-card-stats flex items-center gap-[12px] pt-[4px] border-t border-[#f1f3fa]">
         <div className="flex-1">
-          <p className="text-[10px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">{L("Skills required")}</p>
+          <p className="text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">{L("Skills required")}</p>
           <p data-testid="card-skill-count" className="font-['Inter:Semi_Bold',sans-serif] font-semibold text-[13px] text-[#0a0b14]">
             {skillCount ?? "—"}
           </p>
         </div>
         <div className="flex-1">
-          <p className="text-[10px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">{L("Critical skills")}</p>
+          <p className="text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">{L("Critical skills")}</p>
           <p
             data-testid="card-critical-count"
             className={`font-['Inter:Semi_Bold',sans-serif] font-semibold text-[13px] ${
@@ -706,7 +706,7 @@ function RoleCard({ role, onSelect, onSaveToggle, requirements: loadedRequiremen
         </div>
         <div className={`flex items-center gap-[4px] px-[8px] py-[3px] rounded-full ${c.bg}`}>
           <span className={`w-[5px] h-[5px] rounded-full ${c.dot}`} />
-          <span className={`text-[10px] font-['Inter:Medium',sans-serif] font-medium ${c.text}`}>
+          <span className={`text-[11px] font-['Inter:Medium',sans-serif] font-medium ${c.text}`}>
             {hasDemand(demand) ? demand.demandLevel : L("No demand data")}
           </span>
         </div>
@@ -716,7 +716,7 @@ function RoleCard({ role, onSelect, onSaveToggle, requirements: loadedRequiremen
         onClick={onSelect}
         className="w-full py-[9px] rounded-[10px] text-[13px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-[#3b8bff] bg-[rgba(59,139,255,0.06)] hover:bg-[rgba(59,139,255,0.12)] transition-colors border border-[rgba(59,139,255,0.15)]"
       >
-        View Role Details →
+        {L("View Role Details →")}
       </button>
     </div>
   );
@@ -728,7 +728,7 @@ function BrowseRoles({
   requirementsById = {},
 }) {
   const { L } = useUiText();
-  const categories = [L("All"), ...Array.from(new Set(roles.map((r) => r.category)))];
+  const categories = ["All", ...Array.from(new Set(roles.map((r) => r.category)))];
   // The text term is NOT filtered here any more — the server already did it over
   // the whole catalog. Filtering again in memory was the original bug: it could
   // only ever see the rows that had been fetched.
@@ -768,7 +768,7 @@ function BrowseRoles({
                   : "bg-white border border-[#e8eaf0] text-[#64748b] hover:border-[#c7d2e8]"
               }`}
             >
-              {cat}
+              {cat === "All" ? L("All") : cat}
             </button>
           ))}
         </div>
@@ -781,7 +781,7 @@ function BrowseRoles({
             ? searchError
             : searching
               ? L("Searching all career roles…")
-              : `${total ?? filtered.length} role${(total ?? filtered.length) === 1 ? "" : "s"} found`}
+              : (total ?? filtered.length) === 1 ? L("1 role found") : L("{n} roles found", { n: total ?? filtered.length })}
         </p>
       )}
 
@@ -834,12 +834,12 @@ function BrowseRoles({
       )}
 
       {/* Suggested Roles Section */}
-      <SuggestedRolesSection roles={roles} onSelect={onSelect} onSaveToggle={onSaveToggle} />
+      <SuggestedRolesSection roles={roles} onSelect={onSelect} />
     </div>
   );
 }
 // ── SuggestedRolesSection ─────────────────────────────────────────────────────
-function SuggestedRolesSection({ roles, onSelect, onSaveToggle }) {
+function SuggestedRolesSection({ roles, onSelect }) {
   const { L } = useUiText();
   const suggested = roles.filter((r) => r.isSuggested);
   return (
@@ -854,7 +854,7 @@ function SuggestedRolesSection({ roles, onSelect, onSaveToggle }) {
           <div>
             <h3 className="font-['Inter:Bold',sans-serif] font-bold text-[15px] text-[#0a0b14]">{L("Suggested for You")}</h3>
             <p className="text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">
-              Based on your skills, education & interests — you choose, we explain
+              {L("Based on your skills, education & interests — you choose, we explain")}
             </p>
           </div>
         </div>
@@ -880,9 +880,9 @@ function SuggestedRolesSection({ roles, onSelect, onSaveToggle }) {
                     {role.title}
                   </span>
                   <span
-                    className={`text-[10px] font-['Inter:Medium',sans-serif] font-medium px-[6px] py-[2px] rounded-full ${c.bg} ${c.text}`}
+                    className={`text-[11px] font-['Inter:Medium',sans-serif] font-medium px-[6px] py-[2px] rounded-full ${c.bg} ${c.text}`}
                   >
-                    {hasDemand(demand) ? `${demand.demandLevel} Demand` : L("No demand data")}
+                    {hasDemand(demand) ? L("{level} Demand", { level: L(demand.demandLevel) }) : L("No demand data")}
                   </span>
                 </div>
                 <p className="text-[12px] font-['Inter:Regular',sans-serif] text-[#64748b] truncate">
@@ -897,13 +897,13 @@ function SuggestedRolesSection({ roles, onSelect, onSaveToggle }) {
                   >
                     {role.readinessScore}%
                   </span>
-                  <p className="text-[10px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">{L("Readiness")}</p>
+                  <p className="text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">{L("Readiness")}</p>
                 </div>
                 <button
                   onClick={() => onSelect(role.id)}
                   className="px-[12px] py-[7px] rounded-[8px] text-[12px] font-['Inter:Semi_Bold',sans-serif] font-semibold text-[#3b8bff] bg-[rgba(59,139,255,0.06)] hover:bg-[rgba(59,139,255,0.12)] transition-colors border border-[rgba(59,139,255,0.15)]"
                 >
-                  Explore →
+                  {L("Explore →")}
                 </button>
               </div>
             </div>
@@ -911,8 +911,7 @@ function SuggestedRolesSection({ roles, onSelect, onSaveToggle }) {
         })}
       </div>
       <p className="mt-[12px] text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8] italic">
-        Suggestions are generated from your skill matrix, learning history, and interests. They are explanations, not
-        decisions — you remain in control of your career path.
+        {L("Suggestions are generated from your skill matrix, learning history, and interests. They are explanations, not decisions — you remain in control of your career path.")}
       </p>
     </div>
   );
@@ -971,11 +970,11 @@ function SavedRolesView({ roles, onSelect, onSaveToggle, onCompare }) {
                 <div className="flex-1">
                   <div className="flex items-center gap-[8px] mb-[6px]">
                     <span
-                      className={`text-[10px] font-['Inter:Medium',sans-serif] font-medium px-[7px] py-[2px] rounded-full ${categoryColor(role.category)}`}
+                      className={`text-[11px] font-['Inter:Medium',sans-serif] font-medium px-[7px] py-[2px] rounded-full ${categoryColor(role.category)}`}
                     >
                       {role.category}
                     </span>
-                    <span className="flex items-center gap-[4px] bg-[rgba(59,139,255,0.06)] text-[#3b8bff] text-[10px] font-['Inter:Medium',sans-serif] font-medium px-[7px] py-[2px] rounded-full">
+                    <span className="flex items-center gap-[4px] bg-[rgba(59,139,255,0.06)] text-[#3b8bff] text-[11px] font-['Inter:Medium',sans-serif] font-medium px-[7px] py-[2px] rounded-full">
                       <svg aria-hidden="true" focusable="false" width="8" height="8" viewBox="0 0 10 10" fill="none">
                         <circle cx="5" cy="5" r="4" stroke="#3b8bff" strokeWidth="1" />
                         <path d="M5 3v2.5l1.5 1" stroke="#3b8bff" strokeWidth="1" strokeLinecap="round" />
@@ -1052,7 +1051,7 @@ function SavedRolesView({ roles, onSelect, onSaveToggle, onCompare }) {
   );
 }
 // ── CompareView ────────────────────────────────────────────────────────────────
-function CompareView({ roles, onSelect }) {
+function CompareView({ roles }) {
   const { L } = useUiText();
   const saved = roles.filter((r) => r.isSaved);
   const [selected, setSelected] = useState(saved.slice(0, 2).map((r) => r.id));
@@ -1110,7 +1109,7 @@ function CompareView({ roles, onSelect }) {
                 {new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
               </span>
             </div>
-            <div className={`grid gap-[16px]`} style={{ gridTemplateColumns: `repeat(${compareRoles.length}, 1fr)` }}>
+            <div className="role-compare-grid grid gap-[16px]" style={{ gridTemplateColumns: `repeat(${compareRoles.length}, 1fr)` }}>
               {compareRoles.map((role, i) => {
                 const colors = [
                   "from-[#3b8bff] to-[#7c3aed]",
@@ -1137,12 +1136,12 @@ function CompareView({ roles, onSelect }) {
                       {role.title}
                     </p>
                     <div className="flex items-center gap-[6px]">
-                      <span className="text-[10px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">
+                      <span className="text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">
                         {role.version}
                       </span>
                       <span className="w-[3px] h-[3px] rounded-full bg-[#d1d5db]" />
                       <span
-                        className={`text-[10px] font-['Inter:Medium',sans-serif] font-medium ${categoryColor(role.category).split(" ")[1]}`}
+                        className={`text-[11px] font-['Inter:Medium',sans-serif] font-medium ${categoryColor(role.category).split(" ")[1]}`}
                       >
                         {role.category}
                       </span>
@@ -1217,7 +1216,7 @@ function CompareView({ roles, onSelect }) {
                                 />
                               </div>
                               {skill.isCritical && (
-                                <span className="text-[9px] font-['Inter:Medium',sans-serif] text-[#ef4444]">
+                                <span className="text-[11px] font-['Inter:Medium',sans-serif] text-[#ef4444]">
                                   {L("Critical")}
                                 </span>
                               )}
@@ -1260,7 +1259,7 @@ export default function CareerRolesView({ initialRoles = null, onSearch, searchD
   const roles = (initialRoles ?? []).map(normalizeRole);
   const [activeTab, setActiveTab] = useState("browse");
   const [selectedRoleId, setSelectedRoleId] = useState(null);
-  const [filter, setFilter] = useState(L("All"));
+  const [filter, setFilter] = useState("All");
   const [search, setSearch] = useState("");
   // Which page the list currently shows, and how many results the last query
   // matched across the WHOLE catalog (not just the page on screen).
@@ -1503,7 +1502,7 @@ export default function CareerRolesView({ initialRoles = null, onSearch, searchD
                 {tab.label}
                 {tab.count !== undefined && tab.count > 0 && (
                   <span
-                    className={`min-w-[18px] h-[18px] rounded-full flex items-center justify-center text-[10px] font-['Inter:Bold',sans-serif] font-bold px-[4px] ${activeTab === tab.key ? "bg-[rgba(59,139,255,0.1)] text-[#3b8bff]" : "bg-[#e2e5ef] text-[#64748b]"}`}
+                    className={`min-w-[18px] h-[18px] rounded-full flex items-center justify-center text-[11px] font-['Inter:Bold',sans-serif] font-bold px-[4px] ${activeTab === tab.key ? "bg-[rgba(59,139,255,0.1)] text-[#3b8bff]" : "bg-[#e2e5ef] text-[#64748b]"}`}
                   >
                     {tab.count}
                   </span>
@@ -1566,7 +1565,7 @@ export default function CareerRolesView({ initialRoles = null, onSearch, searchD
             onCompare={() => setActiveTab("compare")}
           />
         ) : (
-          <CompareView roles={savedRolesWithMetrics} onSelect={selectRole} />
+          <CompareView roles={savedRolesWithMetrics} />
         )}
       </div>
     </div>

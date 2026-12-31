@@ -120,6 +120,7 @@
 .ps-section-head .ps-section-title { margin-bottom: 2px; }
 .ps-section-head--row {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
@@ -189,7 +190,7 @@
   justify-content: space-between;
   gap: 10px;
 }
-.ps-meta dt { font-size: 10.5px; color: var(--ps-faint); margin-bottom: 2px; }
+.ps-meta dt { font-size: 11px; color: var(--ps-faint); margin-bottom: 2px; }
 .ps-meta dd { margin: 0; font-size: 13px; font-weight: 700; color: var(--ps-text); }
 
 /* ---------- fields ---------- */
@@ -203,7 +204,7 @@
 .ps-field { min-width: 0; }
 .ps-label {
   display: block;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: .03em;
   text-transform: uppercase;
@@ -402,7 +403,7 @@
   border-radius: 50%;
   background: var(--accent);
   color: #fff;
-  font-size: 10px;
+  font-size: 11px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -540,6 +541,9 @@
 
 :root[dir="rtl"] .ps-theme-card,
 :root[dir="rtl"] .ps-lang { text-align: right; }
+
+/* Server messages can be English inside the Arabic page. */
+.ps-banner { unicode-bidi: plaintext; }
 :root[dir="rtl"] .ps-theme-check { inset-inline-end: 8px; }
 
 /* =========================================================

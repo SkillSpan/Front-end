@@ -24,26 +24,6 @@
   align-items: center;
 }
 
-.assessment-results-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: #e8ecff;
-  color: #4338ca;
-  font-size: 0.78rem;
-  font-weight: 700;
-  padding: 6px 14px;
-  border-radius: 999px;
-  margin-bottom: 18px;
-}
-
-.assessment-results-eyebrow-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #4338ca;
-}
-
 .assessment-results-title {
   font-size: 1.9rem;
   color: #10132a;

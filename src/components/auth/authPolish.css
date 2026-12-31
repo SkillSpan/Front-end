@@ -214,6 +214,7 @@ html body .login-wrapper .role-switch { border-radius: 10px !important; backgrou
 html body .login-wrapper .role-switch button { border-radius: 8px !important; font-size: 14px !important; font-weight: 600 !important; color: var(--ap-muted) !important; }
 html body .login-wrapper .role-switch button[aria-pressed='true'],
 html body .login-wrapper .role-switch button.active { background: #ffffff !important; color: var(--ap-ink) !important; box-shadow: 0 1px 2px rgba(5, 16, 61, 0.08) !important; }
+html body .login-wrapper .role-switch button.is-active { background: #ffffff !important; color: var(--ap-ink) !important; font-weight: 700 !important; box-shadow: 0 1px 2px rgba(5, 16, 61, 0.08) !important; }
 
 /* text links in one blue */
 html body :is(.login-wrapper, .register-wrapper, .forgot-wrapper, .verify-wrapper, .reset-password-wrapper)
@@ -317,10 +318,8 @@ html body :is(.login-wrapper, .register-wrapper, .forgot-wrapper, .verify-wrappe
   html body :is(.sidebar-left, .reset-sidebar) :is(.features-list, .reset-features) li { font-size: 12.5px !important; gap: 8px !important; align-items: flex-start; }
 }
 
-/* These screens are English-only: in Arabic mode keep their layout and copy
-   left-to-right instead of mirroring English text (the shell's own Arabic
-   screens are unaffected). */
-html[dir='rtl'] :is(.login-wrapper, .register-wrapper, .forgot-wrapper, .verify-wrapper, .reset-password-wrapper, .profile-setup-wrapper, .rc-page, .assessment-intro-page, .assessment-completion-page, .sa-page) { direction: ltr; }
+/* The wordmark is a Latin name: never mirror it to "SpanSkill". */
+html body :is(.brand-wordmark, .cl-brand-wordmark) { direction: ltr; unicode-bidi: isolate; }
 
 @media (min-width: 901px) {
   /* One centred 560px form column on every register / verify step, so the
@@ -450,4 +449,34 @@ html body .form-right.verified-container > .ss-check {
   flex: 0 0 64px !important;
   margin-left: auto !important;
   margin-right: auto !important;
+}
+
+/* The selected academic-status card has a light background (above), so its
+   title and icon must stay dark. */
+html body .register-wrapper .options-container > .option-card.selected-card .option-text h3 { color: #05103d; }
+html body .register-wrapper .options-container > .option-card.selected-card .option-text p { color: #4b5563; }
+html body .register-wrapper .options-container > .option-card.selected-card .option-icon { filter: none; }
+
+/* ---------- Arabic ---------- */
+/* Back / Next icons point the other way. */
+html[dir='rtl'] body .btn-arrow { transform: scaleX(-1); }
+/* A code is read left to right in every language. */
+html[dir='rtl'] body :is(.otp-inputs-row, .otp-inputs-container, .cfp-otp-inputs, .cfp-otp-row) { direction: ltr; }
+/* The show-password button sits at the end of the field (the left side), with
+   room kept for it so it never covers what was typed. */
+html[dir='rtl'] body :is(.toggle-show-btn, .toggle-password-btn, .reset-toggle-btn, .cfp-pass-toggle, .cl-pass-toggle, .c-pass-toggle) { right: auto !important; left: 14px !important; }
+html[dir='rtl'] body input:has(~ :is(.toggle-show-btn, .toggle-password-btn, .reset-toggle-btn, .cfp-pass-toggle, .cl-pass-toggle, .c-pass-toggle)) { padding-left: 48px !important; padding-right: 16px !important; }
+html[dir='rtl'] body .dir-icon { display: inline-block; transform: scaleX(-1); }
+
+/* The intro page paints its side column with a gradient: move it with the column. */
+@media (min-width: 901px) {
+  html[dir='rtl'] body .assessment-intro-body { background: linear-gradient(270deg, #0b0f1f 0, #0b0f1f 380px, transparent 380px); }
+}
+/* "1 / 12" must not turn into "12 / 1". */
+html[dir='rtl'] body .sa-question-header > span:not(.sa-question-header-q) { direction: ltr; unicode-bidi: isolate; }
+/* Question text and answers come from the server in their own language. */
+html[dir='rtl'] body :is(.sa-question-prompt, .sa-option-text) { unicode-bidi: plaintext; text-align: right; }
+/* Phones: the question counter takes its own line instead of wrapping word by word. */
+@media (max-width: 560px) {
+  html body .sa-topbar-progress { flex-basis: 100%; max-width: none; order: 3; white-space: nowrap; }
 }

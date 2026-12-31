@@ -2,6 +2,8 @@ import React, { useState, useRef, useEffect } from 'react';
 import { verifyOtp, resendOtp } from '../../api';
 import SuccessCheck from '../common/SuccessCheck';
 import './OtpVerification.css';
+import { useI18n } from "../../i18n/useI18n";
+import { L } from "../../i18n/useUiText";
 
 // Note: both pages that call this component (RegisterWizard.jsx and
 // CompanyWizard.jsx) pass the email as `userEmail`, not `email`. Before
@@ -10,6 +12,7 @@ import './OtpVerification.css';
 // to the wrong address. The fix reads `userEmail` and keeps `email` as a fallback
 // for future callers.
 const OtpVerification = ({ userEmail, email: legacyEmail, onVerifySuccess, onBack, onContinueToLogin, initialResendTimer = 60 }) => {
+  useI18n(); // re-render when the language changes
   const confirmedEmail = userEmail || legacyEmail || '';
   const [emailInput, setEmailInput] = useState(confirmedEmail);
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
@@ -102,7 +105,7 @@ const OtpVerification = ({ userEmail, email: legacyEmail, onVerifySuccess, onBac
 
   const handleResendClick = async () => {
     if (!emailInput || !emailInput.includes('@')) {
-      setError('Please enter a valid email address first.');
+      setError(L("Please enter a valid email address first."));
       return;
     }
 
@@ -116,7 +119,7 @@ const OtpVerification = ({ userEmail, email: legacyEmail, onVerifySuccess, onBac
       setOtp(['', '', '', '', '', '']);
       inputRefs.current[0]?.focus();
     } catch (err) {
-      setError(err.message || 'Failed to resend the code. Please try again.');
+      setError(err.message || L("Failed to resend the code. Please try again."));
     } finally {
       setIsResending(false);
     }
@@ -127,12 +130,12 @@ const OtpVerification = ({ userEmail, email: legacyEmail, onVerifySuccess, onBac
     const enteredCode = otp.join('');
 
     if (!emailInput || !emailInput.includes('@')) {
-      setError('Please enter a valid email address.');
+      setError(L("Please enter a valid email address."));
       return;
     }
 
     if (enteredCode.length < 6) {
-      setError('Please enter the complete 6-digit verification code.');
+      setError(L("Please enter the complete 6-digit verification code."));
       return;
     }
 
@@ -143,7 +146,7 @@ const OtpVerification = ({ userEmail, email: legacyEmail, onVerifySuccess, onBac
       await verifyOtp(emailInput, enteredCode);
       setIsVerified(true);
     } catch (err) {
-      setError(err.message || 'The verification code is invalid or has expired.');
+      setError(err.message || L("The verification code is invalid or has expired."));
     } finally {
       setIsVerifying(false);
     }
@@ -156,39 +159,39 @@ const OtpVerification = ({ userEmail, email: legacyEmail, onVerifySuccess, onBac
           <div className="sidebar-left">
             <div className="sidebar-brand">SkillSpan</div>
             <div className="sidebar-content">
-              <h2>Start Your<br />Career&nbsp;Journey</h2>
+              <h2>{L("Start Your")}<br />{L("Career Journey")}</h2>
               <p className="sidebar-desc">
-                From education to your first opportunity in clear, verified steps
+                {L("From education to your first opportunity in clear, verified steps")}
               </p>
 
               <ul className="features-list">
                 <li>
-                  <span className="icon"><img src="/image/icon-readiness.png" alt="Readiness" /></span>
-                  <span>Assess your real readiness</span>
+                  <span className="icon"><img src="/image/icon-readiness.png" alt={L("Readiness")} /></span>
+                  <span>{L("Assess your real readiness")}</span>
                 </li>
                 <li>
-                  <span className="icon"><img src="/image/icon-roadmap.png" alt="Roadmap" /></span>
-                  <span>A roadmap built for you</span>
+                  <span className="icon"><img src="/image/icon-roadmap.png" alt={L("Roadmap")} /></span>
+                  <span>{L("A roadmap built for you")}</span>
                 </li>
                 <li>
-                  <span className="icon"><img src="/image/icon-projects.png" alt="Projects" /></span>
-                  <span>Real projects from companies</span>
+                  <span className="icon"><img src="/image/icon-projects.png" alt={L("Projects")} /></span>
+                  <span>{L("Real projects from companies")}</span>
                 </li>
                 <li>
-                  <span className="icon"><img src="/image/icon-record.png" alt="Record" /></span>
-                  <span>A verified professional record</span>
+                  <span className="icon"><img src="/image/icon-record.png" alt={L("Record")} /></span>
+                  <span>{L("A verified professional record")}</span>
                 </li>
               </ul>
             </div>
           </div>
 
           <div className="form-right verified-container">
-            <SuccessCheck size={64} label="Email verified" />
+            <SuccessCheck size={64} label={L("Email verified")} />
 
-            <h1 className="verified-heading ss-fade-up">Email verified!</h1>
+            <h1 className="verified-heading ss-fade-up">{L("Email verified!")}</h1>
             <p className="verified-desc ss-fade-up-2">
-              Your email has been successfully verified.<br />
-              You can now access your account.
+              {L("Your email has been successfully verified.")}<br />
+              {L("You can now access your account.")}
             </p>
 
             <button
@@ -202,12 +205,12 @@ const OtpVerification = ({ userEmail, email: legacyEmail, onVerifySuccess, onBac
                 }
               }}
             >
-              Continue to login
+              {L("Continue to login")}
             </button>
 
             <div className="verified-footer-link">
               <button type="button" className="landing-link-btn" onClick={onBack}>
-                Back to landing page
+                {L("Back to landing page")}
               </button>
             </div>
           </div>
@@ -222,27 +225,27 @@ const OtpVerification = ({ userEmail, email: legacyEmail, onVerifySuccess, onBac
         <div className="sidebar-left">
           <div className="sidebar-brand">SkillSpan</div>
           <div className="sidebar-content">
-            <h2>Start Your<br />Career&nbsp;Journey</h2>
+            <h2>{L("Start Your")}<br />{L("Career Journey")}</h2>
             <p className="sidebar-desc">
-              From education to your first opportunity in clear, verified steps
+              {L("From education to your first opportunity in clear, verified steps")}
             </p>
 
             <ul className="features-list">
               <li>
-                <span className="icon"><img src="/image/icon-readiness.png" alt="Readiness" /></span>
-                <span>Assess your real readiness</span>
+                <span className="icon"><img src="/image/icon-readiness.png" alt={L("Readiness")} /></span>
+                <span>{L("Assess your real readiness")}</span>
               </li>
               <li>
-                <span className="icon"><img src="/image/icon-roadmap.png" alt="Roadmap" /></span>
-                <span>A roadmap built for you</span>
+                <span className="icon"><img src="/image/icon-roadmap.png" alt={L("Roadmap")} /></span>
+                <span>{L("A roadmap built for you")}</span>
               </li>
               <li>
-                <span className="icon"><img src="/image/icon-projects.png" alt="Projects" /></span>
-                <span>Real projects from companies</span>
+                <span className="icon"><img src="/image/icon-projects.png" alt={L("Projects")} /></span>
+                <span>{L("Real projects from companies")}</span>
               </li>
               <li>
-                <span className="icon"><img src="/image/icon-record.png" alt="Record" /></span>
-                <span>A verified professional record</span>
+                <span className="icon"><img src="/image/icon-record.png" alt={L("Record")} /></span>
+                <span>{L("A verified professional record")}</span>
               </li>
             </ul>
           </div>
@@ -251,24 +254,24 @@ const OtpVerification = ({ userEmail, email: legacyEmail, onVerifySuccess, onBac
         <div className="form-right otp-container">
           <div className="email-icon-box" aria-hidden="true" />
 
-          <h1 className="otp-heading">Verify Your Identity</h1>
+          <h1 className="otp-heading">{L("Verify Your Identity")}</h1>
 
           <form onSubmit={handleVerify} className="otp-form-content">
 
             {confirmedEmail ? (
               <p className="otp-email-confirm">
-                We've sent a 6-digit verification code to{' '}
-                <strong>{maskEmail(confirmedEmail)}</strong>. Please enter it below to proceed.
+                {L("We've sent a 6-digit verification code to")}{' '}
+                <strong>{maskEmail(confirmedEmail)}</strong>{L(". Please enter it below to proceed.")}
               </p>
             ) : (
               <div className="otp-email-fallback">
-                <label htmlFor="otp-email-input">Email Address</label>
+                <label htmlFor="otp-email-input">{L("Email Address")}</label>
                 <input
                   id="otp-email-input"
                   type="email"
                   value={emailInput}
                   onChange={(e) => setEmailInput(e.target.value)}
-                  placeholder="Enter your email address"
+                  placeholder={L("Enter your email address")}
                 />
               </div>
             )}
@@ -285,7 +288,7 @@ const OtpVerification = ({ userEmail, email: legacyEmail, onVerifySuccess, onBac
                   value={digit}
                   onChange={(e) => handleChange(e.target.value, index)}
                   onKeyDown={(e) => handleKeyDown(e, index)}
-                  aria-label={`Digit ${index + 1} of 6`}
+                  aria-label={L("Digit {a} of 6", { a: index + 1 })}
                   className={`otp-box ${error ? 'otp-box-error' : ''}`}
                 />
               ))}
@@ -293,11 +296,11 @@ const OtpVerification = ({ userEmail, email: legacyEmail, onVerifySuccess, onBac
 
             <div className="timer-info">
               <span className="timer-dot"></span>
-              <span>Code expires in <strong className="timer-highlight">{formatTime(timeLeft)}</strong></span>
+              <span>{L("Code expires in")}{" "}<strong className="timer-highlight">{formatTime(timeLeft)}</strong></span>
             </div>
 
             <button type="submit" className="btn-verify-code" disabled={isVerifying}>
-              {isVerifying ? 'Verifying...' : 'Verify code'}
+              {isVerifying ? L("Verifying...") : L("Verify code")}
             </button>
 
             {error && <div className="elegant-error-msg">{error}</div>}
@@ -320,10 +323,10 @@ const OtpVerification = ({ userEmail, email: legacyEmail, onVerifySuccess, onBac
                     <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
                   </svg>
                   <div className="resend-text-content">
-                    <p className="resend-title">Didn't get the code?</p>
-                    <p className="resend-desc">You can request a new code after the countdown</p>
+                    <p className="resend-title">{L("Didn't get the code?")}</p>
+                    <p className="resend-desc">{L("You can request a new code after the countdown")}</p>
                     <p className="resend-countdown">
-                      Resend code in <strong>{formatTime(resendTimer)}</strong>
+                      {L("Resend code in")}{" "}<strong>{formatTime(resendTimer)}</strong>
                     </p>
                   </div>
                 </div>
@@ -331,16 +334,16 @@ const OtpVerification = ({ userEmail, email: legacyEmail, onVerifySuccess, onBac
             ) : (
               <div className="otp-footer-links">
                 {resendTimer > 0 ? (
-                  <p>Didn't get the code? Resend in {resendTimer}s</p>
+                  <p>{L("Didn't get the code? Resend in")}{" "}{resendTimer}s</p>
                 ) : (
                   <p>
-                    Didn't get the code?{' '}
+                    {L("Didn't get the code?")}{' '}
                     <button type="button"
                       className="resend-action a11y-reset-btn"
                       onClick={isResending ? undefined : handleResendClick}
                       style={{ cursor: isResending ? 'default' : 'pointer', opacity: isResending ? 0.6 : 1 }}
                     >
-                      {isResending ? 'Sending...' : 'Resend code'}
+                      {isResending ? L("Sending...") : L("Resend code")}
                     </button>
                   </p>
                 )}
@@ -349,7 +352,7 @@ const OtpVerification = ({ userEmail, email: legacyEmail, onVerifySuccess, onBac
 
             <div className="otp-footer-links" style={{ marginTop: '12px' }}>
               <button type="button" className="edit-email-btn" onClick={onBack}>
-                Back
+                {L("Back")}
               </button>
             </div>
           </form>

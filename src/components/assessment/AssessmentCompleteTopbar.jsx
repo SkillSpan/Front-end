@@ -1,4 +1,6 @@
 import './AssessmentCompleteTopbar.css';
+import { L } from "../../i18n/useUiText";
+import LangButton from '../auth/LangButton';
 
 const CheckIcon = () => (
   <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
@@ -19,7 +21,7 @@ const AssessmentCompleteTopbar = () => (
       </span>
       SkillSpan
       <span className="assessment-topbar-divider" />
-      <span className="assessment-topbar-title">Skill Assessment</span>
+      <span className="assessment-topbar-title">{L("Skill Assessment")}</span>
     </div>
 
     <div className="assessment-complete-topbar-right">
@@ -27,9 +29,10 @@ const AssessmentCompleteTopbar = () => (
         <div className="assessment-complete-topbar-fill" />
       </div>
       <span className="assessment-complete-topbar-check">
-        <CheckIcon /> Assessment Complete
+        <CheckIcon />{" "}{L("Assessment Complete")}
       </span>
     </div>
+    <LangButton />
   </header>
 );
 

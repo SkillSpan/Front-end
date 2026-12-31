@@ -1,8 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react';
 import './VerifyCode.css';
 import { verifyForgotPasswordOtp, resendForgotPasswordOtp } from '../../api';
+import { useI18n } from "../../i18n/useI18n";
+import { L } from "../../i18n/useUiText";
 
 const VerifyCode = ({ email, onBack, onSuccess }) => {
+  useI18n(); // re-render when the language changes
   const [emailInput, setEmailInput] = useState(email || '');
   const [code, setCode] = useState(['', '', '', '', '', '']);
   const [error, setError] = useState('');
@@ -61,12 +64,12 @@ const VerifyCode = ({ email, onBack, onSuccess }) => {
     const fullCode = code.join('');
 
     if (!emailInput || !emailInput.includes('@')) {
-      setError('Please enter a valid email address.');
+      setError(L("Please enter a valid email address."));
       return;
     }
 
     if (fullCode.length < 6) {
-      setError('Please enter the complete 6-digit code');
+      setError(L("Please enter the complete 6-digit code"));
       return;
     }
 
@@ -77,7 +80,7 @@ const VerifyCode = ({ email, onBack, onSuccess }) => {
       if (onSuccess) onSuccess(fullCode);
     } catch (err) {
       setError(
-        err.errors?.otp?.[0] || err.message || 'Invalid or expired code. Please try again.'
+        err.errors?.otp?.[0] || err.message || L("Invalid or expired code. Please try again.")
       );
     } finally {
       setIsVerifying(false);
@@ -88,7 +91,7 @@ const VerifyCode = ({ email, onBack, onSuccess }) => {
     if (resendTimer > 0 || isResending) return;
 
     if (!emailInput || !emailInput.includes('@')) {
-      setError('Please enter a valid email address first.');
+      setError(L("Please enter a valid email address first."));
       return;
     }
 
@@ -101,7 +104,7 @@ const VerifyCode = ({ email, onBack, onSuccess }) => {
       setCode(['', '', '', '', '', '']);
       inputRefs.current[0]?.focus();
     } catch (err) {
-      setError(err.message || 'Could not resend the code. Please try again.');
+      setError(err.message || L("Could not resend the code. Please try again."));
     } finally {
       setIsResending(false);
     }
@@ -113,27 +116,27 @@ const VerifyCode = ({ email, onBack, onSuccess }) => {
         <div className="sidebar-left">
           <div className="sidebar-brand">SkillSpan</div>
           <div className="sidebar-content">
-            <h2>Start Your<br />Career&nbsp;Journey</h2>
+            <h2>{L("Start Your")}<br />{L("Career Journey")}</h2>
             <p className="sidebar-desc">
-              From education to your first opportunity in clear, verified steps
+              {L("From education to your first opportunity in clear, verified steps")}
             </p>
 
             <ul className="features-list">
               <li>
-                <span className="icon"><img src="/image/icon-readiness.png" alt="Readiness" /></span>
-                <span>Assess your real readiness</span>
+                <span className="icon"><img src="/image/icon-readiness.png" alt={L("Readiness")} /></span>
+                <span>{L("Assess your real readiness")}</span>
               </li>
               <li>
-                <span className="icon"><img src="/image/icon-roadmap.png" alt="Roadmap" /></span>
-                <span>A roadmap built for you</span>
+                <span className="icon"><img src="/image/icon-roadmap.png" alt={L("Roadmap")} /></span>
+                <span>{L("A roadmap built for you")}</span>
               </li>
               <li>
-                <span className="icon"><img src="/image/icon-projects.png" alt="Projects" /></span>
-                <span>Real projects from companies</span>
+                <span className="icon"><img src="/image/icon-projects.png" alt={L("Projects")} /></span>
+                <span>{L("Real projects from companies")}</span>
               </li>
               <li>
-                <span className="icon"><img src="/image/icon-record.png" alt="Record" /></span>
-                <span>A verified professional record</span>
+                <span className="icon"><img src="/image/icon-record.png" alt={L("Record")} /></span>
+                <span>{L("A verified professional record")}</span>
               </li>
             </ul>
           </div>
@@ -142,24 +145,24 @@ const VerifyCode = ({ email, onBack, onSuccess }) => {
         <div className="form-right-verify">
           <div className="verify-mail-icon-box" aria-hidden="true" />
 
-          <h1 className="verify-heading">Verify Your Identity</h1>
+          <h1 className="verify-heading">{L("Verify Your Identity")}</h1>
 
           <form className="verify-form" onSubmit={handleVerify} noValidate>
             {email ? (
               <p className="verify-email-confirm">
-                We've sent a 6-digit verification code to{' '}
-                <strong>{maskEmail(email)}</strong>. Please enter it below to proceed.
+                {L("We've sent a 6-digit verification code to")}{' '}
+                <strong>{maskEmail(email)}</strong>{L(". Please enter it below to proceed.")}
               </p>
             ) : (
               // Only shown when the wizard has no email (e.g. after a page refresh).
               <div className="verify-email-field">
-                <label htmlFor="verify-email-input">Email Address</label>
+                <label htmlFor="verify-email-input">{L("Email Address")}</label>
                 <input
                   id="verify-email-input"
                   type="email"
                   value={emailInput}
                   onChange={(e) => setEmailInput(e.target.value)}
-                  placeholder="Enter your email address"
+                  placeholder={L("Enter your email address")}
                   className="verify-email-input"
                 />
               </div>
@@ -181,13 +184,13 @@ const VerifyCode = ({ email, onBack, onSuccess }) => {
             </div>
 
             <div className="verify-timer-info">
-              <span>Code expires in <strong className="verify-timer-highlight">{formatTime(timeLeft)}</strong></span>
+              <span>{L("Code expires in")}{" "}<strong className="verify-timer-highlight">{formatTime(timeLeft)}</strong></span>
             </div>
 
             <p className="verify-resend-line">
-              Didn't get the code?{' '}
+              {L("Didn't get the code?")}{' '}
               {resendTimer > 0 ? (
-                <span className="verify-resend-disabled">Resend in {resendTimer}s</span>
+                <span className="verify-resend-disabled">{L("Resend in")}{" "}{resendTimer}s</span>
               ) : (
                 <button
                   type="button"
@@ -195,7 +198,7 @@ const VerifyCode = ({ email, onBack, onSuccess }) => {
                   onClick={handleResend}
                   disabled={isResending}
                 >
-                  {isResending ? 'Resending...' : 'Resend code'}
+                  {isResending ? L("Resending...") : L("Resend code")}
                 </button>
               )}
             </p>
@@ -203,11 +206,11 @@ const VerifyCode = ({ email, onBack, onSuccess }) => {
             {error && <span className="error-text verify-error">{error}</span>}
 
             <button type="submit" className="btn-verify-code" disabled={isVerifying}>
-              {isVerifying ? 'Verifying...' : 'Verify code'}
+              {isVerifying ? L("Verifying...") : L("Verify code")}
             </button>
 
             <button type="button" className="verify-back-btn" onClick={onBack}>
-              Back
+              {L("Back")}
             </button>
           </form>
         </div>

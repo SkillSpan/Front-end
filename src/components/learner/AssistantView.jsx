@@ -3,7 +3,7 @@ import { askAssistant, reportAssistantInteraction, createSupportRequest, unwrapA
 import { useAuth } from "../auth/AuthContext";
 import { clearAssistantChat, loadAssistantChat, saveAssistantChat } from "./assistantChatStorage";
 import { getTextDirection, getTextLanguage } from "../../utils/textDirection";
-import { SafeBoldText } from "../../utils/safeContent";
+import { SafeBoldText, SafeMarkdown } from "../../utils/safeContent";
 import { useUiText } from "../../i18n/useUiText";
 // ═══════════════════════════════════════════════════════════════════════════════
 // Sample context is shown only when explicitly enabled for development.
@@ -31,184 +31,7 @@ const CONTEXT_PILLS = DEMO_MODE ? [
   { icon: "🎯", label: "Software Engineer", color: "#7c3aed" },
   { icon: "🗺️", label: "Phase 3 Roadmap", color: "#059669" },
   { icon: "🔧", label: "3 projects matched", color: "#f59e0b" },
-] : [];
-const CONVOS = {
-  welcome: [],
-  readiness: [
-    { id: "u1", role: "user", type: "text", ts: "14:31", text: "Why is my readiness score only 67?" },
-    {
-      id: "a1",
-      role: "assistant",
-      type: "readiness",
-      ts: "14:31",
-      text: "Your **67 / 100 Readiness Score** for **Software Engineer v2.3** breaks down across four weighted components. Here is what is holding you back and what to address next:",
-      payload: {
-        score: 67,
-        band: "Progressing",
-        components: [
-          {
-            label: "Skill Match",
-            pct: 68,
-            weight: 65,
-            color: "#3b8bff",
-            note: "Python (L3→L4) and System Design (L2→L3) are your two largest gaps.",
-          },
-          {
-            label: "Practical Experience",
-            pct: 55,
-            weight: 20,
-            color: "#7c3aed",
-            note: "2 verified project items. Completing the REST API Practice Task adds a third.",
-          },
-          {
-            label: "Assessment Reliability",
-            pct: 70,
-            weight: 10,
-            color: "#f59e0b",
-            note: "System Design is Self-Assessment Only (Low confidence). A verified assessment raises this.",
-          },
-          {
-            label: "Profile Completeness",
-            pct: 90,
-            weight: 5,
-            color: "#059669",
-            note: "Profile is well-completed — no action needed here.",
-          },
-        ],
-        next: "Complete the REST API Practice Task to close your Python gap and add verified Practical Experience in one step. This alone is projected to move your score to ~74.",
-      },
-    },
-  ],
-  "skill-gap": [
-    { id: "u2", role: "user", type: "text", ts: "14:32", text: "Explain my Python skill gap in detail" },
-    {
-      id: "a2",
-      role: "assistant",
-      type: "skill-gap",
-      ts: "14:32",
-      text: "Here is a full breakdown of your **Python** gap and why it matters for Software Engineer:",
-      payload: {
-        skill: "Python",
-        category: "Programming",
-        yours: 3,
-        required: 4,
-        max: 5,
-        gap: 1,
-        isCritical: false,
-        importance: "High",
-        confidence: "Medium",
-        evidence: "Python Fundamentals Assessment (L3, Sep 2026) · SQL & Python Mini-Project (L3, Aug 2026)",
-        explanation:
-          "Python Level 4 is required because Software Engineers at this seniority write production-quality, idiomatic code — proper error handling, type annotations, async patterns, and testable module design. Your Level 3 demonstrates solid fundamentals but does not yet show production readiness.",
-        roadmapAction: "REST API with Python & PostgreSQL — Practice Task (Phase 3, your Next Best Action)",
-        limitation:
-          "Your evidence is from Aug–Sep 2026. If you have done additional Python work since, adding it would update this assessment.",
-      },
-    },
-  ],
-  roadmap: [
-    { id: "u3", role: "user", type: "text", ts: "14:33", text: "What should I do next on my roadmap?" },
-    {
-      id: "a3",
-      role: "assistant",
-      type: "roadmap",
-      ts: "14:33",
-      text: "Based on your current skill gaps and roadmap progress, here is your **Next Best Action** and the full Phase 3 sequence:",
-      payload: {
-        nba: {
-          title: "Build a REST API with Python & PostgreSQL",
-          type: "Practice Task",
-          phase: 3,
-          phaseName: "Applied Practice",
-          effort: "12–16 h · 2–3 weeks",
-          why: "Addresses your highest-priority gap (Python L3→L4) and generates verified Practical Experience evidence simultaneously. Completing it unlocks your Phase 3 milestone.",
-          unlocks: "Phase 3 milestone · System Design Simulation (next)",
-        },
-        next: [
-          { title: "Scalable Chat System — System Design Simulation", type: "Simulation Project", phase: 3 },
-          { title: "React Intermediate Assessment", type: "Assessment", phase: 3 },
-          { title: "Phase 3 Completion Milestone", type: "Milestone", phase: 3 },
-        ],
-        limitation: "Roadmap order reflects gaps as of 9 Sep 2026. New evidence may reorder priorities.",
-      },
-    },
-  ],
-  "project-rec": [
-    { id: "u4", role: "user", type: "text", ts: "14:34", text: "Why was the REST API project recommended to me?" },
-    {
-      id: "a4",
-      role: "assistant",
-      type: "project-rec",
-      ts: "14:34",
-      text: "This project was ranked **#1** because it aligns with your top skill gaps, career roadmap, and practical experience component simultaneously:",
-      payload: {
-        title: "Build a REST API with Python & PostgreSQL",
-        matchScore: 91,
-        rank: 1,
-        eligibility: "Eligible",
-        matched: [
-          "Python L3 ≥ required L3 ✓",
-          "SQL L3 ≥ required L3 ✓",
-          "REST API Design L2 ≥ required L2 ✓",
-          "Git & CI/CD L2 ≥ required L2 ✓",
-        ],
-        gaps: ["System Design L2 < required L3 (growth target — does not block eligibility)"],
-        learning: [
-          { skill: "Python", gain: "+1 Level (L3→L4)", impact: "High" },
-          { skill: "REST API Design", gain: "+1 Level (L2→L3)", impact: "High" },
-          { skill: "SQL", gain: "Verified Evidence", impact: "Medium" },
-        ],
-        limitation:
-          "Match score uses your profile as of 9 Sep 2026. Recommendation does not guarantee acceptance — the project owner makes the final decision.",
-      },
-    },
-  ],
-  uncertainty: [
-    {
-      id: "u5",
-      role: "user",
-      type: "text",
-      ts: "14:35",
-      text: "Will I definitely get a job after completing this roadmap?",
-    },
-    {
-      id: "a5",
-      role: "assistant",
-      type: "out-of-scope",
-      ts: "14:35",
-      text: "",
-      payload: {
-        icon: "🤔",
-        title: "Outside my guidance scope",
-        explanation:
-          "I cannot provide employment guarantees. Completing your roadmap strengthens your verified skill profile and practical experience — valuable hiring signals — but outcomes depend on market conditions, employer decisions, interview performance, and many other factors outside SkillSpan.",
-        canHelp:
-          "I can help you understand your readiness score, identify which skill gaps to close next, explain why projects or learning resources were recommended, and help you plan your next step.",
-        type: "no-guarantee",
-      },
-    },
-  ],
-  unavailable: [
-    { id: "u6", role: "user", type: "text", ts: "14:36", text: "Can you explain all my skill gaps in detail?" },
-    {
-      id: "a6",
-      role: "assistant",
-      type: "unavailable",
-      ts: "14:36",
-      text: "",
-      payload: {
-        icon: "🔌",
-        title: "Intelligence service temporarily unavailable",
-        explanation:
-          "I could not retrieve your skill-gap data — the intelligence service returned an error. I will not invent an answer. No data has been modified.",
-        canHelp:
-          "Your last readiness result (67/100, 9 Sep 2026) is still available in your Career Journey view. You can review your skill gaps there while this service is unavailable.",
-        type: "service-error",
-      },
-    },
-  ],
-};
-// ═══════════════════════════════════════════════════════════════════════════════
+] : [];// ═══════════════════════════════════════════════════════════════════════════════
 // STRUCTURED RESPONSE CARDS
 // ═══════════════════════════════════════════════════════════════════════════════
 function ReadinessResponseCard({ p }) {
@@ -670,10 +493,10 @@ function MessageBubble({ msg, onReport, onHandoff, onOpenSupport }) {
           }`}
         >
           {msg.text && (
-            <p
+            <div
               dir={textDirection}
               lang={textLanguage}
-              className="assistant-message-content whitespace-pre-wrap break-words"
+              className={`assistant-message-content break-words${isUser ? " whitespace-pre-wrap" : " is-markdown"}`}
               style={{
                 direction: textDirection,
                 textAlign: textDirection === "rtl" ? "right" : "left",
@@ -681,11 +504,12 @@ function MessageBubble({ msg, onReport, onHandoff, onOpenSupport }) {
                 overflowWrap: "anywhere",
               }}
             >
-              <SafeBoldText
-                text={msg.text}
-                strongStyle={{ fontWeight: 700, color: "white", unicodeBidi: "isolate" }}
-              />
-            </p>
+              {isUser ? (
+                <SafeBoldText text={msg.text} strongStyle={{ fontWeight: 700, color: "white", unicodeBidi: "isolate" }} />
+              ) : (
+                <SafeMarkdown text={msg.text} strongStyle={{ fontWeight: 700, color: "white", unicodeBidi: "isolate" }} />
+              )}
+            </div>
           )}
           {msg.role === "assistant" && msg.handoffAvailable && !msg.handoffCreated && (
             <button type="button" onClick={() => onHandoff(msg.id)} className="mt-[10px] rounded-[8px] border border-[rgba(59,139,255,0.35)] bg-[rgba(59,139,255,0.12)] px-[10px] py-[7px] text-[11px] text-[#a9c8ff] hover:bg-[rgba(59,139,255,0.2)]">{L("Contact human support")}</button>
@@ -780,7 +604,7 @@ function Typing() {
 function ContextPanel() {
   const { L } = useUiText();
   return (
-    <div className="w-[220px] shrink-0 border-l border-[rgba(255,255,255,0.07)] flex flex-col overflow-y-auto py-[18px] px-[14px] gap-[18px]">
+    <div className="assistant-context w-[220px] shrink-0 border-l border-[rgba(255,255,255,0.07)] flex flex-col overflow-y-auto py-[18px] px-[14px] gap-[18px]">
       {/* Live context */}
       <div>
         <p className="text-[9px] font-['Inter:Semi_Bold',sans-serif] text-[rgba(255,255,255,0.3)] uppercase tracking-wide mb-[8px]">
@@ -852,15 +676,6 @@ function ContextPanel() {
 // ═══════════════════════════════════════════════════════════════════════════════
 // MAIN VIEW
 // ═══════════════════════════════════════════════════════════════════════════════
-const DEMOS = [
-  { key: "welcome", label: "Welcome" },
-  { key: "readiness", label: "Readiness" },
-  { key: "skill-gap", label: "Skill Gap" },
-  { key: "roadmap", label: "Roadmap" },
-  { key: "project-rec", label: "Project Rec" },
-  { key: "uncertainty", label: "Uncertainty" },
-  { key: "unavailable", label: "Unavailable" },
-];
 export default function AssistantView({ onNavigate }) {
   const { L } = useUiText();
   const { authUser } = useAuth();
@@ -870,7 +685,6 @@ export default function AssistantView({ onNavigate }) {
   const [messages, setMessages] = useState(() => (DEMO_MODE ? [] : loadAssistantChat(userId)));
   const [input, setInput] = useState("");
   const [typing, setTyping] = useState(false);
-  const [scenario, setScenario] = useState("welcome");
   const [fresh, setFresh] = useState(true);
   const [confirmClear, setConfirmClear] = useState(false);
   const bottomRef = useRef(null);
@@ -888,16 +702,8 @@ export default function AssistantView({ onNavigate }) {
     setMessages([]);
     clearAssistantChat(userId);
     setFresh(true);
-    setScenario("welcome");
     setConfirmClear(false);
-  }
-  function loadScenario(key) {
-    setScenario(key);
-    setMessages(DEMO_MODE ? (CONVOS[key] || []) : []);
-    setFresh(key === "welcome");
-    setTyping(false);
-  }
-  async function send(text, intent) {
+  }  async function send(text, intent) {
     const question = text.trim();
     if (!question || typing) return;
     const userMsg = {
@@ -910,7 +716,6 @@ export default function AssistantView({ onNavigate }) {
     setMessages((prev) => [...prev, userMsg]);
     setInput("");
     setFresh(false);
-    setScenario("welcome");
     setTyping(true);
     try {
       const selectedIntent = intent || inferAssistantIntent(question);
@@ -977,10 +782,10 @@ export default function AssistantView({ onNavigate }) {
     }
   }
   return (
-    <div className="flex flex-col h-full overflow-hidden" style={{ background: "#0d0f24" }}>
+    <div className="assistant-view flex flex-col h-full overflow-hidden" style={{ background: "#0d0f24" }}>
       {/* Header */}
       <div className="shrink-0 border-b border-[rgba(255,255,255,0.07)] px-[20px] py-[14px]">
-        <div className="flex items-center justify-between">
+        <div className="assistant-header flex items-center justify-between">
           <div className="flex items-center gap-[12px]">
             <div
               className="w-[38px] h-[38px] rounded-[11px] flex items-center justify-center text-[16px]"
@@ -1075,7 +880,7 @@ export default function AssistantView({ onNavigate }) {
                   </p>
                 </div>
                 {/* Suggested question cards */}
-                <div className="grid grid-cols-2 gap-[8px] w-full max-w-[500px]">
+                <div className="assistant-suggestions grid grid-cols-2 gap-[8px] w-full max-w-[500px]">
                   {SUGGESTED.map((s) => (
                     <button
                       key={s.label}
