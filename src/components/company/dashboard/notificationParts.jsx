@@ -1,3 +1,4 @@
+import { localizedField } from '../../../i18n/localizedField';
 import { Inbox, FilePenLine, UserCheck, Send, BadgeCheck, Bell, Clock, FileCheck2, FileUp } from 'lucide-react';
 import { useCompanyI18n } from '../useCompanyI18n';
 import { agoFrom, formatAgo, formatDate } from './format';
@@ -21,14 +22,16 @@ export function NotificationIcon({ n, size = 17 }) {
 }
 
 export function NotificationMessage({ n, orgName }) {
-  const { t } = useCompanyI18n();
+  const { t, lang } = useCompanyI18n();
   // Live notifications (GET /api/v1/notifications, guide §6) carry their own
   // words: title + body, written by the server. Shown as sent.
   if (n.title || n.body) {
+    const title = localizedField(n, 'title', lang);
+    const body = localizedField(n, 'body', lang);
     return (
       <>
-        <bdi>{n.title || n.body}</bdi>
-        {n.title && n.body && <span className="cw-nbody" dir="auto">{n.body}</span>}
+        <bdi>{title || body}</bdi>
+        {title && body && <span className="cw-nbody" dir="auto">{body}</span>}
       </>
     );
   }

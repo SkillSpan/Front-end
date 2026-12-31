@@ -67,6 +67,9 @@ export const buildQuestionBank = (assessment) => {
       skillId: raw.skill_id,
       type: toUiType(raw),
       prompt: raw.question_text || `Tell us about your ${skillName} experience.`,
+      // Shown instead of `prompt` in Arabic when the server sends it. Options
+      // have no translated form in the contract: they are graded as written.
+      promptAr: typeof raw.question_text_ar === 'string' ? raw.question_text_ar.trim() : '',
       options: Array.isArray(raw.options) ? raw.options.map(String) : [],
       placeholder: 'Type your answer here...',
       isCritical: !!raw.is_critical,

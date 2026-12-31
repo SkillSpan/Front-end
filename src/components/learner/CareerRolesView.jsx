@@ -1,7 +1,10 @@
+import { dateLocale } from "../../i18n/dateLocale";
 import { useEffect, useRef, useState } from "react";
 import CareerGoalControl from './CareerGoalControl';
 import { getCareerRoleSkills, getCareerRoles, getSkillsMatrix, getSavedCareerRoles, setCareerRoleSaved, unwrapApiData } from "../../api";
-import { useUiText } from "../../i18n/useUiText";
+import { useUiText, skillText } from "../../i18n/useUiText";
+import { getCurrentLang } from "../../i18n/currentLang";
+import { asText, localizedField } from "../../i18n/localizedField";
 import { peekCached } from "../../cache";
 // ── Mock Data ────────────────────────────────────────────────────────────────
 // ── Utility helpers ──────────────────────────────────────────────────────────
@@ -51,6 +54,12 @@ const SKILL_MAX_LEVEL = 5;
  * A learner with no row for a skill is at level 0, which is the honest answer,
  * not a missing value.
  */
+// Shown text only: `role.title` itself stays the original everywhere else.
+function roleTitle(role) {
+  const lang = getCurrentLang();
+  return (lang === "ar" && asText(role.name_ar)) || localizedField(role, "title", lang);
+}
+
 function buildSkillRequirements(payload, matrix) {
   const rows = unwrapApiData(payload);
   const skills = Array.isArray(rows) ? rows : rows?.skills ?? [];
@@ -62,6 +71,7 @@ function buildSkillRequirements(payload, matrix) {
     return {
       skillId: id,
       skillName: skill.skill_name ?? skill.skillName ?? skill.name ?? "Unnamed skill",
+      skillNameAr: skill.skill_name_ar ?? skill.skillNameAr ?? skill.name_ar,
       requiredLevel: Number(skill.required_level ?? skill.requiredLevel ?? 0) || 0,
       currentLevel: current,
       maxLevel: SKILL_MAX_LEVEL,
@@ -251,7 +261,7 @@ function SkillRequirementRow({ skill, expanded, onToggle }) {
           )}
           {!skill.isCritical && <span className="w-[6px] h-[6px] shrink-0" />}
           <span className="font-['Inter:Medium',sans-serif] font-medium text-[13px] text-[#0a0b14] truncate">
-            {skill.skillName}
+            {skillText(getCurrentLang(), skill.skillName, skill)}
           </span>
         </div>
         <span className="text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8] w-[80px] shrink-0">
@@ -442,7 +452,7 @@ function RoleDetailPanel({ role, onBack, onSaveToggle, currentGoalId, onGoalSele
               </span>
             </div>
             <h2 className="font-['Inter:Bold',sans-serif] font-bold text-[22px] text-[#0a0b14] mb-[4px]">
-              {role.title}
+              {roleTitle(role)}
             </h2>
           </div>
           <button
@@ -640,12 +650,12 @@ function RoleCard({ role, onSelect, onSaveToggle, requirements: loadedRequiremen
             </span>
           </div>
           <h3 className="font-['Inter:Bold',sans-serif] font-bold text-[16px] text-[#0a0b14] leading-[1.3]">
-            {role.title}
+            {roleTitle(role)}
           </h3>
         </div>
         <button
           disabled={role.isSaving}
-          aria-label={role.isSaved ? L("Unsave {role}", { role: role.title }) : L("Save {role}", { role: role.title })}
+          aria-label={role.isSaved ? L("Unsave {role}", { role: roleTitle(role) }) : L("Save {role}", { role: roleTitle(role) })}
           onClick={(e) => {
             e.stopPropagation();
             onSaveToggle(role.id);
@@ -871,13 +881,13 @@ function SuggestedRolesSection({ roles, onSelect }) {
             >
               <div className="w-[40px] h-[40px] rounded-[10px] bg-gradient-to-br from-[#3b8bff] to-[#7c3aed] flex items-center justify-center shrink-0">
                 <span className="font-['Inter:Bold',sans-serif] font-bold text-[13px] text-white">
-                  {role.title.slice(0, 2)}
+                  {roleTitle(role).slice(0, 2)}
                 </span>
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-[8px] mb-[2px]">
                   <span className="font-['Inter:Semi_Bold',sans-serif] font-semibold text-[14px] text-[#0a0b14]">
-                    {role.title}
+                    {roleTitle(role)}
                   </span>
                   <span
                     className={`text-[11px] font-['Inter:Medium',sans-serif] font-medium px-[6px] py-[2px] rounded-full ${c.bg} ${c.text}`}
@@ -983,7 +993,7 @@ function SavedRolesView({ roles, onSelect, onSaveToggle, onCompare }) {
                     </span>
                   </div>
                   <h3 className="font-['Inter:Bold',sans-serif] font-bold text-[16px] text-[#0a0b14] mb-[12px]">
-                    {role.title}
+                    {roleTitle(role)}
                   </h3>
                   <div className="flex flex-wrap items-center gap-[16px]">
                     <div>
@@ -1083,7 +1093,7 @@ function CompareView({ roles }) {
                   <path d="M2 5L4 7L8 3" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
                 </svg>
               )}
-              {role.title}
+              {roleTitle(role)}
             </button>
           ))}
         </div>
@@ -1106,7 +1116,7 @@ function CompareView({ roles }) {
               </h3>
               <span className="text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8] ml-[4px]">
                 Same evidence snapshot —{" "}
-                {new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
+                {new Date().toLocaleDateString(dateLocale(), { day: "2-digit", month: "short", year: "numeric" })}
               </span>
             </div>
             <div className="role-compare-grid grid gap-[16px]" style={{ gridTemplateColumns: `repeat(${compareRoles.length}, 1fr)` }}>
@@ -1133,7 +1143,7 @@ function CompareView({ roles }) {
                       </div>
                     </div>
                     <p className="font-['Inter:Semi_Bold',sans-serif] font-semibold text-[13px] text-[#0a0b14] text-center mb-[4px]">
-                      {role.title}
+                      {roleTitle(role)}
                     </p>
                     <div className="flex items-center gap-[6px]">
                       <span className="text-[11px] font-['Inter:Regular',sans-serif] text-[#94a3b8]">
@@ -1178,7 +1188,7 @@ function CompareView({ roles }) {
                         key={role.id}
                         className="text-center px-[16px] py-[12px] text-[11px] font-['Inter:Medium',sans-serif] font-medium text-[#94a3b8]"
                       >
-                        {role.title}
+                        {roleTitle(role)}
                       </th>
                     ))}
                   </tr>
@@ -1187,7 +1197,7 @@ function CompareView({ roles }) {
                   {allSkillNames.slice(0, 8).map((skillName) => (
                     <tr key={skillName} className="border-b border-[#f1f3fa] last:border-0 hover:bg-[#fafbff]">
                       <td className="px-[20px] py-[11px] text-[13px] font-['Inter:Medium',sans-serif] font-medium text-[#0a0b14]">
-                        {skillName}
+                        {skillText(getCurrentLang(), skillName, compareRoles.flatMap((r) => skillRequirementsOf(r)).find((s) => s.skillName === skillName))}
                       </td>
                       {compareRoles.map((role) => {
                         const skill = skillRequirementsOf(role).find((s) => s.skillName === skillName);
@@ -1236,7 +1246,7 @@ function CompareView({ roles }) {
   );
 }
 export default function CareerRolesView({ initialRoles = null, onSearch, searchDebounceMs = 300, pageSize = 15, currentGoalId = null, onGoalSelect, onGoalCalculate, goalBusy = false }) {
-  const { L } = useUiText();
+  const { L, lang } = useUiText();
   // One mapping, used by the initial props and by every server result. It was
   // duplicated inline (two identical 700-character expressions) which is how the
   // two copies drifted apart.
@@ -1303,7 +1313,7 @@ export default function CareerRolesView({ initialRoles = null, onSearch, searchD
       }
     })();
     return () => { cancelled = true; };
-  }, [savedLoadAttempt]);
+  }, [savedLoadAttempt, lang]);
   // Saved state is independent of the current catalogue/search page.
   const withSavedState = (role) => role && ({
     ...role,
@@ -1397,7 +1407,7 @@ export default function CareerRolesView({ initialRoles = null, onSearch, searchD
     }, searchDebounceMs);
 
     return () => clearTimeout(timer);
-  }, [search, page]);
+  }, [search, page, lang]);
 
   // Changing the term starts over at page 1 — otherwise page 3 of the old query
   // would silently apply to the new one.
@@ -1473,7 +1483,7 @@ export default function CareerRolesView({ initialRoles = null, onSearch, searchD
     return () => { cancelled = true; };
     // Re-runs when the visible page changes, not on every unrelated render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cardIds]);
+  }, [cardIds, lang]);
 
   return (
     <div className="flex flex-col h-full overflow-hidden">

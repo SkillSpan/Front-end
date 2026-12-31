@@ -12,6 +12,7 @@ import {
   firstUnansweredIndex,
 } from './assessmentQuestions';
 import { useI18n } from "../../i18n/useI18n";
+import { getCurrentLang } from "../../i18n/currentLang";
 import { L } from "../../i18n/useUiText";
 import LangButton from '../auth/LangButton';
 
@@ -257,7 +258,7 @@ const SkillAssessment = ({ assessmentId, onComplete, onExit }) => {
               <span className="sa-tag sa-tag-required">{L("Required")}</span>
             </div>
 
-            <h2 className="sa-question-prompt">{question.prompt}</h2>
+            <h2 className="sa-question-prompt" dir="auto">{(getCurrentLang() === 'ar' && question.promptAr) || question.prompt}</h2>
 
             {question.type === 'rating' && (
               <div className="sa-options">

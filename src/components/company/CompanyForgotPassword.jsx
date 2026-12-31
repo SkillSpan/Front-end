@@ -228,7 +228,7 @@ const CompanyForgotPassword = ({ onBackToLogin }) => {
       setStage('success');
     } catch (err) {
       const otpMessage = err.errors?.otp?.[0] || '';
-      const hasOtpError = Boolean(err.errors?.otp) || /otp|code|expired|invalid/i.test(err.message || '');
+      const hasOtpError = Boolean(err.errors?.otp) || /otp|code|expired|invalid|رمز|منتهي|صالح/i.test(err.message || '');
 
       if (hasOtpError) {
         setErrors({

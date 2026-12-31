@@ -1,11 +1,13 @@
+import { dateLocale } from "../../i18n/dateLocale";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { getProfile, updateProfile, uploadProfileAvatar, deleteProfileAvatar, fetchProfileAvatarUrl, unwrapApiData } from "../../api";
+import { getProfile, getSpecializations, updateProfile, uploadProfileAvatar, deleteProfileAvatar, fetchProfileAvatarUrl, unwrapApiData } from "../../api";
 import { useAuth } from "../auth/AuthContext";
 import { useI18n } from "../../i18n/useI18n";
 import { displayName } from "../../utils/displayName";
 import { apiKey, getEntry, getQueryData } from "../../cache/queryCache";
 import { formatEnum } from "../../utils/formatEnum";
+import { L } from "../../i18n/useUiText";
 import "./profile-settings.css";
 
 const VISIBILITY = ["public", "organization_only", "private"];
@@ -34,7 +36,7 @@ function formatDate(iso, lang) {
   if (!iso) return "—";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", {
+  return date.toLocaleDateString(dateLocale(lang), {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -54,6 +56,15 @@ function cachedProfile() {
   if (getEntry(key).invalidated) return null;
   const cached = getQueryData(key);
   return cached ? unwrapApiData(cached) : null;
+}
+
+const LEVELS = ["first_year", "second_year", "third_year", "fourth_year", "fifth_year", "graduate"];
+
+// The server's enum values are translated; anything else is shown as typed.
+function formatLevel(value) {
+  if (!LEVELS.includes(value)) return formatEnum(value);
+  const words = value.replace("_", " ");
+  return L(words.charAt(0).toUpperCase() + words.slice(1));
 }
 
 function Field({ label, value, editing, onChange, type = "text", placeholder, hint, format = (v) => v }) {
@@ -84,6 +95,24 @@ function Field({ label, value, editing, onChange, type = "text", placeholder, hi
 export default function ProfileView({ readinessScore = 0, roleLabel = "" }) {
   const { authUser } = useAuth();
   const { t, lang } = useI18n();
+
+  // Arabic names of the reference specializations, for the read view only:
+  // the profile keeps and saves the original text.
+  const [specializationsAr, setSpecializationsAr] = useState({});
+  useEffect(() => {
+    if (lang !== "ar") return undefined;
+    let alive = true;
+    Promise.resolve()
+      .then(() => getSpecializations())
+      .then((res) => {
+        const rows = unwrapApiData(res);
+        if (alive && Array.isArray(rows)) {
+          setSpecializationsAr(Object.fromEntries(rows.filter((r) => r?.name_ar).map((r) => [r.name, r.name_ar])));
+        }
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [lang]);
 
   const [profile, setProfile] = useState(cachedProfile);
   const [loading, setLoading] = useState(() => !cachedProfile());
@@ -393,7 +422,7 @@ export default function ProfileView({ readinessScore = 0, roleLabel = "" }) {
                 value={editing ? draft.specialization : profile?.specialization}
                 editing={editing}
                 onChange={setField("specialization")}
-                format={formatEnum}
+                format={(v) => (lang === "ar" && specializationsAr[v]) || formatEnum(v)}
                 placeholder={t("profile.notSet")}
               />
               <Field
@@ -401,7 +430,7 @@ export default function ProfileView({ readinessScore = 0, roleLabel = "" }) {
                 value={editing ? draft.academic_level : profile?.academic_level}
                 editing={editing}
                 onChange={setField("academic_level")}
-                format={formatEnum}
+                format={formatLevel}
                 placeholder={t("profile.notSet")}
               />
               <Field

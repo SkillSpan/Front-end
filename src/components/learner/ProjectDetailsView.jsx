@@ -1,3 +1,6 @@
+import { getCurrentLang } from "../../i18n/currentLang";
+import { localizedField } from "../../i18n/localizedField";
+import { dateLocale } from "../../i18n/dateLocale";
 import { applyToProject, withdrawApplication, getProject, getRecommendations, unwrapApiData } from "../../api";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { applicationStatusLabel } from "../../utils/projectMapping";
@@ -27,14 +30,14 @@ function normalizeProject(raw) {
   }));
   const rawOutcomes = p.learning_outcomes ?? p.learningOutcomes ?? [];
   const outcomes = Array.isArray(rawOutcomes) ? rawOutcomes : [];
-  const dates = (value) => value ? new Date(value).toLocaleDateString() : "Not specified";
+  const dates = (value) => value ? new Date(value).toLocaleDateString(dateLocale()) : L("Not specified");
   const startDate = dates(p.start_date ?? p.startDate);
   const endDate = dates(p.end_date ?? p.endDate);
   return {
     ...p,
     id: p.id ?? p.project_id ?? p.uuid ?? null,
-    title: p.title ?? p.name ?? "Untitled project",
-    description: p.description ?? "",
+    title: localizedField(p, "title", getCurrentLang()) || p.name || "Untitled project",
+    description: localizedField(p, "description", getCurrentLang()),
     type: TYPE_LABELS[p.type ?? p.project_type] ?? p.type ?? p.project_type ?? "Real Project",
     difficulty: DIFFICULTY_LABELS[p.difficulty] ?? p.difficulty ?? "Not specified",
     matchScore: (p.match_score ?? p.matchScore) == null ? null : Number(p.match_score ?? p.matchScore),
@@ -809,7 +812,7 @@ function AppStatusScreen({ project, status, application = null, onWithdraw, onBa
   const formatStepDate = (value) => {
     if (!value) return null;
     const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" });
   };
   const submittedAt = formatStepDate(application?.submitted_at ?? application?.created_at);
   const reviewedAt = formatStepDate(application?.reviewed_at);
@@ -1099,7 +1102,7 @@ function WithdrawnScreen({ project, onBack }) {
   const { L } = useProjectsText();
   // The moment this screen opens is the moment the server confirmed the withdrawal.
   const [withdrawnAt] = useState(() =>
-    new Date().toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })
+    new Date().toLocaleString(dateLocale(), { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })
   );
   return (
     <div className="flex flex-col h-full overflow-hidden items-center justify-center px-[32px] max-sm:px-[16px] py-[32px]">
@@ -1299,11 +1302,14 @@ function ExpiredFullScreen({ project, variant, onBack }) {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 export default function ProjectDetailsView({ projectId, onBack }) {
-  const { L } = useProjectsText();
+  const { L, lang } = useProjectsText();
+  const loadedId = useRef(null);
   const [rawProject, setRawProject] = useState(null);
   const [loadingProject, setLoadingProject] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const project = useMemo(() => rawProject ? normalizeProject(rawProject) : null, [rawProject]);
+  // lang: normalizeProject picks the shown texts.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const project = useMemo(() => rawProject ? normalizeProject(rawProject) : null, [rawProject, lang]);
   useEffect(() => {
     let active = true;
     if (!projectId) {
@@ -1312,15 +1318,20 @@ export default function ProjectDetailsView({ projectId, onBack }) {
       setLoadingProject(false);
       return () => { active = false; };
     }
-    setLoadingProject(true);
+    // Same project again (language switch): refresh quietly, so the screen and
+    // anything typed on it stay mounted.
+    const quiet = loadedId.current === projectId;
+    if (!quiet) setLoadingProject(true);
     setLoadError("");
     getProject(projectId).then((data) => {
-      if (active) setRawProject(data);
+      if (!active) return;
+      loadedId.current = projectId;
+      setRawProject(data);
     }).catch((error) => {
-      if (active) setLoadError(error?.message || L("Unable to load project details from the server."));
+      if (active && !quiet) setLoadError(error?.message || L("Unable to load project details from the server."));
     }).finally(() => { if (active) setLoadingProject(false); });
     return () => { active = false; };
-  }, [projectId]);
+  }, [projectId, lang]);
   const [screen, setScreen] = useState("details");
   const [appStatus, setAppStatus] = useState("Submitted");
   const [applicationData, setApplicationData] = useState({});

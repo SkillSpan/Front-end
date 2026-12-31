@@ -902,7 +902,7 @@ export default function SkillMatrix({ onNavigate, initialTab = 'all' }) {
                 >
                   <div className="sm-card-top">
                     <span className="sname"><bdi>{card.name}</bdi></span>
-                    <span className={`sm-card-cat cat-${card.category}`}>{card.category}</span>
+                    <span className={`sm-card-cat cat-${card.category}`}>{card.categoryLabel || card.category}</span>
                   </div>
                   <div className="sm-card-desc">{card.description}</div>
                   <div className="sm-level-row">

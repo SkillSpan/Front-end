@@ -703,7 +703,7 @@ function ChatMessage({ msg, onReport, onHandoff }) {
           }`}
         >
           {/* Bold markdown in text */}
-          <p className="whitespace-pre-wrap">
+          <p className="whitespace-pre-wrap" dir="auto">
             <SafeBoldText text={msg.text} strongStyle={{ fontWeight: 600, color: "white" }} />
           </p>
 

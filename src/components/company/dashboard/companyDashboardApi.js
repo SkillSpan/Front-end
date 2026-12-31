@@ -156,6 +156,8 @@ export function normalizeNotification(raw = {}) {
     project: hasServerText ? undefined : (data.project_title ?? data.project?.title ?? data.project?.name ?? raw.project ?? undefined),
     title: raw.title ?? undefined,
     body: raw.body ?? undefined,
+    titleAr: raw.title_ar ?? undefined,
+    bodyAr: raw.body_ar ?? undefined,
     text: raw.title || data.message || raw.message || undefined,
     unread: raw.unread ?? (raw.is_read != null ? !raw.is_read : raw.read_at == null),
     readAt: raw.read_at ?? null,
@@ -329,12 +331,13 @@ export async function fetchCompanyDashboard(fallbackOrganization) {
  * Cache keys of the live dashboard (src/cache). Same endpoint + params → same
  * key, so the Notification History and the dashboard never mix up their pages.
  */
+// Getters: a key carries the UI language, which can change after this module loads.
 export const DASHBOARD_KEYS = {
-  org: apiKey('/api/v1/organization/profile'),
-  summary: apiKey('/api/v1/company/dashboard'),
-  notifications: apiKey('/api/v1/notifications', { page: 1, per_page: 5 }, { variant: 'dashboard' }),
-  unreadCount: apiKey('/api/v1/notifications/unread-count'),
-  quickLinks: apiKey('/api/v1/company/dashboard', null, { variant: 'quick-links' }),
+  get org() { return apiKey('/api/v1/organization/profile'); },
+  get summary() { return apiKey('/api/v1/company/dashboard'); },
+  get notifications() { return apiKey('/api/v1/notifications', { page: 1, per_page: 5 }, { variant: 'dashboard' }); },
+  get unreadCount() { return apiKey('/api/v1/notifications/unread-count'); },
+  get quickLinks() { return apiKey('/api/v1/company/dashboard', null, { variant: 'quick-links' }); },
 };
 
 export const DASHBOARD_SECTIONS = ['org', 'tasks', 'projects', 'funnel', 'notifications', 'quickLinks'];

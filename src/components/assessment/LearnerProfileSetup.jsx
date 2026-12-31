@@ -15,6 +15,7 @@ import {
 import { buildProfilePayload } from '../../utils/payloadMapping';
 import { useI18n } from "../../i18n/useI18n";
 import { L } from "../../i18n/useUiText";
+import { asText, localizedField } from "../../i18n/localizedField";
 
 // Fallback lists below are used only if the reference endpoints are
 // unreachable. "Other" always lets someone type their own value.
@@ -48,8 +49,19 @@ const FALLBACK_COUNTRIES = ALL_COUNTRIES;
 // accepts either a plain array of strings or an array of
 // {id, name}-shaped objects and always produces a flat string list, so the
 // <select> below never breaks on whichever shape the API actually sends.
+const listOf = (res) => (Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : []);
+
+// Original name -> Arabic name, for showing only: the original stays the value
+// that is selected, matched and sent.
+const arabicNames = (res) =>
+  Object.fromEntries(
+    listOf(res)
+      .filter((item) => item && typeof item === 'object' && asText(item.name_ar))
+      .map((item) => [item.name ?? item.title, item.name_ar]),
+  );
+
 const normalizeNameList = (res) => {
-  const list = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+  const list = listOf(res);
   return list
     .map((item) => (typeof item === 'string' ? item : item?.name ?? item?.title ?? null))
     .filter(Boolean);
@@ -125,7 +137,9 @@ const formatApiError = (err) => {
 };
 
 const LearnerProfileSetup = ({ onComplete, onSkip }) => {
-  useI18n(); // re-render when the language changes
+  const { lang } = useI18n(); // re-render when the language changes
+  const [namesAr, setNamesAr] = useState({});
+  const labelOf = (name) => (lang === 'ar' ? namesAr[name] : '') || name;
   const [university, setUniversity] = useState('');
   const [universityOther, setUniversityOther] = useState('');
   // The learner's own university/student ID number (their matriculation
@@ -182,6 +196,7 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
         const specList = normalizeNameList(specRes);
         const rawSpecs = Array.isArray(specRes?.data) ? specRes.data : Array.isArray(specRes) ? specRes : [];
         setSpecializationRows(rawSpecs.filter((item) => item && typeof item === 'object' && item.id != null));
+        setNamesAr((prev) => ({ ...prev, ...arabicNames(specRes), ...arabicNames(countryRes) }));
         const countryList = normalizeNameList(countryRes);
         if (specList.length) setSpecializations([...specList, 'Other']);
         if (countryList.length) setCountries(mergeCountries(countryList));
@@ -248,6 +263,7 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
       const res = await getUniversitiesByCountry(known?.id ?? known?.iso2 ?? value);
       if (requestId !== universitiesRequest.current) return; // stale response
       const list = normalizeNameList(res);
+      setNamesAr((prev) => ({ ...prev, ...arabicNames(res) }));
       setUniversities([...list, 'Other']);
     } catch {
       if (requestId !== universitiesRequest.current) return;
@@ -411,6 +427,7 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
               <label>{L("Country")}<span className="required-star">*</span></label>
               <SearchableSelect
                 options={countries}
+                getOptionLabel={labelOf}
                 value={country}
                 onChange={handleCountryChange}
                 placeholder={L("Select your country")}
@@ -427,6 +444,7 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
               </label>
               <SearchableSelect
                 options={universities}
+                getOptionLabel={labelOf}
                 value={university}
                 onChange={(value) => {
                   setUniversity(value);
@@ -481,6 +499,7 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
                 </label>
                 <SearchableSelect
                   options={specializations}
+                  getOptionLabel={labelOf}
                   value={specialization}
                   onChange={(value) => {
                     setSpecialization(value);
@@ -514,7 +533,7 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
                     {!resolvedSpecialization ? L("Select a specialization first") : rolesLoading ? L("Loading career roles…") : L("Select your career role")}
                   </option>
                   {careerRoles.map((role) => (
-                    <option key={role.id} value={role.id}>{role.title ?? role.name ?? role.role_title}</option>
+                    <option key={role.id} value={role.id}>{(lang === 'ar' && asText(role.name_ar)) || localizedField(role, 'title', lang) || role.name || role.role_title}</option>
                   ))}
                 </select>
                 {rolesError && <span role="alert" className="profile-setup-role-error">{rolesError}</span>}
@@ -614,7 +633,7 @@ const LearnerProfileSetup = ({ onComplete, onSkip }) => {
           </form>
 
           <button type="button" className="profile-setup-later" onClick={handleSaveLater} disabled={isSkipping}>
-            {isSkipping ? 'Saving...' : L("Save and complete later")}
+            {isSkipping ? L('Saving...') : L("Save and complete later")}
           </button>
         </div>
       </div>

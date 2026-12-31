@@ -9,6 +9,7 @@ import { setCookie, getCookie, removeCookie } from './utils/cookies';
 import { apiKey, clearQueryCache, currentLocale, fetchQuery, invalidateAfterMutation, setCacheScope } from './cache/queryCache';
 import { SEND_ACCEPT_LANGUAGE, cacheRuleFor } from './cache/cacheConfig';
 import { claimAssessmentData } from './components/assessment/assessmentStorage';
+import { L } from './i18n/useUiText';
 
 // Base URL is injected at build time via Vite env vars. Set
 // VITE_API_BASE_URL in your .env (see .env.example) to point at the
@@ -191,7 +192,13 @@ function parseRetryAfter(value) {
   return /^\d+$/.test(text) ? Number(text) : undefined;
 }
 
-function apiError(status, data, { retryAfter, fallbackMessage = 'Something went wrong. Please try again.' } = {}) {
+// The language asked of the server. Assessment question and option texts are
+// graded by value and nothing confirms the server keeps them unchanged in other
+// languages, so those requests always ask for the originals.
+const requestLocale = (path) =>
+  String(path).startsWith('/api/v1/baseline-assessments') ? 'en' : currentLocale();
+
+function apiError(status, data, { retryAfter, fallbackMessage = L('Something went wrong. Please try again.') } = {}) {
   const body = data && typeof data === 'object' ? data : {};
   const error = {
     status,
@@ -252,14 +259,14 @@ async function rawRequest(
   { method = 'GET', body, isFormData = false, withAuth = false, timeoutMs = 0, signal, headers: extraHeaders } = {},
 ) {
   if (!API_BASE_URL) {
-    throw { status: 0, configuration: true, message: 'VITE_API_BASE_URL is missing. Configure the SkillSpan API URL before building for production.', errors: {} };
+    throw { status: 0, configuration: true, message: L('VITE_API_BASE_URL is missing. Configure the SkillSpan API URL before building for production.'), errors: {} };
   }
   const headers = { Accept: 'application/json' };
   headers['X-Requested-With'] = 'XMLHttpRequest';
   if (!isFormData) headers['Content-Type'] = 'application/json';
-  // Off by default (src/cache/cacheConfig.js). When on, cache keys carry the
-  // language too, so EN/AR answers are never mixed up.
-  if (SEND_ACCEPT_LANGUAGE) headers['Accept-Language'] = currentLocale();
+  // src/cache/cacheConfig.js. Cache keys carry the language too, so EN/AR
+  // answers are never mixed up.
+  if (SEND_ACCEPT_LANGUAGE) headers['Accept-Language'] = requestLocale(path);
   if (withAuth) {
     const token = getToken();
     if (token) headers.Authorization = `Bearer ${token}`;
@@ -300,17 +307,17 @@ async function rawRequest(
       throw {
         status: 0,
         timeout: true,
-        message: 'The server is taking too long to respond. It may be starting up - please wait a few seconds and try again.',
+        message: L('The server is taking too long to respond. It may be starting up - please wait a few seconds and try again.'),
         errors: {},
         cause: networkError,
       };
     }
     if (signal?.aborted) {
-      throw { status: 0, aborted: true, message: 'Request cancelled.', errors: {}, cause: networkError };
+      throw { status: 0, aborted: true, message: L('Request cancelled.'), errors: {}, cause: networkError };
     }
     throw {
       status: 0,
-      message: 'Unable to reach the server. Check your internet connection, wait a few seconds (the server may be waking up) and try again.',
+      message: L('Unable to reach the server. Check your internet connection, wait a few seconds (the server may be waking up) and try again.'),
       errors: {},
       cause: networkError,
     };
@@ -422,12 +429,12 @@ export async function checkEmail(email, { signal } = {}) {
       d.email_exists === true ||
       d.available === false ||
       d.is_available === false;
-    return { exists, message: exists ? firstString(d.message) || EMAIL_ALREADY_REGISTERED_MESSAGE : undefined };
+    return { exists, message: exists ? firstString(d.message) || L(EMAIL_ALREADY_REGISTERED_MESSAGE) : undefined };
   } catch (err) {
     if (err && (err.status === 409 || err.status === 422)) {
       return {
         exists: true,
-        message: firstString(err.errors?.email) || err.message || EMAIL_ALREADY_REGISTERED_MESSAGE,
+        message: firstString(err.errors?.email) || err.message || L(EMAIL_ALREADY_REGISTERED_MESSAGE),
       };
     }
     throw err;
@@ -931,7 +938,7 @@ export const updateCompanyProfile = (payload) =>
 // DOCUMENT_UNAVAILABLE (thrown with the usual { status, code, message } shape).
 export async function downloadCompanyDocument(url) {
   if (!API_BASE_URL) {
-    throw { status: 0, configuration: true, message: 'VITE_API_BASE_URL is missing. Configure the SkillSpan API URL before building for production.', errors: {} };
+    throw { status: 0, configuration: true, message: L('VITE_API_BASE_URL is missing. Configure the SkillSpan API URL before building for production.'), errors: {} };
   }
   // US-REL-01 gap 3: the url comes from the payload. Only the API's own origin
   // is fetched, because this request carries credentials. Anything else is
@@ -946,17 +953,18 @@ export async function downloadCompanyDocument(url) {
     target = null;
   }
   if (!target || target.origin !== new URL(API_BASE_URL).origin) {
-    throw { status: 404, code: 'DOCUMENT_UNAVAILABLE', message: 'Document not available.', errors: {} };
+    throw { status: 404, code: 'DOCUMENT_UNAVAILABLE', message: L('Document not available.'), errors: {} };
   }
   const path = target.href;
   const headers = { Accept: 'application/json, application/octet-stream, */*' };
+  if (SEND_ACCEPT_LANGUAGE) headers['Accept-Language'] = currentLocale();
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   let response;
   try {
     response = await fetch(path, { method: 'GET', headers, credentials: 'include' });
   } catch (cause) {
-    throw { status: 0, message: 'Unable to reach the server. Check your internet connection and try again.', errors: {}, cause };
+    throw { status: 0, message: L('Unable to reach the server. Check your internet connection and try again.'), errors: {}, cause };
   }
   if (!response.ok) {
     let data = {};
@@ -980,7 +988,7 @@ export function uploadCompanyProfileDocument(formData, { onProgress, signal } = 
   const path = '/api/v1/company/profile/documents';
   return new Promise((resolve, reject) => {
     if (!API_BASE_URL) {
-      reject({ status: 0, configuration: true, message: 'VITE_API_BASE_URL is missing. Configure the SkillSpan API URL before building for production.', errors: {} });
+      reject({ status: 0, configuration: true, message: L('VITE_API_BASE_URL is missing. Configure the SkillSpan API URL before building for production.'), errors: {} });
       return;
     }
     const xhr = new XMLHttpRequest();
@@ -997,13 +1005,13 @@ export function uploadCompanyProfileDocument(formData, { onProgress, signal } = 
       };
     }
     if (signal) {
-      if (signal.aborted) { reject({ status: 0, aborted: true, message: 'Request cancelled.', errors: {} }); return; }
+      if (signal.aborted) { reject({ status: 0, aborted: true, message: L('Request cancelled.'), errors: {} }); return; }
       signal.addEventListener('abort', () => xhr.abort(), { once: true });
     }
-    xhr.onabort = () => reject({ status: 0, aborted: true, message: 'Request cancelled.', errors: {} });
+    xhr.onabort = () => reject({ status: 0, aborted: true, message: L('Request cancelled.'), errors: {} });
     xhr.onerror = () => reject({
       status: 0,
-      message: 'Unable to reach the server. Check your internet connection, wait a few seconds (the server may be waking up) and try again.',
+      message: L('Unable to reach the server. Check your internet connection, wait a few seconds (the server may be waking up) and try again.'),
       errors: {},
     });
     xhr.onload = () => {

@@ -27,7 +27,11 @@ function readStoredLang() {
 let currentLang = readStoredLang();
 
 export function setCurrentLang(lang) {
-  if (LANGUAGES.includes(lang)) currentLang = lang;
+  if (!LANGUAGES.includes(lang)) return;
+  currentLang = lang;
+  // Written here as well as by the provider's effect: requests started by a
+  // child's effect run first and read the language from <html lang>.
+  if (typeof document !== "undefined") document.documentElement.lang = lang;
 }
 
 export function getCurrentLang() {

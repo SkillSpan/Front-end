@@ -1,3 +1,5 @@
+import { getCurrentLang } from "../../i18n/currentLang";
+import { localizedField } from "../../i18n/localizedField";
 import { useProjectsText } from "../../i18n/useProjectsText";
 import { useState, useMemo } from "react";
 import { applyToProject, matchProject, unwrapApiData } from "../../api";
@@ -196,7 +198,7 @@ function ProjectDetailPanel({ project, onClose, onStart }) {
             <p className={`text-[12px] font-semibold ${em.text}`}>
               {L(project.eligibility)}
             </p>
-            <p className="text-[11px] font-normal text-[#6b7593] mt-[1px] leading-[1.5] rtl:text-right" dir="auto">
+            <p className="whitespace-pre-line text-[11px] font-normal text-[#6b7593] mt-[1px] leading-[1.5] rtl:text-right" dir="auto">
               {project.eligibilityReason}
             </p>
           </div>
@@ -254,7 +256,7 @@ function ProjectDetailPanel({ project, onClose, onStart }) {
               <p className="text-[11px] font-semibold text-[#98a1ba] uppercase tracking-wide mb-[6px]">
                 {L("Match explanation")}
               </p>
-              <p className="text-[13px] font-normal text-[#6b7593] leading-[1.65] rtl:text-right" dir="auto">
+              <p className="whitespace-pre-line text-[13px] font-normal text-[#6b7593] leading-[1.65] rtl:text-right" dir="auto">
                 {project.matchExplanation}
               </p>
             </div>
@@ -680,8 +682,15 @@ const ALL_ELIGIBILITY = ["Eligible", "Conditionally Eligible", "Not Eligible", "
 function matchPatch(result) {
   const state = String(result?.eligibility_state || "").toLowerCase();
   const eligibility = state === "eligible" ? "Eligible" : state ? "Not Eligible" : "Not evaluated";
-  const explanation = Array.isArray(result?.explanation) ? result.explanation.join(" ") : "";
-  const limiting = Array.isArray(result?.limiting_factors) ? result.limiting_factors.join(" ") : "";
+  // One sentence per line (the paragraphs use `pre-line`), so sentences in
+  // different languages or directions are never glued into one run.
+  const lines = (field) => {
+    const arabic = getCurrentLang() === "ar" && result?.[`${field}_ar`];
+    const list = Array.isArray(arabic) && arabic.length ? arabic : result?.[field];
+    return Array.isArray(list) ? list.join("\n") : "";
+  };
+  const explanation = lines("explanation");
+  const limiting = lines("limiting_factors");
 
   return {
     skillMatches: (Array.isArray(result?.skill_results) ? result.skill_results : []).map((skill) => ({
@@ -702,7 +711,7 @@ function matchPatch(result) {
 }
 
 export default function ProjectsView({ onOpenDetails, initialProjects = null, onApply, onMatch, roleLabel = "" }) {
-  const { L } = useProjectsText();
+  const { L, lang } = useProjectsText();
   // Match results keyed by project id. Without this the "Check match" button
   // fired the request and threw the answer away, so every card stayed on
   // "Not evaluated" and the header always read "0 eligible".
@@ -728,8 +737,8 @@ export default function ProjectsView({ onOpenDetails, initialProjects = null, on
     return {
       ...p,
       id: String(p.id ?? p.project_id ?? p.uuid ?? ""),
-      title: p.title ?? p.name ?? "Untitled project",
-      description: p.description ?? p.summary ?? "",
+      title: localizedField(p, "title", lang) || p.name || "Untitled project",
+      description: localizedField(p, "description", lang) || p.summary || "",
       type: mappedType,
       difficulty: mappedDiff,
       estimatedHours: String(p.estimated_hours ?? p.estimatedHours ?? "-"),
@@ -753,7 +762,7 @@ export default function ProjectsView({ onOpenDetails, initialProjects = null, on
       alignsWithNBA: Boolean(p.aligns_with_nba ?? p.alignsWithNBA),
       ...(matches[String(p.id ?? p.project_id ?? p.uuid ?? "")] || {}),
     };
-  }), [initialProjects, matches]);
+  }), [initialProjects, matches, lang]);
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
   const [eligFilter, setEligFilter] = useState("all");

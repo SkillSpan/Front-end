@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { useI18n } from "./useI18n";
 import { getCurrentLang } from "./currentLang";
+import { asText } from "./localizedField";
 import { PROJECTS_ROWS } from "./projectsMessages";
 import careerJourney from "./ui/careerJourney";
 import careerRoles from "./ui/careerRoles";
@@ -13,11 +14,12 @@ import skills from "./ui/skills";
 import auth from "./ui/auth";
 import assessment from "./ui/assessment";
 import shared from "./ui/shared";
+import errors from "./ui/errors";
 
 // One English -> Arabic table for learner screens. L("Refresh") returns the
 // Arabic in AR and the English otherwise; a string not in the table (API
 // content) comes back unchanged. {name} placeholders are filled from vars.
-export const UI_AR = Object.fromEntries([assessment, auth, shared, careerJourney, careerRoles, skillMatrix, assistant, messages, support, evidence].flat());
+export const UI_AR = Object.fromEntries([assessment, auth, errors, shared, careerJourney, careerRoles, skillMatrix, assistant, messages, support, evidence].flat());
 
 // The projects screens keep their strings in their own table, but a screen may
 // legitimately show a project string next to a generic one, so both hooks
@@ -58,8 +60,9 @@ const SKILLS_AR_LOWER = new Map(skills.map(([en, ar]) => [en.toLowerCase(), ar])
 export function skillText(lang, name, skill) {
   const en = name == null ? "" : String(name);
   if (lang !== "ar") return en;
-  const fromApi = skill && (skill.skillNameAr ?? skill.skill_name_ar ?? skill.name_ar ?? skill.nameAr);
-  if (fromApi) return String(fromApi);
+  const fromApi =
+    skill && [skill.skillNameAr, skill.skill_name_ar, skill.name_ar, skill.nameAr].map(asText).find(Boolean);
+  if (fromApi) return fromApi;
   return SKILLS_AR_LOWER.get(en.trim().toLowerCase()) ?? en;
 }
 

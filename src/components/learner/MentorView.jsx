@@ -723,6 +723,7 @@ function ChatPanel({ student, msgs, loading, empty, unauthorized, sending, onSen
                   )}
                   <div className={`max-w-[76%] flex flex-col gap-[3px] ${isMentor ? "items-end" : ""}`}>
                     <div
+                      dir="auto"
                       className={`rounded-[11px] px-[11px] py-[8px] text-[12px] font-['Inter:Regular',sans-serif] leading-[1.65] ${isMentor ? "rounded-tr-[4px] text-white" : "rounded-tl-[4px] text-[rgba(255,255,255,0.82)] bg-[rgba(255,255,255,0.07)] border border-[rgba(255,255,255,0.05)]"}`}
                       style={isMentor ? { background: "linear-gradient(135deg,#1a3460,#251660)" } : {}}
                     >

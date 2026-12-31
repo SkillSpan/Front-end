@@ -1,3 +1,6 @@
+import { getCurrentLang } from '../../i18n/currentLang';
+import { localizedField } from '../../i18n/localizedField';
+import { dateLocale } from "../../i18n/dateLocale";
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Dashboard.css';
@@ -117,7 +120,7 @@ function messageWhen(iso) {
   if (hours < 24) return L('{n}h ago', { n: hours });
   const days = Math.round(hours / 24);
   if (days < 7) return L('{n}d ago', { n: days });
-  return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+  return date.toLocaleDateString(dateLocale(), { day: '2-digit', month: 'short' });
 }
 
 export default function AppLayout({
@@ -519,10 +522,10 @@ export default function AppLayout({
                           className={`notif-item${!n.is_read ? ' unread' : ''}`}
                           {...clickableProps((() => handleNotificationClick(n)))}
                         >
-                          <div className="notif-title">{n.title || 'Notification'}</div>
-                          <div className="notif-body">{n.body || ''}</div>
+                          <div className="notif-title" dir="auto">{localizedField(n, 'title', getCurrentLang()) || L('Notification')}</div>
+                          <div className="notif-body" dir="auto">{localizedField(n, 'body', getCurrentLang())}</div>
                           {n.created_at && (
-                            <div className="notif-time">{new Date(n.created_at).toLocaleDateString()}</div>
+                            <div className="notif-time">{new Date(n.created_at).toLocaleDateString(dateLocale())}</div>
                           )}
                         </div>
                       ))}

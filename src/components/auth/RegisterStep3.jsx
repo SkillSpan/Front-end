@@ -10,7 +10,7 @@ import { L } from "../../i18n/useUiText";
 const getEmailError = (err) => {
   const fieldMsg = err?.errors?.email;
   if (fieldMsg) return Array.isArray(fieldMsg) ? fieldMsg[0] : fieldMsg;
-  if (err?.message && /e-?mail/i.test(err.message) && /(taken|already|exist|registered|in use)/i.test(err.message)) {
+  if (err?.message && /e-?mail|البريد|الإيميل/i.test(err.message) && /(taken|already|exist|registered|in use|مستخدم|مسجّ?ل|مُسجّ?ل|موجود)/i.test(err.message)) {
     return err.message;
   }
   return '';

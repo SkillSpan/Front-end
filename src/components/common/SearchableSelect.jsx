@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import './SearchableSelect.css';
 import { clickableProps } from '../../utils/a11y';
 import { L } from "../../i18n/useUiText";
+import { getCurrentLang } from "../../i18n/currentLang";
+import { searchText } from "../../i18n/searchText";
 
 // ---------------------------------------------------------------------------
 // A plain native <select> renders its option list via the OS's own popup,
@@ -37,6 +39,10 @@ const SearchableSelect = ({
   // a closed list would block a learner whose institution is simply missing.
   allowCustom = false,
   customLabel = (text) => `Use "${text}"`,
+  // Display-only hooks for a translated list: `options`, `value` and `onChange`
+  // keep carrying the original strings.
+  getOptionLabel,
+  getSearchText,
 }) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -70,15 +76,24 @@ const SearchableSelect = ({
 
   // The API can return the same university name for several countries/rows;
   // duplicates would collide as React keys, so list each name once.
-  const uniqueOptions = useMemo(() => Array.from(new Set(options || [])), [options]);
+  const unique = useMemo(() => Array.from(new Set(options || [])), [options]);
+  const labelOf = (option) =>
+    option === 'Other' ? L('Other') : (getOptionLabel?.(option) || option);
+  // A translated list is re-sorted by what is shown; "Other" stays last.
+  const uniqueOptions =
+    getOptionLabel && getCurrentLang() === 'ar'
+      ? [...unique].sort((a, b) =>
+          (a === 'Other') - (b === 'Other') || labelOf(a).localeCompare(labelOf(b), 'ar'))
+      : unique;
+  // Both the original and the shown name are searched.
+  const haystack = (option) => searchText(`${option} ${labelOf(option)} ${getSearchText?.(option) || ''}`);
   const typed = query.trim();
-  const filtered = typed
-    ? uniqueOptions.filter((o) => o.toLowerCase().includes(typed.toLowerCase()))
-    : uniqueOptions;
+  const needle = searchText(typed);
+  const filtered = typed ? uniqueOptions.filter((o) => haystack(o).includes(needle)) : uniqueOptions;
   // Offer the typed text itself when it is not already an exact option, so a
   // missing entry can still be entered instead of being a dead end.
   const customOffer =
-    allowCustom && typed && !uniqueOptions.some((o) => o.toLowerCase() === typed.toLowerCase())
+    allowCustom && typed && !uniqueOptions.some((o) => [o, labelOf(o)].some((text) => searchText(text) === needle))
       ? typed
       : '';
 
@@ -104,7 +119,7 @@ const SearchableSelect = ({
         disabled={disabled || loading}
       >
         <span className={value ? 'searchable-select-value' : 'searchable-select-placeholder'}>
-          {loading ? L('Loading…') : (value === 'Other' ? L('Other') : value) || L(placeholder)}
+          {loading ? L('Loading…') : (value ? labelOf(value) : L(placeholder))}
         </span>
         <svg
           aria-hidden="true"
@@ -166,7 +181,7 @@ const SearchableSelect = ({
                 {...clickableProps(() => handleSelect(option), 'option')}
                 aria-selected={option === value}
               >
-                {option === 'Other' ? L('Other') : option}
+                {labelOf(option)}
               </li>
             ))}
           </ul>
