@@ -50,6 +50,12 @@ export function currentLocale() {
   }
 }
 
+/** The same key in the other language, or null for a key without a language. */
+export function siblingLocaleKey(key) {
+  const m = / \|lang=(en|ar)$/.exec(String(key || ''));
+  return m ? `${key.slice(0, m.index)} |lang=${m[1] === 'ar' ? 'en' : 'ar'}` : null;
+}
+
 /** Path part of a key ("/api/v1/notifications"), used to find its config rule. */
 export function pathOfKey(key) {
   const m = /^[A-Z]+ ([^?\s#|[]+)/.exec(String(key));

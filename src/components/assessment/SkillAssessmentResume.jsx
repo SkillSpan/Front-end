@@ -3,6 +3,7 @@ import { loadSavedAnswers } from './assessmentStorage';
 import { getQuestionBank, computeProgress, firstUnansweredIndex, countAnsweredInSection } from './assessmentQuestions';
 import './SkillAssessmentResume.css';
 import { useI18n } from "../../i18n/useI18n";
+import { getCurrentLang } from "../../i18n/currentLang";
 import { L } from "../../i18n/useUiText";
 import LangButton from '../auth/LangButton';
 
@@ -131,7 +132,7 @@ const SkillAssessmentResume = ({ onContinue, onStartOver }) => {
           {nextQuestion && (
             <div className="assessment-resume-next">
               <div className="assessment-resume-next-eyebrow">{L("Next Question")}</div>
-              <p dir="auto">{nextQuestion.prompt}</p>
+              <p dir="auto">{(getCurrentLang() === 'ar' && nextQuestion.promptAr) || nextQuestion.prompt}</p>
               <span className="assessment-resume-next-tag">{nextQuestion.skill}</span>
             </div>
           )}

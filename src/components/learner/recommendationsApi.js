@@ -16,6 +16,8 @@
  * OpenAPI lists no report categories; these three passed live validation.
  * TODO(api): view/click events, and the learner's own rating on the card.
  */
+import { getCurrentLang } from '../../i18n/currentLang';
+import { localizedField } from '../../i18n/localizedField';
 import { companyRequest } from '../../api';
 import { IDEMPOTENCY_HEADER, newIdempotencyKey, toQuery } from '../company/projects/api/shared';
 
@@ -91,9 +93,12 @@ export function normalizeRecommendation(row) {
     projectId: data.project_id ?? project.id ?? null,
     careerRoleId: data.career_role_id ?? null,
     type: firstText(data.type) || null,
-    title: firstText(data.title, project.title) || null,
-    reason: firstText(data.reason) || reasonsText(data.reasons) || null,
-    limitingFactors: stringList(data.limiting_factors),
+    // `*_ar` twins are shown when the server sends them; screens reload on a
+    // language switch, and `raw` keeps the originals.
+    title: localizedField(data, 'title', getCurrentLang()) || localizedField(project, 'title', getCurrentLang()) || null,
+    reason: localizedField(data, 'reason', getCurrentLang()) || reasonsText(data.reasons) || null,
+    limitingFactors: stringList(
+      getCurrentLang() === 'ar' && data.limiting_factors_ar?.length ? data.limiting_factors_ar : data.limiting_factors),
     scoreComponents: normalizeScoreComponents(data.score_components),
     rank: finiteNumber(data.rank),
     eligible,

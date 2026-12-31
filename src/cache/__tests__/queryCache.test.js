@@ -27,10 +27,10 @@ afterEach(() => {
 
 describe('cache keys', () => {
   it('are method + path + sorted params, with an optional variant', () => {
-    expect(apiKey('/api/v1/notifications', { per_page: 10, page: 2 })).toBe('GET /api/v1/notifications?page=2&per_page=10');
-    expect(apiKey('/api/v1/notifications?per_page=10&page=2')).toBe('GET /api/v1/notifications?page=2&per_page=10');
-    expect(apiKey('/api/v1/notifications', { page: 1, unread: null })).toBe('GET /api/v1/notifications?page=1');
-    expect(apiKey('/api/v1/profile/me', null, { variant: 'preview:pending' })).toBe('GET /api/v1/profile/me [preview:pending]');
+    expect(apiKey('/api/v1/notifications', { per_page: 10, page: 2 })).toBe('GET /api/v1/notifications?page=2&per_page=10 |lang=en');
+    expect(apiKey('/api/v1/notifications?per_page=10&page=2')).toBe('GET /api/v1/notifications?page=2&per_page=10 |lang=en');
+    expect(apiKey('/api/v1/notifications', { page: 1, unread: null })).toBe('GET /api/v1/notifications?page=1 |lang=en');
+    expect(apiKey('/api/v1/profile/me', null, { variant: 'preview:pending' })).toBe('GET /api/v1/profile/me [preview:pending] |lang=en');
   });
 
   it('carry the language when one is given, so EN and AR answers never mix', () => {

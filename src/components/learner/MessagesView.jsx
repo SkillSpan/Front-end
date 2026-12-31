@@ -1,3 +1,4 @@
+import { dateLocale } from "../../i18n/dateLocale";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getLearnerMessages, unwrapApiData } from "../../api";
 import { apiKey, getEntry, getQueryData } from "../../cache/queryCache";
@@ -34,7 +35,7 @@ function formatWhen(iso) {
   if (hours < 24) return L("{n}h ago", { n: hours });
   const days = Math.round(hours / 24);
   if (days < 7) return L("{n}d ago", { n: days });
-  return date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  return date.toLocaleDateString(dateLocale(), { day: "2-digit", month: "short", year: "numeric" });
 }
 
 function initials(name) {

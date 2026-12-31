@@ -1,4 +1,7 @@
+import { getCurrentLang } from "../../i18n/currentLang";
+import { localizedField } from "../../i18n/localizedField";
 import { useEffect, useRef, useState } from "react";
+import { useOnLanguageChange } from "../../i18n/useOnLanguageChange";
 import { getRoadmapResources, startRoadmapResource, updateRoadmapProgress } from "../../api";
 
 export default function RoadmapLearningPanel({ action, onClose }) {
@@ -24,6 +27,12 @@ export default function RoadmapLearningPanel({ action, onClose }) {
       .finally(() => { if (live) setBusy(false); });
     return () => { live = false; };
   }, [action.id]);
+  // Only the resource texts are refreshed; the typed progress and evidence stay.
+  useOnLanguageChange(() => {
+    getRoadmapResources(action.id)
+      .then((response) => setResources((response.data ?? response).resources ?? []))
+      .catch(() => {});
+  });
   async function start(resource) {
     setBusy(true); setError(""); setNotice("");
     try {
@@ -50,7 +59,7 @@ export default function RoadmapLearningPanel({ action, onClose }) {
     {notice && <p role="status">{notice}</p>}
     {!busy && !error && resources.length === 0 && <p>No approved resource is currently available for this skill.</p>}
     {resources.map((resource) => <article key={resource.id} className="rounded-lg border p-4 space-y-2">
-      <h4 className="font-semibold">{resource.title}</h4>
+      <h4 className="font-semibold" dir="auto">{localizedField(resource, "title", getCurrentLang())}</h4>
       <p>{resource.provider} · {resource.language || "Language not specified"} · Free</p>
       <p>Suggested resource level: {resource.level ?? "Not specified"}/5. Choose a resource that matches your background.</p>
       {resource.prerequisites && <p>Prerequisites: {resource.prerequisites}</p>}

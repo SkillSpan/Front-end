@@ -13,7 +13,7 @@ import { L } from "../../i18n/useUiText";
 const isPendingOrganizationError = (err) =>
   // US-COMP-03 guide §4: the backend's code is ORGANIZATION_PENDING (branch on code, not message).
   String(err?.code || '').toUpperCase() === 'ORGANIZATION_PENDING' ||
-  (err?.status === 403 && /pending|under review|not (yet )?approved/i.test(err?.message || ''));
+  (err?.status === 403 && /pending|under review|not (yet )?approved|قيد (المراجعة|الانتظار)|بانتظار|لم (تتم|يتم) (الموافقة|اعتماد)/i.test(err?.message || ''));
 
 const CompanyLogin = ({ onBack, onSwitchToRegister, onSwitchToStudentLogin, onForgotPassword, onLoginSuccess, onPendingApproval }) => {
   useI18n(); // re-render when the language changes

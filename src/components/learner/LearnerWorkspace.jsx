@@ -19,6 +19,8 @@ import { getApplications, getCareerRoles, getLatestReadiness, getLatestIntellige
 import { useAuth } from '../auth/AuthContext';
 import { useI18n } from '../../i18n/useI18n';
 import { useUiText } from '../../i18n/useUiText';
+import { asText, localizedField } from '../../i18n/localizedField';
+import { useOnLanguageChange } from '../../i18n/useOnLanguageChange';
 import AppLayout from '../dashboard/AppLayout';
 import { apiKey, getEntry, getQueryData } from '../../cache/queryCache';
 import './learner-workspace.css';
@@ -48,7 +50,7 @@ function cachedDecision(path) {
 export default function LearnerWorkspace({ initialView='career-journey', onNavigate, onLogout }) {
   const { authUser } = useAuth();
   const { t } = useI18n();
-  const { L } = useUiText();
+  const { L, lang } = useUiText();
   const [view, setView] = useState(initialView);
   const [loading, setLoading] = useState(() => !cachedWorkspaceAnswer('/api/v1/profile'));
   const [apiError, setApiError] = useState('');
@@ -181,10 +183,16 @@ export default function LearnerWorkspace({ initialView='career-journey', onNavig
     return () => { aliveRef.current = false; };
   }, []);
 
+  // Server text (notifications, recommendations, projects…) follows the language.
+  useOnLanguageChange(() => { loadWorkspace(); });
+
   const user = { ...authUser, ...profile, name: profile?.name || profile?.full_name || authUser?.name || authUser?.full_name || 'Learner' };
   const readinessScore = Number(readiness?.score ?? readiness?.readiness_score ?? 0) || 0;
   const rolePayload = activeCareerRole?.career_role ?? activeCareerRole?.role ?? activeCareerRole;
-  const roleLabel = rolePayload?.title || readiness?.role_title || readiness?.roleTitle || '';
+  const roleLabel =
+    (lang === 'ar' && asText(rolePayload?.name_ar)) ||
+    localizedField(rolePayload, 'title', lang) ||
+    readiness?.role_title || readiness?.roleTitle || '';
 
   useEffect(() => {
     setView(initialView);

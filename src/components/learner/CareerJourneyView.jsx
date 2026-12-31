@@ -1,3 +1,4 @@
+import { dateLocale } from "../../i18n/dateLocale";
 import { useState } from "react";
 import { L, useUiText } from "../../i18n/useUiText";
 import RoadmapLearningPanel from "./RoadmapLearningPanel";
@@ -539,7 +540,7 @@ function ReadinessTab({ data }) {
         <div className="flex items-center gap-[8px] flex-wrap text-[11px] font-normal text-[#98a1ba]">
           <span>
             {L("Calculated")}{" "}
-            {new Date(data.calculatedAt).toLocaleString("en-GB", {
+            {new Date(data.calculatedAt).toLocaleString(dateLocale(), {
               day: "2-digit",
               month: "short",
               year: "numeric",
@@ -1554,7 +1555,7 @@ function RoadmapTab({ actions, milestones = [], roadmap = null, onStart }) {
           ? ` · ${L("{n} weeks", { n: Number(roadmap.estimated_duration_weeks) })}`
           : ""}
         {roadmap?.generated_at
-          ? ` · ${L("Generated {d}", { d: new Date(roadmap.generated_at).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) })}`
+          ? ` · ${L("Generated {d}", { d: new Date(roadmap.generated_at).toLocaleDateString(dateLocale(), { day: "2-digit", month: "short", year: "numeric" }) })}`
           : ""}
       </p>
       {Array.isArray(roadmap?.limitations) && roadmap.limitations.length > 0 && (

@@ -7,6 +7,7 @@ import {
   registerFetcher,
   setQueryData,
   settingsFor,
+  siblingLocaleKey,
   subscribe,
 } from './queryCache';
 
@@ -83,7 +84,15 @@ export function useCachedQuery(key, fetcher, options = {}) {
   const limit = settingsFor(key || '', overrides).maxAge;
   // Older than maxAge → not shown (the screen shows its loading state instead).
   const usable = entry.data !== undefined && !isExpired(entry, limit);
-  const raw = usable ? entry.data : undefined;
+  // Right after a language switch the new key has no answer yet: keep the other
+  // language's one on screen (flagged as refreshing) so the screen does not fall
+  // back to a skeleton and unmount what the user was typing.
+  let raw = usable ? entry.data : undefined;
+  if (active && raw === undefined && !entry.error) {
+    const sibling = siblingLocaleKey(key);
+    const other = sibling ? getEntry(sibling) : null;
+    if (other && other.data !== undefined && !other.invalidated && !isExpired(other, limit)) raw = other.data;
+  }
 
   // Pass a stable `select` (module-level or memoized) to keep `data` stable.
   const data = useMemo(() => {

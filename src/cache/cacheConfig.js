@@ -31,12 +31,11 @@ export const CACHE_DEFAULTS = {
   maxAge: 5 * MINUTE,
 };
 
-// When the backend starts answering in the user's language, turn this on:
-// api.js then sends Accept-Language (en / ar) and every cache key carries the
-// language, so switching EN ⇄ AR never shows the other language's answer.
-// Today api.js sends no Accept-Language, so answers cannot depend on it.
-// TODO(api, to be confirmed): are any responses language-dependent?
-export const SEND_ACCEPT_LANGUAGE = false;
+// The backend answers in the requested language (messages, validation errors,
+// some content): api.js sends Accept-Language (en / ar) and every cache key
+// carries the language, so switching EN ⇄ AR never shows the other language's
+// answer. Without the header the browser's own language would decide instead.
+export const SEND_ACCEPT_LANGUAGE = true;
 
 // Default: memory only (gone on refresh, never written anywhere). When true,
 // rules marked `persist: true` (public reference lists only — never anything

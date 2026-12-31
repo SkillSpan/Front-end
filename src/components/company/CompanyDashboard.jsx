@@ -61,7 +61,7 @@ function Section({ name, state, children }) {
 const totalOf = (states) => Object.values(states || {}).reduce((a, b) => a + (b || 0), 0);
 
 export default function CompanyDashboard({ user, onNavigate, demo, previewState, onData }) {
-  const { t } = useCompanyI18n();
+  const { t, lang } = useCompanyI18n();
   const navigate = useNavigate();
   const location = useLocation();
   const previewSection = demo ? new URLSearchParams(location.search).get('section') : null;
@@ -69,7 +69,9 @@ export default function CompanyDashboard({ user, onNavigate, demo, previewState,
 
   const specs = useMemo(
     () => createDashboardSections({ demo, previewState, previewSection, organization: loginOrg }),
-    [demo, previewState, previewSection, loginOrg],
+    // lang: the specs hold cache keys, and those carry the language.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [demo, previewState, previewSection, loginOrg, lang],
   );
 
   const sections = {
